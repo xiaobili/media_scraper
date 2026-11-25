@@ -6,11 +6,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import cast
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Connection
 from sqlalchemy.pool import QueuePool
 
 MIN_SQLITE_VERSION = (3, 51, 3)
+ALEMBIC_INI = Path(__file__).resolve().parents[3] / "alembic.ini"
 
 
 def _set_sqlite_pragmas(dbapi_connection: object, _connection_record: object) -> None:
@@ -60,23 +63,42 @@ class Database:
             )
 
     def initialize(self) -> None:
-        """Create the schema on first start. Migrations take over afterwards."""
+        """Bring the database to the latest Alembic revision.
+
+        Databases created before Alembic was introduced (schema.sql only) are
+        adopted by stamping them at the current head; the baseline migration is
+        byte-for-byte identical to schema.sql, and the migration drift test
+        keeps it that way.
+        """
         if self._closed:
             raise RuntimeError("database is closed")
         with self.engine.connect() as connection:
-            exists = connection.exec_driver_sql(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'"
-            ).first()
+            has_schema = (
+                connection.exec_driver_sql(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'"
+                ).first()
+                is not None
+            )
+            has_revision = (
+                connection.exec_driver_sql(
+                    "SELECT 1 FROM sqlite_master "
+                    "WHERE type='table' AND name='alembic_version'"
+                ).first()
+                is not None
+            )
             connection.commit()
-        if exists:
-            return
-        schema = self.schema_path.read_text(encoding="utf-8")
-        with self.engine.connect() as connection:
-            raw = connection.connection.driver_connection
-            if raw is None:
-                raise RuntimeError("SQLite driver did not expose a DBAPI connection")
-            raw.executescript(schema)
-            connection.commit()
+        config = self.alembic_config()
+        if has_schema and not has_revision:
+            command.stamp(config, "head")
+        command.upgrade(config, "head")
+
+    def alembic_config(self) -> Config:
+        config = Config(str(ALEMBIC_INI))
+        # Passed via attributes so paths containing ``%`` never hit configparser
+        # interpolation; env.py deliberately skips logging reconfiguration.
+        config.attributes["database_url"] = self.url
+        config.attributes["configure_logger"] = False
+        return config
 
     @property
     def schema_path(self) -> Path:

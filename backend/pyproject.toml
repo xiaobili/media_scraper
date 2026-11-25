@@ -44,6 +44,11 @@ target-version = "py314"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
+[tool.ruff.lint.per-file-ignores]
+# The frozen baseline migration embeds schema.sql verbatim; its lines follow
+# the SQL formatting, not Python's.
+"migrations/versions/*.py" = ["E501"]
+
 [tool.mypy]
 python_version = "3.14"
 strict = true

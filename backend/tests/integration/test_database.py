@@ -20,9 +20,11 @@ def test_initialize_creates_all_tables(tmp_path: Path) -> None:
         names = {
             row[0]
             for row in conn.exec_driver_sql(
-                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"
+                "SELECT name FROM sqlite_master WHERE type='table' "
+                "AND name NOT LIKE 'sqlite_%' AND name <> 'alembic_version'"
             )
         }
+        revisions = conn.exec_driver_sql("SELECT version_num FROM alembic_version").fetchall()
         integrity = conn.exec_driver_sql("PRAGMA integrity_check").scalar_one()
         strict = conn.exec_driver_sql(
             "SELECT count(*) FROM pragma_table_list "
@@ -33,6 +35,7 @@ def test_initialize_creates_all_tables(tmp_path: Path) -> None:
     assert "media_files" in names
     assert "operations" in names
     assert len(names) == 15
+    assert len(revisions) == 1
     assert integrity == "ok"
     assert strict == 15
     db.close()

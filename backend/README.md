@@ -30,6 +30,22 @@ PUID="$(id -u)" PGID="$(id -g)" docker compose up --build
 The image compiles SQLite 3.54.0 and verifies the tarball checksum. The app
 refuses to start if the runtime SQLite is older than 3.51.3 (WAL reset fix).
 
+## Database migrations
+
+Alembic owns the schema lifecycle. `Database.initialize()` runs
+`alembic upgrade head` during application startup, and adopts databases that
+were created before Alembic by stamping them at the current head.
+
+```bash
+uv run alembic upgrade head   # apply migrations (also runs on startup)
+uv run alembic current        # show the applied revision
+```
+
+`app/adapters/db/schema.sql` is the executable baseline and must stay identical
+to the migration chain; `tests/integration/test_migrations.py` fails on drift.
+New schema changes therefore need both an updated `schema.sql` and a follow-up
+migration.
+
 ## Notes
 
 - Only one Uvicorn worker may run; the task runner and SQLite writer are
