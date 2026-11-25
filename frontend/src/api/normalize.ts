@@ -1,3 +1,4 @@
+import type { ZodType } from "zod";
 import type { components } from "./schema";
 
 export type ErrorResponse = components["schemas"]["ErrorResponse"];
@@ -68,4 +69,12 @@ export async function request<T>(operation: Promise<ApiResult>): Promise<T> {
   } catch (error) {
     throw normalizeError(error);
   }
+}
+
+export function parseResponse<T>(schema: ZodType<T>, data: unknown): T {
+  const result = schema.safeParse(data);
+  if (!result.success) {
+    throw new AppError(INTERNAL_ERROR_CODE, "服务器返回了无法识别的数据", 200, result.error.issues);
+  }
+  return result.data;
 }
