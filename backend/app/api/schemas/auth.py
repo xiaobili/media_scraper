@@ -15,6 +15,17 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(min_length=1, max_length=256)
+    new_password: str = Field(min_length=8, max_length=256)
+
+
+class AuthStatusOut(BaseModel):
+    setup_required: bool
+    auth_disabled: bool
+    version: str
+
+
 class UserOut(BaseModel):
     id: int
     username: str
@@ -28,3 +39,4 @@ class UserOut(BaseModel):
 class AuthData(BaseModel):
     user: UserOut
     csrf_token: str
+    auth_disabled: bool

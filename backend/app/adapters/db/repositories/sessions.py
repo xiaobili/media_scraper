@@ -62,6 +62,22 @@ class SessionRepository:
                 {"session_id": session_id, "now_ms": now_ms},
             )
 
+    def revoke_others(self, user_id: int, keep_session_id: str, now_ms: int) -> int:
+        with self._db.write() as connection:
+            result = connection.execute(
+                text(
+                    "UPDATE sessions SET revoked_at_ms = :now_ms "
+                    "WHERE user_id = :user_id AND id <> :keep_session_id "
+                    "AND revoked_at_ms IS NULL"
+                ),
+                {
+                    "user_id": user_id,
+                    "keep_session_id": keep_session_id,
+                    "now_ms": now_ms,
+                },
+            )
+        return int(result.rowcount or 0)
+
     def touch(self, session_id: str, now_ms: int) -> None:
         with self._db.write() as connection:
             connection.execute(

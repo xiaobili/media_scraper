@@ -49,7 +49,7 @@ def test_entrypoint_applies_migrations_and_execs_command(tmp_path: Path) -> None
         revision = connection.execute("SELECT version_num FROM alembic_version").fetchone()
     finally:
         connection.close()
-    assert revision == ("0001_initial_schema",)
+    assert revision == ("0002_task_logs",)
 
 
 @pytest.mark.parametrize("variable", ["PUID", "PGID"])

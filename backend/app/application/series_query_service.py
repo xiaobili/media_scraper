@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from app.adapters.db.repositories.episodes import EpisodeRepository
 from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.media_files import MediaFileRepository
 from app.adapters.db.repositories.seasons import SeasonRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.domain.models.episode import Episode
+from app.domain.models.media_file import MediaFile
 from app.domain.models.season import Season
 from app.domain.models.series import Series
 from app.errors import NotFound, ValidationError
@@ -19,11 +21,13 @@ class SeriesQueryService:
         libraries: LibraryRepository,
         seasons: SeasonRepository,
         episodes: EpisodeRepository,
+        media_files: MediaFileRepository,
     ) -> None:
         self._series = series
         self._libraries = libraries
         self._seasons = seasons
         self._episodes = episodes
+        self._media_files = media_files
 
     def list_page(
         self,
@@ -57,3 +61,8 @@ class SeriesQueryService:
             self._seasons.list_by_series(series_id),
             self._episodes.list_by_series(series_id),
         )
+
+    def list_files(self, series_id: int) -> list[MediaFile]:
+        if self._series.get(series_id) is None:
+            raise NotFound("剧集不存在")
+        return self._media_files.list_by_series(series_id)

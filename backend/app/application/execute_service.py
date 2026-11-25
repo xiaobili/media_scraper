@@ -63,6 +63,7 @@ class ExecuteService:
         plan_id: int,
         progress: Callable[[int, int, int], None] | None = None,
         should_cancel: Callable[[], bool] | None = None,
+        only_failed: bool = False,
     ) -> ExecutionSummary:
         plan = self._plans.get(plan_id)
         if plan is None:
@@ -94,6 +95,8 @@ class ExecuteService:
                     )
                 if item.status == "succeeded":
                     succeeded += 1
+                elif only_failed and item.status != "failed":
+                    skipped += 1
                 else:
                     status, error = self._execute_item(
                         plan, item, library, storage, series_cache

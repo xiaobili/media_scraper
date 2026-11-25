@@ -234,6 +234,31 @@ class SeriesRepository:
             )
         return _to_series(row)
 
+    def set_ignored(self, series_id: int, ignored: bool, now_ms: int) -> Series:
+        if ignored:
+            match_state_sql = "'ignored'"
+        else:
+            match_state_sql = (
+                "CASE WHEN provider IS NOT NULL AND provider_subject_id IS NOT NULL "
+                "THEN 'matched' ELSE 'unmatched' END"
+            )
+        with self._db.write() as connection:
+            row = (
+                connection.execute(
+                    text(
+                        "UPDATE series SET "
+                        f"match_state = {match_state_sql}, "
+                        "updated_at_ms = :now_ms, row_version = row_version + 1 "
+                        "WHERE id = :series_id "
+                        f"RETURNING {_COLUMNS}"
+                    ),
+                    {"series_id": series_id, "now_ms": now_ms},
+                )
+                .mappings()
+                .one()
+            )
+        return _to_series(row)
+
     def replace_metadata(
         self,
         series_id: int,

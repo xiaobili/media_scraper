@@ -39,3 +39,31 @@ def test_glob_and_directory_rules() -> None:
 
     assert not rules.allows("Show/Extras/feature.mkv", "feature.mkv", 1)
     assert not rules.allows("Show/Extras/feature.mkv", "feature.mkv", 1)
+
+
+def test_explain_reports_the_first_matching_reason() -> None:
+    rules = ExclusionRules.from_dict({})
+
+    assert rules.explain("Show.S01E01.mkv", "Show.S01E01.mkv", BIG) is None
+    assert "扩展名" in (rules.explain("Show.txt", "Show.txt", BIG) or "")
+    assert "最小大小" in (
+        rules.explain("Show.S01E01.mkv", "Show.S01E01.mkv", 1024) or ""
+    )
+    assert "隐藏" in (
+        rules.explain(".hidden/Show.mkv", "Show.mkv", BIG) or ""
+    )
+    assert "关键字" in (
+        rules.explain("Show.sample.mkv", "Show.sample.mkv", BIG) or ""
+    )
+
+    by_dir = ExclusionRules.from_dict({"min_size_bytes": 0, "dirs": ["extras"]})
+    assert "目录" in (
+        by_dir.explain("Show/Extras/feature.mkv", "feature.mkv", 1) or ""
+    )
+
+    by_glob = ExclusionRules.from_dict(
+        {"min_size_bytes": 0, "globs": ["*/Extras/*"]}
+    )
+    assert "通配符" in (
+        by_glob.explain("Show/Extras/feature.mkv", "feature.mkv", 1) or ""
+    )

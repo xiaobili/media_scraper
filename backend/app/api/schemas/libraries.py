@@ -1,34 +1,120 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from app.api.schemas.base import OmitNoneModel
+from app.api.schemas.enums import MediaTypeValue, ProviderKey
 from app.domain.models.library import Library
+from app.domain.models.library_stats import LibraryStats
+
+
+class LibraryExclusions(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    extensions: list[str] | None = None
+    dirs: list[str] | None = None
+    keywords: list[str] | None = None
+    globs: list[str] | None = None
+    min_size_bytes: int | None = None
+
+
+class LibraryTemplates(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    rename_in_place: dict[str, str] | None = None
+    archive: dict[str, str] | None = None
+
+
+class LibraryStatsOut(BaseModel):
+    series: int = 0
+    episodes: int = 0
+    unrecognized: int = 0
+    review_pending: int = 0
+    missing_files: int = 0
+
+    @classmethod
+    def from_domain(cls, stats: LibraryStats) -> LibraryStatsOut:
+        return cls(
+            series=stats.series,
+            episodes=stats.episodes,
+            unrecognized=stats.unrecognized,
+            review_pending=stats.review_pending,
+            missing_files=stats.missing_files,
+        )
+
+
+class TemplatePreviewContext(BaseModel):
+    title: str | None = None
+    original_title: str | None = None
+    year: int | None = None
+    season: int | None = None
+    episode: int | None = None
+    episode_end: int | None = None
+    episode_title: str | None = None
+    quality: str | None = None
+    source: str | None = None
+    group: str | None = None
+    ext: str = ".mkv"
+
+
+class TemplatePreviewRequest(BaseModel):
+    mode: Literal["rename_in_place", "archive"]
+    media_type: Literal["tv", "anime", "movie"] | None = None
+    template: str | None = None
+    context: TemplatePreviewContext = Field(default_factory=TemplatePreviewContext)
+
+
+class TemplatePreviewOut(BaseModel):
+    rendered: str
+    valid: bool
+    error: str | None
+    warnings: list[str]
+
+
+class ExclusionsPreviewRequest(BaseModel):
+    exclusions: dict[str, object] | None = None
+    limit: int = Field(default=200, ge=1, le=1000)
+
+
+class ExclusionSampleOut(BaseModel):
+    path: str
+    relative_path: str
+    allowed: bool
+    reason: str | None
+
+
+class ExclusionsPreviewOut(BaseModel):
+    scanned: int
+    allowed: int
+    excluded: int
+    truncated: bool
+    samples: list[ExclusionSampleOut]
 
 
 class LibraryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     endpoint_id: int
     root_path: str
-    media_type: Literal["tv", "anime", "movie"]
-    default_provider: Literal["tmdb", "bangumi"] | None = None
-    provider_fallback: list[Literal["tmdb", "bangumi"]] | None = None
+    media_type: MediaTypeValue
+    default_provider: ProviderKey | None = None
+    provider_fallback: list[ProviderKey] | None = None
     language: str = "zh-CN"
-    exclusions: dict[str, object] = Field(default_factory=dict)
-    templates: dict[str, object] = Field(default_factory=dict)
+    exclusions: LibraryExclusions = Field(default_factory=LibraryExclusions)
+    templates: LibraryTemplates = Field(default_factory=LibraryTemplates)
     auto_execute: bool = False
 
 
 class LibraryUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=128)
     root_path: str | None = None
-    media_type: Literal["tv", "anime", "movie"] | None = None
-    default_provider: Literal["tmdb", "bangumi"] | None = None
-    provider_fallback: list[Literal["tmdb", "bangumi"]] | None = None
+    media_type: MediaTypeValue | None = None
+    default_provider: ProviderKey | None = None
+    provider_fallback: list[ProviderKey] | None = None
     language: str | None = None
-    exclusions: dict[str, object] | None = None
-    templates: dict[str, object] | None = None
+    exclusions: LibraryExclusions | None = None
+    templates: LibraryTemplates | None = None
     auto_execute: bool | None = None
 
 
@@ -37,35 +123,56 @@ class LibraryOut(BaseModel):
     name: str
     endpoint_id: int
     root_path: str
-    media_type: str
-    default_provider: str | None
-    provider_fallback: list[str]
+    media_type: MediaTypeValue
+    default_provider: ProviderKey | None
+    provider_fallback: list[ProviderKey]
     language: str
-    exclusions: dict[str, object]
-    templates: dict[str, object]
+    exclusions: LibraryExclusions
+    templates: LibraryTemplates
     scan_schedule: str | None
     auto_execute: bool
     writable: bool
+    effective_writable: bool = False
+    read_only_reason: str | None = None
+    stats: LibraryStatsOut = Field(default_factory=LibraryStatsOut)
     last_scan_at_ms: int | None
     created_at_ms: int
     updated_at_ms: int
 
     @classmethod
-    def from_domain(cls, library: Library) -> LibraryOut:
+    def from_domain(
+        cls,
+        library: Library,
+        *,
+        stats: LibraryStats | None = None,
+        effective_writable: bool | None = None,
+        read_only_reason: str | None = None,
+    ) -> LibraryOut:
         return cls(
             id=library.id,
             name=library.name,
             endpoint_id=library.endpoint_id,
             root_path=library.root_path,
-            media_type=str(library.media_type),
-            default_provider=library.default_provider,
-            provider_fallback=library.provider_fallback,
+            media_type=cast(MediaTypeValue, str(library.media_type)),
+            default_provider=cast(ProviderKey | None, library.default_provider),
+            provider_fallback=[
+                cast(ProviderKey, item) for item in library.provider_fallback
+            ],
             language=library.language,
-            exclusions=library.exclusions,
-            templates=library.templates,
+            exclusions=LibraryExclusions.model_validate(library.exclusions),
+            templates=LibraryTemplates.model_validate(library.templates),
             scan_schedule=library.scan_schedule,
             auto_execute=library.auto_execute,
             writable=library.writable,
+            effective_writable=(
+                library.writable if effective_writable is None else effective_writable
+            ),
+            read_only_reason=read_only_reason,
+            stats=(
+                LibraryStatsOut.from_domain(stats)
+                if stats is not None
+                else LibraryStatsOut()
+            ),
             last_scan_at_ms=library.last_scan_at_ms,
             created_at_ms=library.created_at_ms,
             updated_at_ms=library.updated_at_ms,

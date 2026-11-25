@@ -1,25 +1,66 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import cast
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
+from app.api.schemas.base import OmitNoneModel
+from app.api.schemas.enums import (
+    PlanAction,
+    PlanItemStatus,
+    PlanKind,
+    PlanMode,
+    PlanStatus,
+)
 from app.application.dto import ExecutionSummary
 from app.domain.models.plan import Plan, PlanItem
 
 
 class PlanCreateRequest(BaseModel):
-    mode: Literal["rename_in_place", "archive"]
+    mode: PlanMode
+
+
+class PlanSummary(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    items: int | None = None
+    rename: int | None = None
+    archive: int | None = None
+
+
+class PlanSidecarFile(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    dst: str
+    season: int | None = None
+    episode_start: int | None = None
+    episode_end: int | None = None
+
+
+class PlanSidecarImage(BaseModel):
+    kind: str
+    url: str
+    dst: str
+
+
+class PlanSidecars(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    episode_nfo: PlanSidecarFile | None = None
+    series_nfo: PlanSidecarFile | None = None
+    images: list[PlanSidecarImage] | None = None
 
 
 class PlanItemOut(BaseModel):
     id: int
     media_file_id: int
-    action: str
+    series_id: int | None
+    series_title: str | None
+    action: PlanAction
     src_path: str | None
     dst_path: str | None
-    sidecars: dict[str, object]
-    status: str
+    sidecars: PlanSidecars
+    status: PlanItemStatus
     error_message: str | None
 
     @classmethod
@@ -27,11 +68,13 @@ class PlanItemOut(BaseModel):
         return cls(
             id=item.id,
             media_file_id=item.media_file_id,
-            action=item.action,
+            series_id=item.series_id,
+            series_title=item.series_title,
+            action=cast(PlanAction, item.action),
             src_path=item.src_path,
             dst_path=item.dst_path,
-            sidecars=item.sidecars,
-            status=item.status,
+            sidecars=PlanSidecars.model_validate(item.sidecars),
+            status=cast(PlanItemStatus, item.status),
             error_message=item.error_message,
         )
 
@@ -39,11 +82,11 @@ class PlanItemOut(BaseModel):
 class PlanOut(BaseModel):
     id: int
     library_id: int
-    kind: str
-    mode: str
-    status: str
+    kind: PlanKind
+    mode: PlanMode
+    status: PlanStatus
     undo_of_plan_id: int | None
-    summary: dict[str, object]
+    summary: PlanSummary
     created_at_ms: int
     confirmed_at_ms: int | None
     executed_at_ms: int | None
@@ -55,16 +98,46 @@ class PlanOut(BaseModel):
         return cls(
             id=plan.id,
             library_id=plan.library_id,
-            kind=plan.kind,
-            mode=plan.mode,
-            status=plan.status,
+            kind=cast(PlanKind, plan.kind),
+            mode=cast(PlanMode, plan.mode),
+            status=cast(PlanStatus, plan.status),
             undo_of_plan_id=plan.undo_of_plan_id,
-            summary=plan.summary,
+            summary=PlanSummary.model_validate(plan.summary),
             created_at_ms=plan.created_at_ms,
             confirmed_at_ms=plan.confirmed_at_ms,
             executed_at_ms=plan.executed_at_ms,
             undone_at_ms=plan.undone_at_ms,
             items=[PlanItemOut.from_domain(item) for item in plan.items],
+        )
+
+
+class PlanSummaryOut(BaseModel):
+    id: int
+    library_id: int
+    kind: PlanKind
+    mode: PlanMode
+    status: PlanStatus
+    undo_of_plan_id: int | None
+    summary: PlanSummary
+    created_at_ms: int
+    confirmed_at_ms: int | None
+    executed_at_ms: int | None
+    undone_at_ms: int | None
+
+    @classmethod
+    def from_domain(cls, plan: Plan) -> PlanSummaryOut:
+        return cls(
+            id=plan.id,
+            library_id=plan.library_id,
+            kind=cast(PlanKind, plan.kind),
+            mode=cast(PlanMode, plan.mode),
+            status=cast(PlanStatus, plan.status),
+            undo_of_plan_id=plan.undo_of_plan_id,
+            summary=PlanSummary.model_validate(plan.summary),
+            created_at_ms=plan.created_at_ms,
+            confirmed_at_ms=plan.confirmed_at_ms,
+            executed_at_ms=plan.executed_at_ms,
+            undone_at_ms=plan.undone_at_ms,
         )
 
 

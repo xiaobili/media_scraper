@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
+from app.adapters.db.repositories.task_logs import TaskLogRepository
 from app.adapters.db.repositories.tasks import TaskRepository
 from app.adapters.events import EventBroker
 from app.application.execute_service import ExecuteService
@@ -35,6 +36,7 @@ class TaskRunner:
         execute_service: ExecuteService,
         undo_service: UndoService,
         broker: EventBroker,
+        logs: TaskLogRepository,
         poll_seconds: float = 0.25,
     ) -> None:
         self._tasks = tasks
@@ -45,6 +47,7 @@ class TaskRunner:
         self._execute_service = execute_service
         self._undo_service = undo_service
         self._broker = broker
+        self._logs = logs
         self._poll_seconds = poll_seconds
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
@@ -80,6 +83,13 @@ class TaskRunner:
             if task is None:
                 self._stop.wait(self._poll_seconds)
                 continue
+            self._logs.append(
+                task_id=task.id,
+                level="info",
+                message=f"任务开始: {task.type}",
+                detail={"type": task.type, "params": task.params},
+                now_ms=_now_ms(),
+            )
             if task.cancel_requested:
                 self._finish(task, "canceled", None, None)
                 continue
@@ -196,6 +206,7 @@ class TaskRunner:
                 task, plan_id, done, total, failed
             ),
             should_cancel=lambda: self._tasks.is_cancelled(task.id),
+            only_failed=bool(task.params.get("only_failed", False)),
         )
         status = _task_status(summary.status)
         self._broker.publish(
@@ -286,6 +297,20 @@ class TaskRunner:
             result=result,
             error_code="TASK_FAILED" if status == "failed" else None,
             error_message=error,
+            now_ms=_now_ms(),
+        )
+        level = (
+            "error"
+            if status == "failed"
+            else "warning"
+            if status in {"partial", "canceled", "interrupted"}
+            else "info"
+        )
+        self._logs.append(
+            task_id=task.id,
+            level=level,
+            message=f"任务结束: {status}",
+            detail={"status": status, "result": result, "error": error},
             now_ms=_now_ms(),
         )
         self._broker.publish(

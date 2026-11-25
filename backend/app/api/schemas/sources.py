@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, cast
 
 from pydantic import BaseModel, Field
 
+from app.api.schemas.enums import AuthMode, SourceType
 from app.domain.models.source import SourceEndpoint
 from app.domain.values.capabilities import Capabilities
 
@@ -52,10 +53,10 @@ class SourceUpdate(BaseModel):
 class SourceOut(BaseModel):
     id: int
     name: str
-    type: str
+    type: SourceType
     base_path: str | None
     base_url: str | None
-    auth_mode: str | None
+    auth_mode: AuthMode | None
     username: str | None
     capabilities: CapabilitiesOut
     writable: bool
@@ -69,10 +70,10 @@ class SourceOut(BaseModel):
         return cls(
             id=source.id,
             name=source.name,
-            type=source.type,
+            type=cast(SourceType, source.type),
             base_path=source.base_path,
             base_url=source.base_url,
-            auth_mode=source.auth_mode,
+            auth_mode=cast(AuthMode | None, source.auth_mode),
             username=source.username,
             capabilities=CapabilitiesOut.from_capabilities(source.capabilities),
             writable=source.writable,

@@ -12,9 +12,11 @@ from app.api.deps import (
     get_task_service,
 )
 from app.api.envelope import ApiResponse, PagedData
+from app.api.schemas.enums import ProviderKey, SeriesState
 from app.api.schemas.series import (
     CandidateOut,
     MatchRequest,
+    MediaFileOut,
     ScrapeRequest,
     SeasonOut,
     SeriesOut,
@@ -36,7 +38,7 @@ def list_series(
     library_id: int,
     _session: SessionDep,
     service: Annotated[SeriesQueryService, Depends(get_series_query_service)],
-    state: str | None = None,
+    state: SeriesState | None = None,
     q: str | None = None,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=200),
@@ -76,6 +78,23 @@ def get_series(
 
 
 @router.get(
+    "/series/{series_id}/files",
+    response_model=ApiResponse[list[MediaFileOut]],
+)
+def list_series_files(
+    series_id: int,
+    _session: SessionDep,
+    service: Annotated[SeriesQueryService, Depends(get_series_query_service)],
+) -> ApiResponse[list[MediaFileOut]]:
+    return ApiResponse(
+        data=[
+            MediaFileOut.from_domain(media_file)
+            for media_file in service.list_files(series_id)
+        ]
+    )
+
+
+@router.get(
     "/series/{series_id}/candidates",
     response_model=ApiResponse[list[CandidateOut]],
 )
@@ -84,7 +103,7 @@ def list_candidates(
     _session: SessionDep,
     service: Annotated[MatchService, Depends(get_match_service)],
     query: str | None = None,
-    provider: str | None = None,
+    provider: ProviderKey | None = None,
 ) -> ApiResponse[list[CandidateOut]]:
     scored = service.search_candidates(
         series_id,
@@ -119,6 +138,28 @@ def clear_series_match(
     service: Annotated[MatchService, Depends(get_match_service)],
 ) -> ApiResponse[SeriesOut]:
     series = service.clear_match(series_id)
+    return ApiResponse(data=SeriesOut.from_domain(series))
+
+
+@router.post("/series/{series_id}/ignore", response_model=ApiResponse[SeriesOut])
+def ignore_series(
+    series_id: int,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[MatchService, Depends(get_match_service)],
+) -> ApiResponse[SeriesOut]:
+    series = service.ignore_series(series_id)
+    return ApiResponse(data=SeriesOut.from_domain(series))
+
+
+@router.delete("/series/{series_id}/ignore", response_model=ApiResponse[SeriesOut])
+def unignore_series(
+    series_id: int,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[MatchService, Depends(get_match_service)],
+) -> ApiResponse[SeriesOut]:
+    series = service.unignore_series(series_id)
     return ApiResponse(data=SeriesOut.from_domain(series))
 
 

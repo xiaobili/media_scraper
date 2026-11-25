@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     )
 
     data_dir: Path = Field(default=Path("data"))
+    static_dir: Path | None = None
     database_url: str | None = None
     app_secret: str | None = None
     auth_disabled: bool = False
@@ -41,6 +42,8 @@ class Settings(BaseSettings):
     bangumi_base_url: str = "https://api.bgm.tv/v0"
     bangumi_user_agent: str = "media-scraper/0.1 (self-hosted; contact: set-me)"
     bangumi_access_token: str | None = None
+    http_proxy: str | None = None
+    no_proxy: str | None = None
     provider_timeout_seconds: float = 20.0
     image_allowed_hosts: str = "image.tmdb.org,lain.bgm.tv"
     provider_search_ttl_seconds: int = 86_400

@@ -1184,6 +1184,38 @@ class ErrorResponse(BaseModel):
 
 ---
 
+### 10.6 P0/P1 契约补齐（2026-11-25）
+
+前端设计文档 §12 列出的 P0/P1 缺口已按以下契约补齐：
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/v1/auth/status` | 公开；`setup_required`、`auth_disabled`、`version` |
+| POST | `/api/v1/auth/password` | 修改密码；校验当前密码；撤销其他会话 |
+| GET | `/api/v1/libraries` | `LibraryOut` 增加 `stats`、`effective_writable`、`read_only_reason` |
+| GET | `/api/v1/series/{id}/files` | 媒体文件列表（路径、大小、季集、解析/索引状态） |
+| POST/DELETE | `/api/v1/series/{id}/ignore` | 忽略 / 取消忽略；锁定匹配不可忽略 |
+| GET | `/api/v1/plans` | 跨库计划分页列表（`library_id`、`status`、分页） |
+| GET | `/api/v1/plans/{id}` | 计划条目增加 `series_id`、`series_title` |
+| POST | `/api/v1/plans/{id}/retry-failed` | 只重跑 `failed` 条目；`partial`/`failed` 计划可用 |
+| GET | `/api/v1/tasks/{id}/logs` | 任务生命周期日志；`after_id`、`limit`（最大 500） |
+| POST | `/api/v1/libraries/{id}/templates/preview` | 模板渲染预览、未知变量、空变量、多集提示 |
+| POST | `/api/v1/libraries/{id}/exclusions/preview` | 排除规则命中计数与样例（只读） |
+| GET/PATCH | `/api/v1/settings` | TMDB / Bangumi 凭据、Base URL、语言、UA、代理；密钥只返回“已配置” |
+
+实现要点：
+
+- **统计**：`series`、`episodes`、`unrecognized`（active 未识别媒体文件）、`review_pending`（`unmatched/low_confidence/matched`，不含 `locked/ignored`）、`missing_files`。
+- **只读真值**：`effective_writable = libraries.writable && sources.writable && sources.capabilities.can_write`；`read_only_reason` 优先取源端点 `capabilities.reason` / `last_error`。预检同时更新引用库的 `writable`。
+- **任务日志**：新增 `task_logs` 表（迁移 `0002_task_logs`），随任务级联删除；Runner 写入开始 / 结束 / 失败三类生命周期日志。
+- **失败重试**：执行任务参数 `only_failed=true`；`ExecuteService.execute` 跳过 `succeeded` 与（仅失败模式下）非 `failed` 条目。
+- **设置**：`SettingsRepository` 用 `settings` 表保存覆盖值，秘密字段使用 `SecretCipher` 加密；`ProviderFactory` 按有效配置重建 `TmdbProvider` / `BangumiProvider`，启动时在 `database.initialize()` 后 `reload()`；PATCH 先校验并构建新 Provider，再持久化并注册。
+- **预览**：模板预览复用 `choose_template` / `render_template`；排除预览通过 `StorageBackend.list_files` 读取库根下的前 `limit` 个文件，用 `ExclusionRules.explain` 返回首个命中原因。
+- **静态资源**：`MS_STATIC_DIR`（默认 `backend/static`）存在 `index.html` 时挂载 `/assets` 并提供 SPA fallback；API、`/healthz`、`/openapi.json` 不被 fallback 覆盖，路径穿越返回 404。
+- **类型收紧**：`LibraryExclusions`、`LibraryTemplates`、`PlanSummary`、`PlanSidecars`、`TaskParams`、`TaskCounts`、`TaskResult` 均有 Pydantic 模型；查询参数使用 `Literal` 枚举。`OmitNoneModel` 让这些 JSON 字段在序列化时省略未设置值，保持原有紧凑形状。
+
+---
+
 ## 11. 配置、部署与运维
 
 ### 11.1 配置项
@@ -1191,6 +1223,7 @@ class ErrorResponse(BaseModel):
 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- |
 | `MS_DATA_DIR` | `/data` | 数据目录（DB、密钥、临时文件、备份） |
+| `MS_STATIC_DIR` | `backend/static` | 前端构建产物目录；存在 `index.html` 时启用 SPA fallback |
 | `MS_DATABASE_URL` | `sqlite:////data/media_scraper.db` | SQLAlchemy URL |
 | `MS_APP_SECRET` | 空 | base64url 32 字节；为空则使用/生成 `secret.key` |
 | `MS_HOST` / `MS_PORT` | `0.0.0.0` / `8080` | |
@@ -1200,7 +1233,10 @@ class ErrorResponse(BaseModel):
 | `MS_PARSE_WORKERS` | `min(4, CPU)` | guessit 进程数 |
 | `MS_DB_BUSY_TIMEOUT_MS` | `5000` | |
 | `MS_BACKUP_DIR` | `/data/backups` | |
+| `MS_HTTP_PROXY` / `MS_NO_PROXY` | 空 | 元数据源代理默认值；可被 `/api/v1/settings` 覆盖 |
 | `PUID` / `PGID` | `1000` / `1000` | 容器入口切换用户 |
+
+元数据源默认值来自 `MS_TMDB_API_KEY`、`MS_TMDB_BEARER_TOKEN`、`MS_TMDB_BASE_URL`、`MS_TMDB_LANGUAGE`、`MS_TMDB_FALLBACK_LANGUAGE`、`MS_BANGUMI_BASE_URL`、`MS_BANGUMI_USER_AGENT`、`MS_BANGUMI_ACCESS_TOKEN`；运行时可通过 `PATCH /api/v1/settings` 覆盖并立即重建 Provider。
 
 配置在启动时校验并打印脱敏摘要；缺少密钥、数据库不可写、SQLite 版本过低时拒绝启动。
 

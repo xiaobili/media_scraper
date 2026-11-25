@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import os
+import stat
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 
@@ -162,3 +165,50 @@ def test_source_creation_requires_csrf(
 
     assert response.status_code == 403
     assert response.json()["code"] == 40301
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root bypasses permission checks")
+def test_preflight_syncs_library_writable(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    root = media_root / "tv"
+    root.mkdir()
+    source = create_local_source(admin_client, media_root)
+    library = create_library(admin_client, source["id"], root)
+
+    preflight = admin_client.post(
+        f"/api/v1/sources/{source['id']}/preflight",
+        json={"root_path": str(root)},
+    )
+    assert preflight.status_code == 200, preflight.text
+    assert preflight.json()["data"]["writable"] is True
+
+    fetched = admin_client.get("/api/v1/libraries").json()["data"][0]
+    assert fetched["effective_writable"] is True
+    assert fetched["read_only_reason"] is None
+    with admin_client.app.state.database.read() as connection:
+        writable = connection.exec_driver_sql(
+            "SELECT writable FROM libraries WHERE id = ?", (library["id"],)
+        ).scalar_one()
+    assert writable == 1
+
+    original_mode = stat.S_IMODE(root.stat().st_mode)
+    try:
+        os.chmod(root, 0o555)
+        preflight = admin_client.post(
+            f"/api/v1/sources/{source['id']}/preflight",
+            json={"root_path": str(root)},
+        )
+        assert preflight.status_code == 200, preflight.text
+        assert preflight.json()["data"]["writable"] is False
+
+        fetched = admin_client.get("/api/v1/libraries").json()["data"][0]
+        assert fetched["effective_writable"] is False
+        assert fetched["read_only_reason"]
+        with admin_client.app.state.database.read() as connection:
+            writable = connection.exec_driver_sql(
+                "SELECT writable FROM libraries WHERE id = ?", (library["id"],)
+            ).scalar_one()
+        assert writable == 0
+    finally:
+        os.chmod(root, original_mode)

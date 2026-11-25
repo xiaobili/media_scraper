@@ -126,6 +126,29 @@ class AuthService:
     def logout(self, session_id: str) -> None:
         self._sessions.revoke(session_id, self._clock())
 
+    def change_password(
+        self,
+        session: AuthSession,
+        current_password: str,
+        new_password: str,
+    ) -> None:
+        if session.disabled:
+            raise ValidationError("鉴权已关闭，不能修改密码")
+        if len(new_password) < 8:
+            raise ValidationError("密码至少需要 8 个字符")
+        credentials = self._users.find_credentials_by_id(session.user.id)
+        if credentials is None:
+            raise AuthenticationError()
+        if not self._passwords.verify(credentials.password_hash, current_password):
+            raise ValidationError("当前密码不正确")
+        now = self._clock()
+        self._users.update_password(
+            session.user.id,
+            self._passwords.hash(new_password),
+            now,
+        )
+        self._sessions.revoke_others(session.user.id, session.session.id, now)
+
     def _new_session(self, user: User) -> AuthSession:
         now = self._clock()
         record = SessionRecord(

@@ -3,9 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.library_stats import LibraryStatsRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.clock import now_ms
 from app.domain.models.library import Library
+from app.domain.models.library_stats import LibraryStats
 from app.domain.models.source import SourceEndpoint
 from app.domain.values.media_type import MediaType
 from app.domain.values.paths import is_within, normalize_path, overlaps
@@ -23,12 +25,35 @@ class LibraryService:
         self,
         sources: SourceEndpointRepository,
         libraries: LibraryRepository,
+        stats: LibraryStatsRepository,
     ) -> None:
         self._sources = sources
         self._libraries = libraries
+        self._stats = stats
 
     def list_all(self) -> list[Library]:
         return self._libraries.list_all()
+
+    def stats_for(self, library_id: int) -> LibraryStats:
+        return self._stats.for_library(library_id)
+
+    def stats_all(self) -> dict[int, LibraryStats]:
+        return self._stats.for_all()
+
+    def effective_writable(self, library: Library) -> tuple[bool, str | None]:
+        source = self._sources.get(library.endpoint_id)
+        if source is None:
+            return False, "媒体源端点不存在"
+        if not source.writable or not source.capabilities.can_write:
+            return (
+                False,
+                source.capabilities.reason
+                or source.last_error
+                or "媒体源端点未通过写入预检",
+            )
+        if not library.writable:
+            return False, "媒体库未通过写入预检"
+        return True, None
 
     def get(self, library_id: int) -> Library:
         library = self._libraries.get(library_id)

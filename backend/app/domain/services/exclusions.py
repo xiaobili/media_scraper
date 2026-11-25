@@ -55,21 +55,29 @@ class ExclusionRules:
         return suffix in self.extensions
 
     def allows(self, relative_path: str, name: str, size_bytes: int) -> bool:
+        return self.explain(relative_path, name, size_bytes) is None
+
+    def explain(
+        self, relative_path: str, name: str, size_bytes: int
+    ) -> str | None:
+        """Return the first exclusion reason, or None when the file is allowed."""
         if not self.is_video(name):
-            return False
+            return "不是视频扩展名"
         if size_bytes < self.min_size_bytes:
-            return False
+            return f"文件小于最小大小 {self.min_size_bytes} 字节"
 
         parts = relative_path.replace("\\", "/").split("/")
         if any(part.startswith(".") for part in parts if part not in ("", ".")):
-            return False
-        if any(part.casefold() in self.dirs for part in parts):
-            return False
+            return "位于隐藏目录或文件"
+        for part in parts:
+            if part.casefold() in self.dirs:
+                return f"目录被排除: {part}"
 
         lowered_name = name.casefold()
-        if any(keyword in lowered_name for keyword in self.keywords):
-            return False
-        return not any(
-            fnmatch.fnmatch(relative_path, pattern) or fnmatch.fnmatch(name, pattern)
-            for pattern in self.globs
-        )
+        for keyword in self.keywords:
+            if keyword in lowered_name:
+                return f"文件名包含排除关键字: {keyword}"
+        for pattern in self.globs:
+            if fnmatch.fnmatch(relative_path, pattern) or fnmatch.fnmatch(name, pattern):
+                return f"匹配排除通配符: {pattern}"
+        return None

@@ -197,6 +197,21 @@ class MediaFileRepository:
             )
         return [_to_media_file(row) for row in rows]
 
+    def list_by_series(self, series_id: int) -> list[MediaFile]:
+        with self._db.read() as connection:
+            rows = (
+                connection.execute(
+                    text(
+                        f"{_SELECT} WHERE series_id = :series_id "
+                        "ORDER BY season_number, episode_start, path"
+                    ),
+                    {"series_id": series_id},
+                )
+                .mappings()
+                .all()
+            )
+        return [_to_media_file(row) for row in rows]
+
     def list_index_states(self, library_id: int) -> dict[str, IndexedFileState]:
         with self._db.read() as connection:
             rows = connection.execute(

@@ -18,6 +18,25 @@ _ITEM_COLUMNS = (
     "expected_size_bytes, expected_mtime_ms, status, error_message, "
     "created_at_ms, updated_at_ms"
 )
+_ITEM_COLUMNS_QUALIFIED = (
+    "pi.id, pi.plan_id, pi.media_file_id, pi.action, pi.src_path, pi.dst_path, "
+    "pi.sidecar_json, pi.expected_size_bytes, pi.expected_mtime_ms, pi.status, "
+    "pi.error_message, pi.created_at_ms, pi.updated_at_ms"
+)
+
+
+def _optional_int(row: RowMapping, key: str) -> int | None:
+    if key not in row:
+        return None
+    value = row[key]
+    return int(value) if value is not None else None
+
+
+def _optional_text(row: RowMapping, key: str) -> str | None:
+    if key not in row:
+        return None
+    value = row[key]
+    return str(value) if value is not None else None
 
 
 def _to_item(row: RowMapping) -> PlanItem:
@@ -45,6 +64,8 @@ def _to_item(row: RowMapping) -> PlanItem:
         ),
         created_at_ms=int(row["created_at_ms"]),
         updated_at_ms=int(row["updated_at_ms"]),
+        series_id=_optional_int(row, "series_id"),
+        series_title=_optional_text(row, "series_title"),
     )
 
 
@@ -152,8 +173,13 @@ class PlanRepository:
             items = (
                 connection.execute(
                     text(
-                        f"SELECT {_ITEM_COLUMNS} FROM plan_items "
-                        "WHERE plan_id = :plan_id ORDER BY id"
+                        f"SELECT {_ITEM_COLUMNS_QUALIFIED}, "
+                        "mf.series_id AS series_id, "
+                        "COALESCE(s.title, s.parsed_title) AS series_title "
+                        "FROM plan_items pi "
+                        "LEFT JOIN media_files mf ON mf.id = pi.media_file_id "
+                        "LEFT JOIN series s ON s.id = mf.series_id "
+                        "WHERE pi.plan_id = :plan_id ORDER BY pi.id"
                     ),
                     {"plan_id": plan_id},
                 )
@@ -176,6 +202,41 @@ class PlanRepository:
                 .all()
             )
         return [_to_plan(row, []) for row in rows]
+
+    def list_page(
+        self,
+        *,
+        library_id: int | None,
+        status: str | None,
+        limit: int,
+        offset: int,
+    ) -> tuple[list[Plan], int]:
+        where = ["1 = 1"]
+        params: dict[str, object] = {"limit": limit, "offset": offset}
+        if library_id is not None:
+            where.append("library_id = :library_id")
+            params["library_id"] = library_id
+        if status is not None:
+            where.append("status = :status")
+            params["status"] = status
+        where_sql = " AND ".join(where)
+        with self._db.read() as connection:
+            rows = (
+                connection.execute(
+                    text(
+                        f"SELECT {_PLAN_COLUMNS} FROM plans WHERE {where_sql} "
+                        "ORDER BY id DESC LIMIT :limit OFFSET :offset"
+                    ),
+                    params,
+                )
+                .mappings()
+                .all()
+            )
+            total = connection.execute(
+                text(f"SELECT count(*) FROM plans WHERE {where_sql}"),
+                params,
+            ).scalar_one()
+        return [_to_plan(row, []) for row in rows], int(total)
 
     def update_status(
         self,

@@ -12,7 +12,7 @@ from app.domain.models.library import Library
 from app.domain.models.series import Series
 from app.domain.services.match_scorer import score_candidate
 from app.domain.values.media_type import MediaType
-from app.errors import NotFound, ProviderError, ValidationError
+from app.errors import Conflict, NotFound, ProviderError, ValidationError
 
 
 class MatchService:
@@ -86,6 +86,16 @@ class MatchService:
     def clear_match(self, series_id: int) -> Series:
         self._get_series(series_id)
         return self._series.clear_match(series_id, self._clock())
+
+    def ignore_series(self, series_id: int) -> Series:
+        series = self._get_series(series_id)
+        if series.match_state == "locked":
+            raise Conflict("已锁定的匹配不能忽略")
+        return self._series.set_ignored(series_id, True, self._clock())
+
+    def unignore_series(self, series_id: int) -> Series:
+        self._get_series(series_id)
+        return self._series.set_ignored(series_id, False, self._clock())
 
     def auto_match_library(
         self,

@@ -5,18 +5,21 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from app import __version__
 from app.adapters.db.encrypted_data import has_encrypted_credentials
 from app.adapters.db.engine import Database
 from app.adapters.db.repositories.episodes import EpisodeRepository
 from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.library_stats import LibraryStatsRepository
 from app.adapters.db.repositories.media_files import MediaFileRepository
 from app.adapters.db.repositories.operations import OperationRepository
 from app.adapters.db.repositories.plans import PlanRepository
@@ -24,15 +27,14 @@ from app.adapters.db.repositories.provider_cache import ProviderCacheRepository
 from app.adapters.db.repositories.seasons import SeasonRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.sessions import SessionRepository
+from app.adapters.db.repositories.settings import SettingsRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
+from app.adapters.db.repositories.task_logs import TaskLogRepository
 from app.adapters.db.repositories.tasks import TaskRepository
 from app.adapters.db.repositories.users import UserRepository
 from app.adapters.events import EventBroker
 from app.adapters.images import HttpImageFetcher
 from app.adapters.parsing.guessit_parser import GuessitParser
-from app.adapters.providers.bangumi import BangumiProvider
-from app.adapters.providers.base import IntervalRateLimiter
-from app.adapters.providers.tmdb import TmdbProvider
 from app.adapters.secrets import SecretCipher
 from app.adapters.security import PasswordService
 from app.adapters.storage.factory import StorageFactory
@@ -44,17 +46,21 @@ from app.api.v1.events import router as events_router
 from app.api.v1.libraries import router as libraries_router
 from app.api.v1.plans import router as plans_router
 from app.api.v1.series import router as series_router
+from app.api.v1.settings import router as settings_router
 from app.api.v1.sources import router as sources_router
 from app.api.v1.tasks import router as tasks_router
 from app.application.auth_service import AuthService, LoginRateLimiter
 from app.application.execute_service import ExecuteService
+from app.application.library_preview_service import LibraryPreviewService
 from app.application.library_service import LibraryService
 from app.application.match_service import MatchService
 from app.application.plan_service import PlanService
+from app.application.provider_factory import ProviderFactory
 from app.application.provider_registry import ProviderRegistry
 from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
+from app.application.settings_service import SettingsService
 from app.application.source_service import SourceService
 from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
@@ -83,6 +89,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "为避免凭据永久失效，未生成新密钥。"
                 )
             cipher.persist_key(resolved.secret_key_path)
+        settings_service.reload()
         plan_repository.recover_executing(now_ms())
         app.state.database = database
         app.state.settings = resolved
@@ -127,6 +134,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     source_repository = SourceEndpointRepository(database)
     library_repository = LibraryRepository(database)
+    library_stats_repository = LibraryStatsRepository(database)
     media_file_repository = MediaFileRepository(database)
     series_repository = SeriesRepository(database)
     season_repository = SeasonRepository(database)
@@ -137,7 +145,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     source_service = SourceService(
         source_repository, library_repository, cipher, storage_factory
     )
-    library_service = LibraryService(source_repository, library_repository)
+    library_service = LibraryService(
+        source_repository, library_repository, library_stats_repository
+    )
+    library_preview_service = LibraryPreviewService(
+        library_repository, source_repository, storage_factory
+    )
     scan_service = ScanService(
         database=database,
         sources=source_repository,
@@ -149,31 +162,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
 
     provider_cache = ProviderCacheRepository(database)
-    tmdb = TmdbProvider(
-        api_key=resolved.tmdb_api_key,
-        bearer_token=resolved.tmdb_bearer_token,
-        base_url=resolved.tmdb_base_url,
-        image_base_url=resolved.tmdb_image_base_url,
-        language=resolved.tmdb_language,
-        fallback_language=resolved.tmdb_fallback_language,
-        timeout_seconds=resolved.provider_timeout_seconds,
-        limiter=IntervalRateLimiter(0.125),
+    provider_registry = ProviderRegistry()
+    settings_repository = SettingsRepository(database, cipher)
+    provider_factory = ProviderFactory(
         cache=provider_cache,
+        timeout_seconds=resolved.provider_timeout_seconds,
         search_ttl_seconds=resolved.provider_search_ttl_seconds,
         detail_ttl_seconds=resolved.provider_detail_ttl_seconds,
         image_ttl_seconds=resolved.provider_image_ttl_seconds,
     )
-    bangumi = BangumiProvider(
-        base_url=resolved.bangumi_base_url,
-        user_agent=resolved.bangumi_user_agent,
-        access_token=resolved.bangumi_access_token,
-        timeout_seconds=resolved.provider_timeout_seconds,
-        limiter=IntervalRateLimiter(1.0),
-        cache=provider_cache,
-        search_ttl_seconds=resolved.provider_search_ttl_seconds,
-        detail_ttl_seconds=resolved.provider_detail_ttl_seconds,
+    settings_service = SettingsService(
+        repository=settings_repository,
+        defaults=resolved,
+        factory=provider_factory,
+        registry=provider_registry,
     )
-    provider_registry = ProviderRegistry([tmdb, bangumi])
+    for provider in provider_factory.build(settings_service.effective()):
+        provider_registry.register(provider)
     match_service = MatchService(
         source_repository,
         library_repository,
@@ -190,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         library_repository,
         season_repository,
         episode_repository,
+        media_file_repository,
     )
     plan_repository = PlanRepository(database)
     operation_repository = OperationRepository(database)
@@ -230,6 +236,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage_factory,
     )
     task_repository = TaskRepository(database)
+    task_log_repository = TaskLogRepository(database)
     event_broker = EventBroker()
     task_service = TaskService(
         task_repository,
@@ -246,6 +253,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         execute_service,
         undo_service,
         event_broker,
+        task_log_repository,
     )
 
     app.state.database = database
@@ -253,6 +261,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.auth_service = auth_service
     app.state.source_service = source_service
     app.state.library_service = library_service
+    app.state.library_preview_service = library_preview_service
+    app.state.library_stats_repository = library_stats_repository
     app.state.media_file_repository = media_file_repository
     app.state.series_repository = series_repository
     app.state.season_repository = season_repository
@@ -261,6 +271,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.storage_factory = storage_factory
     app.state.provider_registry = provider_registry
     app.state.provider_cache = provider_cache
+    app.state.settings_repository = settings_repository
+    app.state.provider_factory = provider_factory
+    app.state.settings_service = settings_service
     app.state.match_service = match_service
     app.state.scrape_service = scrape_service
     app.state.series_query_service = series_query_service
@@ -271,6 +284,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.undo_service = undo_service
     app.state.image_fetcher = image_fetcher
     app.state.task_repository = task_repository
+    app.state.task_log_repository = task_log_repository
     app.state.task_service = task_service
     app.state.task_runner = task_runner
     app.state.event_broker = event_broker
@@ -285,6 +299,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(tasks_router)
     app.include_router(events_router)
     app.include_router(cache_router)
+    app.include_router(settings_router)
 
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema:
@@ -331,5 +346,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 content={"status": "degraded", "database": "unavailable"},
             )
         return JSONResponse(status_code=200, content={"status": "ok", "database": "ok"})
+
+    static_dir = resolved.static_dir
+    if static_dir is None:
+        static_dir = Path(__file__).resolve().parent.parent / "static"
+    static_dir = static_dir.resolve()
+    if (static_dir / "index.html").is_file():
+        assets_dir = static_dir / "assets"
+        if assets_dir.is_dir():
+            app.mount(
+                "/assets",
+                StaticFiles(directory=assets_dir),
+                name="assets",
+            )
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def spa_fallback(full_path: str) -> FileResponse:
+            if full_path.startswith(("api/", "healthz", "openapi.json")):
+                raise HTTPException(status_code=404)
+            candidate = (static_dir / full_path).resolve()
+            try:
+                candidate.relative_to(static_dir)
+            except ValueError as exc:
+                raise HTTPException(status_code=404) from exc
+            if candidate.is_file():
+                return FileResponse(candidate)
+            return FileResponse(static_dir / "index.html")
 
     return app

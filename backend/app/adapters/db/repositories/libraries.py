@@ -212,6 +212,24 @@ class LibraryRepository:
                 {"library_id": library_id, "now_ms": now_ms},
             )
 
+    def set_writable_by_endpoint(
+        self, endpoint_id: int, writable: bool, now_ms: int
+    ) -> int:
+        with self._db.write() as connection:
+            result = connection.execute(
+                text(
+                    "UPDATE libraries SET writable = :writable, "
+                    "updated_at_ms = :now_ms, row_version = row_version + 1 "
+                    "WHERE endpoint_id = :endpoint_id"
+                ),
+                {
+                    "endpoint_id": endpoint_id,
+                    "writable": int(writable),
+                    "now_ms": now_ms,
+                },
+            )
+        return int(result.rowcount or 0)
+
     def delete(self, library_id: int) -> None:
         try:
             with self._db.write() as connection:

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import (
     CsrfDep,
@@ -10,13 +10,43 @@ from app.api.deps import (
     get_plan_service,
     get_task_service,
 )
-from app.api.envelope import ApiResponse
-from app.api.schemas.plans import PlanCreateRequest, PlanOut
+from app.api.envelope import ApiResponse, PagedData
+from app.api.schemas.enums import PlanStatus
+from app.api.schemas.plans import (
+    PlanCreateRequest,
+    PlanOut,
+    PlanSummaryOut,
+)
 from app.api.schemas.tasks import TaskOut
 from app.application.plan_service import PlanService
 from app.application.task_service import TaskService
 
 router = APIRouter(prefix="/api/v1", tags=["plans"])
+
+
+@router.get("/plans", response_model=ApiResponse[PagedData[PlanSummaryOut]])
+def list_all_plans(
+    _session: SessionDep,
+    service: Annotated[PlanService, Depends(get_plan_service)],
+    library_id: int | None = None,
+    status: PlanStatus | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=50, ge=1, le=200),
+) -> ApiResponse[PagedData[PlanSummaryOut]]:
+    plans, total = service.list_page(
+        library_id=library_id,
+        status=status,
+        page=page,
+        page_size=page_size,
+    )
+    return ApiResponse(
+        data=PagedData(
+            items=[PlanSummaryOut.from_domain(plan) for plan in plans],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
+    )
 
 
 @router.post("/libraries/{library_id}/plans", response_model=ApiResponse[TaskOut])
@@ -80,4 +110,18 @@ def undo_plan(
     service: Annotated[TaskService, Depends(get_task_service)],
 ) -> ApiResponse[TaskOut]:
     task = service.enqueue_undo(plan_id)
+    return ApiResponse(data=TaskOut.from_domain(task))
+
+
+@router.post(
+    "/plans/{plan_id}/retry-failed",
+    response_model=ApiResponse[TaskOut],
+)
+def retry_failed_plan_items(
+    plan_id: int,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_retry_failed(plan_id)
     return ApiResponse(data=TaskOut.from_domain(task))

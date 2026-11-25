@@ -6,14 +6,17 @@ from typing import Annotated, cast
 from fastapi import Depends, Request
 
 from app.adapters.db.repositories.provider_cache import ProviderCacheRepository
+from app.adapters.db.repositories.task_logs import TaskLogRepository
 from app.adapters.events import EventBroker
 from app.application.auth_service import AuthService, AuthSession
 from app.application.execute_service import ExecuteService
+from app.application.library_preview_service import LibraryPreviewService
 from app.application.library_service import LibraryService
 from app.application.match_service import MatchService
 from app.application.plan_service import PlanService
 from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
+from app.application.settings_service import SettingsService
 from app.application.source_service import SourceService
 from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
@@ -33,6 +36,16 @@ def get_source_service(request: Request) -> SourceService:
 
 def get_library_service(request: Request) -> LibraryService:
     return cast(LibraryService, request.app.state.library_service)
+
+
+def get_library_preview_service(request: Request) -> LibraryPreviewService:
+    return cast(
+        LibraryPreviewService, request.app.state.library_preview_service
+    )
+
+
+def get_settings_service(request: Request) -> SettingsService:
+    return cast(SettingsService, request.app.state.settings_service)
 
 
 def get_match_service(request: Request) -> MatchService:
@@ -69,6 +82,10 @@ def get_event_broker(request: Request) -> EventBroker:
 
 def get_provider_cache(request: Request) -> ProviderCacheRepository:
     return cast(ProviderCacheRepository, request.app.state.provider_cache)
+
+
+def get_task_logs(request: Request) -> TaskLogRepository:
+    return cast(TaskLogRepository, request.app.state.task_log_repository)
 
 
 def get_session(

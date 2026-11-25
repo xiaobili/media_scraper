@@ -237,6 +237,17 @@ CREATE INDEX idx_tasks_claim ON tasks(status, lease_expires_at_ms, created_at_ms
 CREATE INDEX idx_tasks_library_created ON tasks(library_id, created_at_ms DESC);
 CREATE INDEX idx_tasks_plan ON tasks(plan_id, created_at_ms DESC);
 
+CREATE TABLE task_logs (
+    id            INTEGER PRIMARY KEY,
+    task_id       INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    level         TEXT    NOT NULL CHECK (level IN ('info', 'warning', 'error')),
+    message       TEXT    NOT NULL,
+    detail_json   TEXT    NOT NULL DEFAULT '{}' CHECK (json_valid(detail_json)),
+    created_at_ms INTEGER NOT NULL
+) STRICT;
+
+CREATE INDEX idx_task_logs_task ON task_logs(task_id, id);
+
 CREATE TABLE media_files (
     id                INTEGER PRIMARY KEY,
     library_id        INTEGER NOT NULL REFERENCES libraries(id) ON DELETE RESTRICT,

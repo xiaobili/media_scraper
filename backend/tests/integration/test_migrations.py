@@ -52,7 +52,7 @@ def test_migration_chain_matches_schema_sql(tmp_path: Path) -> None:
     command.upgrade(alembic_config(migrated_db), "head")
 
     baseline = schema_objects(schema_db)
-    assert len(baseline) == 38  # 15 tables + 22 indexes + 1 view
+    assert len(baseline) == 40  # 16 tables + 23 indexes + 1 view
     assert schema_objects(migrated_db) == baseline
 
 
@@ -89,7 +89,7 @@ def test_initialize_applies_migration_chain(tmp_path: Path) -> None:
     database.close()
 
     assert version == expected
-    assert table_count == 16  # 15 application tables + alembic_version
+    assert table_count == 17  # 16 application tables + alembic_version
 
 
 def test_initialize_stamps_legacy_schema_database(tmp_path: Path) -> None:

@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+from typing import cast
+
 from pydantic import BaseModel, Field
 
+from app.api.schemas.enums import MediaTypeValue, ProviderKey, SeriesState
 from app.application.dto import MatchSummary, ScoredCandidate, ScrapeSummary
 from app.domain.models.episode import Episode
+from app.domain.models.media_file import MediaFile
 from app.domain.models.season import Season
 from app.domain.models.series import Series
 
@@ -31,6 +35,62 @@ class EpisodeOut(BaseModel):
             runtime_minutes=episode.runtime_minutes,
             still_url=episode.still_url,
             rating=episode.rating,
+        )
+
+
+class MediaFileOut(BaseModel):
+    id: int
+    series_id: int | None
+    library_id: int
+    endpoint_id: int
+    path: str
+    parent_path: str
+    name: str
+    ext: str
+    size_bytes: int
+    mtime_ms: int
+    season_number: int | None
+    episode_start: int | None
+    episode_end: int | None
+    episode_title_hint: str | None
+    quality: str | None
+    source_tag: str | None
+    video_codec: str | None
+    audio_codec: str | None
+    release_group: str | None
+    subtitle_language: str | None
+    version: int | None
+    parse_state: str
+    parse_confidence: float | None
+    index_state: str
+
+    @classmethod
+    def from_domain(cls, media_file: MediaFile) -> MediaFileOut:
+        return cls(
+            id=media_file.id,
+            series_id=media_file.series_id,
+            library_id=media_file.library_id,
+            endpoint_id=media_file.endpoint_id,
+            path=media_file.path,
+            parent_path=media_file.parent_path,
+            name=media_file.name,
+            ext=media_file.ext,
+            size_bytes=media_file.size_bytes,
+            mtime_ms=media_file.mtime_ms,
+            season_number=media_file.season_number,
+            episode_start=media_file.episode_start,
+            episode_end=media_file.episode_end,
+            episode_title_hint=media_file.episode_title_hint,
+            quality=media_file.quality,
+            source_tag=media_file.source_tag,
+            video_codec=media_file.video_codec,
+            audio_codec=media_file.audio_codec,
+            release_group=media_file.release_group,
+            subtitle_language=media_file.subtitle_language,
+            version=media_file.version,
+            parse_state=media_file.parse_state,
+            parse_confidence=media_file.parse_confidence,
+            index_state=media_file.index_state,
         )
 
 
@@ -64,10 +124,10 @@ class SeriesOut(BaseModel):
     folder_path: str
     parsed_title: str
     parsed_year: int | None
-    media_type: str
-    provider: str | None
+    media_type: MediaTypeValue
+    provider: ProviderKey | None
     provider_subject_id: str | None
-    match_state: str
+    match_state: SeriesState
     confidence: float | None
     locked: bool
     title: str | None
@@ -97,10 +157,10 @@ class SeriesOut(BaseModel):
             folder_path=series.folder_path,
             parsed_title=series.parsed_title,
             parsed_year=series.parsed_year,
-            media_type=str(series.media_type),
-            provider=series.provider,
+            media_type=cast(MediaTypeValue, str(series.media_type)),
+            provider=cast(ProviderKey | None, series.provider),
             provider_subject_id=series.provider_subject_id,
-            match_state=series.match_state,
+            match_state=cast(SeriesState, series.match_state),
             confidence=series.confidence,
             locked=series.match_state == "locked",
             title=series.title,
@@ -123,9 +183,9 @@ class SeriesOut(BaseModel):
 
 
 class CandidateOut(BaseModel):
-    provider: str
+    provider: ProviderKey
     subject_id: str
-    media_type: str
+    media_type: MediaTypeValue
     title: str
     original_title: str | None
     year: int | None
@@ -140,9 +200,9 @@ class CandidateOut(BaseModel):
     def from_scored(cls, scored: ScoredCandidate) -> CandidateOut:
         candidate = scored.candidate
         return cls(
-            provider=candidate.provider,
+            provider=cast(ProviderKey, candidate.provider),
             subject_id=candidate.subject_id,
-            media_type=str(candidate.media_type),
+            media_type=cast(MediaTypeValue, str(candidate.media_type)),
             title=candidate.title,
             original_title=candidate.original_title,
             year=candidate.year,
@@ -156,7 +216,7 @@ class CandidateOut(BaseModel):
 
 
 class MatchRequest(BaseModel):
-    provider: str
+    provider: ProviderKey
     subject_id: str
     lock: bool = True
 
@@ -180,7 +240,7 @@ class ScrapeRequest(BaseModel):
 
 
 class ScrapeSummaryOut(BaseModel):
-    provider: str
+    provider: ProviderKey
     subject_id: str
     seasons: int
     episodes: int
@@ -188,7 +248,7 @@ class ScrapeSummaryOut(BaseModel):
     @classmethod
     def from_summary(cls, summary: ScrapeSummary) -> ScrapeSummaryOut:
         return cls(
-            provider=summary.provider,
+            provider=cast(ProviderKey, summary.provider),
             subject_id=summary.subject_id,
             seasons=summary.seasons,
             episodes=summary.episodes,

@@ -90,3 +90,42 @@ class UserRepository:
             username=str(row["username"]),
             created_at_ms=int(row["created_at_ms"]),
         )
+
+    def find_credentials_by_id(self, user_id: int) -> UserCredentials | None:
+        with self._db.read() as connection:
+            row = (
+                connection.execute(
+                    text(
+                        "SELECT id, username, created_at_ms, password_hash "
+                        "FROM users WHERE id = :user_id"
+                    ),
+                    {"user_id": user_id},
+                )
+                .mappings()
+                .first()
+            )
+        if row is None:
+            return None
+        return UserCredentials(
+            user=User(
+                id=int(row["id"]),
+                username=str(row["username"]),
+                created_at_ms=int(row["created_at_ms"]),
+            ),
+            password_hash=str(row["password_hash"]),
+        )
+
+    def update_password(self, user_id: int, password_hash: str, now_ms: int) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE users SET password_hash = :password_hash, "
+                    "password_changed_at_ms = :now_ms, updated_at_ms = :now_ms "
+                    "WHERE id = :user_id"
+                ),
+                {
+                    "user_id": user_id,
+                    "password_hash": password_hash,
+                    "now_ms": now_ms,
+                },
+            )

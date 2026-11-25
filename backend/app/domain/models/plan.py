@@ -29,6 +29,8 @@ class PlanItem:
     error_message: str | None
     created_at_ms: int
     updated_at_ms: int
+    series_id: int | None = None
+    series_title: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

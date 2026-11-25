@@ -284,6 +284,9 @@ class SourceService:
                 last_error=openlist_reason,
                 now_ms=checked_at,
             )
+            self._libraries.set_writable_by_endpoint(
+                endpoint_id, writable, checked_at
+            )
             return PreflightResult(
                 writable=writable,
                 message=(
@@ -341,6 +344,7 @@ class SourceService:
             last_error=reason,
             now_ms=checked_at,
         )
+        self._libraries.set_writable_by_endpoint(endpoint_id, writable, checked_at)
         return PreflightResult(
             writable=writable,
             message="目录可写" if writable else (reason or "目录不可写"),

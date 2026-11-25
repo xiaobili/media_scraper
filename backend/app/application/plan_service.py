@@ -15,6 +15,18 @@ from app.domain.services.plan_builder import PlanEntry, build_plan_items
 from app.errors import Conflict, NotFound, ValidationError
 
 _MODES = {"rename_in_place", "archive"}
+_PLAN_STATUSES = {
+    "draft",
+    "confirmed",
+    "executing",
+    "completed",
+    "partial",
+    "failed",
+    "canceled",
+    "undoing",
+    "undone",
+    "partially_undone",
+}
 
 
 class PlanService:
@@ -151,3 +163,24 @@ class PlanService:
         if self._libraries.get(library_id) is None:
             raise NotFound("媒体库不存在")
         return self._plans.list_by_library(library_id)
+
+    def list_page(
+        self,
+        *,
+        library_id: int | None,
+        status: str | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[list[Plan], int]:
+        if library_id is not None and self._libraries.get(library_id) is None:
+            raise NotFound("媒体库不存在")
+        if status is not None and status not in _PLAN_STATUSES:
+            raise ValidationError("未知的计划状态")
+        page = max(page, 1)
+        page_size = min(max(page_size, 1), 200)
+        return self._plans.list_page(
+            library_id=library_id,
+            status=status,
+            limit=page_size,
+            offset=(page - 1) * page_size,
+        )

@@ -48,3 +48,28 @@ class ExecutionSummary:
     succeeded: int
     skipped: int
     failed: int
+
+
+@dataclass(frozen=True, slots=True)
+class TemplatePreviewResult:
+    rendered: str
+    valid: bool
+    error: str | None
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class ExclusionSample:
+    path: str
+    relative_path: str
+    allowed: bool
+    reason: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ExclusionsPreviewResult:
+    scanned: int
+    allowed: int
+    excluded: int
+    truncated: bool
+    samples: tuple[ExclusionSample, ...]

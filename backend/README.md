@@ -82,4 +82,27 @@ migration.
   credentials, startup fails instead of generating a new key. Restore the
   original key or set `MS_APP_SECRET`; this prevents silently undecryptable
   credentials.
-- OpenList and TMDB/Bangumi credentials can be entered through the API/UI.
+- `MS_STATIC_DIR` points at a built frontend directory (default
+  `backend/static`). When `<dir>/index.html` exists, the backend serves
+  `/assets/*` and falls back to `index.html` for non-API routes.
+- Runtime settings: `GET/PATCH /api/v1/settings` manages TMDB / Bangumi
+  credentials, base URLs, language, User-Agent and proxy. Secrets are
+  AES-GCM encrypted, never returned, and provider clients are rebuilt
+  immediately after a change. Environment variables remain the defaults.
+- Auth: `GET /api/v1/auth/status` is public and reports `setup_required`,
+  `auth_disabled` and `version`. `POST /api/v1/auth/password` changes the
+  admin password and revokes other sessions.
+- New API surface added for the frontend contract:
+  - `GET /api/v1/libraries` returns `stats`, `effective_writable` and
+    `read_only_reason`; preflight updates referencing libraries.
+  - `GET /api/v1/series/{id}/files` lists indexed media files.
+  - `POST/DELETE /api/v1/series/{id}/ignore` toggles the ignored match state.
+  - `GET /api/v1/plans` lists plans across libraries with pagination;
+    plan items include `series_id` / `series_title`.
+  - `POST /api/v1/plans/{id}/retry-failed` retries only failed items.
+  - `GET /api/v1/tasks/{id}/logs` returns lifecycle logs (`after_id`,
+    `limit` max 500).
+  - `POST /api/v1/libraries/{id}/templates/preview` and
+    `/exclusions/preview` validate configuration without writing.
+- OpenList and TMDB/Bangumi credentials can be entered through the API/UI
+  (`/api/v1/sources` and `/api/v1/settings`).
