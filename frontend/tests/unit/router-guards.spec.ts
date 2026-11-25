@@ -18,6 +18,43 @@ function makeRouter() {
 }
 
 describe("router guards", () => {
+  it.each(["/sources", "/libraries", "/libraries/new", "/libraries/1"])(
+    "sends unauthenticated %s to login with returnTo",
+    async (path) => {
+      const router = makeRouter();
+      installGuards(router, fakeSession("login"));
+      await router.push(path);
+
+      expect(router.currentRoute.value.name).toBe("login");
+      expect(router.currentRoute.value.query.returnTo).toBe(path);
+    },
+  );
+
+  it("allows authenticated users into the asset pages", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("authenticated"));
+
+    await router.push("/libraries");
+    expect(router.currentRoute.value.name).toBe("libraries");
+
+    await router.push("/sources");
+    expect(router.currentRoute.value.name).toBe("sources");
+  });
+
+  it("matches asset routes before the numeric detail route and sets titles", async () => {
+    const router = makeRouter();
+
+    expect(router.resolve("/libraries/new").name).toBe("libraryNew");
+    expect(router.resolve("/libraries/12").name).toBe("libraryDetail");
+    expect(router.resolve("/sources").meta.titleKey).toBe("nav.sources");
+    expect(router.resolve("/libraries").meta.titleKey).toBe("nav.libraries");
+    expect(router.resolve("/libraries/new").meta.titleKey).toBe("library.createTitle");
+    expect(router.resolve("/libraries/12").meta.titleKey).toBe("library.detailTitle");
+
+    await router.push("/libraries/abc");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("sends unauthenticated users to login with returnTo", async () => {
     const router = makeRouter();
     installGuards(router, fakeSession("login"));

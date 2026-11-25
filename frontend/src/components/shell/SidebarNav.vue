@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
-import { navSections } from "@/navigation";
+import { useRoute } from "vue-router";
+import { navSections, type NavItem } from "@/navigation";
 import { useUiStore } from "@/stores/ui";
 
 const { t } = useI18n();
+const route = useRoute();
 const ui = useUiStore();
+
+function isActive(item: NavItem): boolean {
+  const path = route.path;
+  if (item.matchPrefix) {
+    return path === item.matchPrefix || path.startsWith(`${item.matchPrefix}/`);
+  }
+  return path === item.path;
+}
 </script>
 
 <template>
@@ -16,13 +26,22 @@ const ui = useUiStore();
         <RouterLink
           v-for="item in section.items"
           :key="item.name"
-          :to="{ name: item.name }"
-          class="sidebar__link"
-          :title="ui.sidebarCollapsed ? t(item.labelKey) : undefined"
-          :aria-label="t(item.labelKey)"
+          v-slot="{ href, navigate }"
+          :to="item.path"
+          custom
         >
-          <component :is="item.icon" class="sidebar__icon" :size="18" aria-hidden="true" />
-          <span class="sidebar__label">{{ t(item.labelKey) }}</span>
+          <a
+            :href="href"
+            class="sidebar__link"
+            :class="{ 'is-active': isActive(item) }"
+            :aria-current="isActive(item) ? 'page' : undefined"
+            :title="ui.sidebarCollapsed ? t(item.labelKey) : undefined"
+            :aria-label="t(item.labelKey)"
+            @click="navigate($event)"
+          >
+            <component :is="item.icon" class="sidebar__icon" :size="18" aria-hidden="true" />
+            <span class="sidebar__label">{{ t(item.labelKey) }}</span>
+          </a>
         </RouterLink>
       </div>
     </nav>
@@ -91,7 +110,7 @@ const ui = useUiStore();
   color: var(--text);
 }
 
-.sidebar__link.router-link-exact-active {
+.sidebar__link.is-active {
   background: var(--accent);
   color: var(--accent-ink);
 }
