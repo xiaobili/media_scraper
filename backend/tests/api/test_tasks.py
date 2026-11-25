@@ -49,7 +49,7 @@ def test_scan_task_runs_in_background(
 
     assert task["status"] == "succeeded", task
     assert task["result"]["parsed"] == 1
-    assert task["counts"]["scanned"] >= 1
+    assert task["counts"]["done"] >= 1
 
     with admin_client.app.state.database.read() as connection:
         count = connection.exec_driver_sql(

@@ -43,7 +43,12 @@ class UndoService:
         self._storage_factory = storage_factory
         self._clock = clock
 
-    def undo(self, plan_id: int) -> ExecutionSummary:
+    def undo(
+        self,
+        plan_id: int,
+        progress: Callable[[int, int, int], None] | None = None,
+        should_cancel: Callable[[], bool] | None = None,
+    ) -> ExecutionSummary:
         plan = self._plans.get(plan_id)
         if plan is None:
             raise NotFound("执行计划不存在")
@@ -92,23 +97,44 @@ class UndoService:
             undo_items = {item.media_file_id: item for item in undo_plan.items}
 
             succeeded = skipped = failed = 0
-            for original in undoable:
+            total = len(undoable)
+            for index, original in enumerate(undoable, start=1):
+                if should_cancel is not None and should_cancel():
+                    self._plans.transition_status(
+                        undo_plan.id,
+                        ["executing"],
+                        "canceled",
+                        self._clock(),
+                        executed=True,
+                    )
+                    self._plans.transition_status(
+                        plan.id, ["undoing"], original_status, self._clock()
+                    )
+                    return ExecutionSummary(
+                        plan_id=undo_plan.id,
+                        status="canceled",
+                        succeeded=succeeded,
+                        skipped=skipped,
+                        failed=failed,
+                    )
                 undo_item = undo_items.get(original.media_file_id)
                 if undo_item is None:
                     skipped += 1
-                    continue
-                status, error = self._undo_item(
-                    storage, undo_plan, undo_item, original, library
-                )
-                self._plans.update_item_status(
-                    undo_item.id, status, error, self._clock()
-                )
-                if status == "succeeded":
-                    succeeded += 1
-                elif status == "skipped":
-                    skipped += 1
                 else:
-                    failed += 1
+                    status, error = self._undo_item(
+                        storage, undo_plan, undo_item, original, library
+                    )
+                    self._plans.update_item_status(
+                        undo_item.id, status, error, self._clock()
+                    )
+                    if status == "succeeded":
+                        succeeded += 1
+                    elif status == "skipped":
+                        skipped += 1
+                    else:
+                        failed += 1
+                if progress is not None:
+                    progress(index, total, failed)
 
             if failed == 0:
                 final = "completed"

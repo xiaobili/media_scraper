@@ -212,8 +212,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     task_repository = TaskRepository(database)
     event_broker = EventBroker()
-    task_service = TaskService(task_repository, library_repository)
-    task_runner = TaskRunner(task_repository, scan_service, event_broker)
+    task_service = TaskService(
+        task_repository,
+        library_repository,
+        series_repository,
+        plan_repository,
+    )
+    task_runner = TaskRunner(
+        task_repository,
+        scan_service,
+        match_service,
+        scrape_service,
+        plan_service,
+        execute_service,
+        undo_service,
+        event_broker,
+    )
 
     app.state.database = database
     app.state.settings = resolved

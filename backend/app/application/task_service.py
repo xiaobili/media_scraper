@@ -3,6 +3,8 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.plans import PlanRepository
+from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.tasks import TaskRepository
 from app.clock import now_ms
 from app.domain.models.task import Task
@@ -16,10 +18,14 @@ class TaskService:
         self,
         tasks: TaskRepository,
         libraries: LibraryRepository,
+        series: SeriesRepository,
+        plans: PlanRepository,
         clock: Callable[[], int] = now_ms,
     ) -> None:
         self._tasks = tasks
         self._libraries = libraries
+        self._series = series
+        self._plans = plans
         self._clock = clock
 
     def enqueue_scan(
@@ -35,6 +41,77 @@ class TaskService:
             library_id=library_id,
             plan_id=None,
             params=params,
+            now_ms=self._clock(),
+        )
+
+    def enqueue_match(self, library_id: int) -> Task:
+        if self._libraries.get(library_id) is None:
+            raise NotFound("媒体库不存在")
+        return self._tasks.create(
+            type="match",
+            library_id=library_id,
+            plan_id=None,
+            params={},
+            now_ms=self._clock(),
+        )
+
+    def enqueue_scrape(self, series_id: int, language: str | None) -> Task:
+        series = self._series.get(series_id)
+        if series is None:
+            raise NotFound("剧集不存在")
+        params: dict[str, object] = {"series_id": series_id}
+        if language:
+            params["language"] = language
+        return self._tasks.create(
+            type="scrape",
+            library_id=series.library_id,
+            plan_id=None,
+            params=params,
+            now_ms=self._clock(),
+        )
+
+    def enqueue_plan(self, library_id: int, mode: str) -> Task:
+        if self._libraries.get(library_id) is None:
+            raise NotFound("媒体库不存在")
+        if mode not in {"rename_in_place", "archive"}:
+            raise ValidationError("mode 必须是 rename_in_place 或 archive")
+        return self._tasks.create(
+            type="plan",
+            library_id=library_id,
+            plan_id=None,
+            params={"mode": mode},
+            now_ms=self._clock(),
+        )
+
+    def enqueue_execute(self, plan_id: int) -> Task:
+        plan = self._plans.get(plan_id)
+        if plan is None:
+            raise NotFound("执行计划不存在")
+        if plan.kind != "apply" or plan.status not in {
+            "confirmed",
+            "partial",
+            "failed",
+        }:
+            raise Conflict("计划状态不允许执行")
+        return self._tasks.create(
+            type="execute",
+            library_id=plan.library_id,
+            plan_id=plan.id,
+            params={},
+            now_ms=self._clock(),
+        )
+
+    def enqueue_undo(self, plan_id: int) -> Task:
+        plan = self._plans.get(plan_id)
+        if plan is None:
+            raise NotFound("执行计划不存在")
+        if plan.kind != "apply" or plan.status not in {"completed", "partial"}:
+            raise Conflict("计划状态不允许撤销")
+        return self._tasks.create(
+            type="undo",
+            library_id=plan.library_id,
+            plan_id=plan.id,
+            params={},
             now_ms=self._clock(),
         )
 
@@ -76,8 +153,6 @@ class TaskService:
         task = self.get(task_id)
         if task.status not in _RETRYABLE:
             raise Conflict("当前任务状态不允许重试")
-        if task.type != "scan":
-            raise ValidationError("当前版本仅支持扫描任务重试")
         return self._tasks.create(
             type=task.type,
             library_id=task.library_id,

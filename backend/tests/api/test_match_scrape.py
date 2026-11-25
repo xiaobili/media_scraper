@@ -13,6 +13,7 @@ from app.domain.values.metadata import (
     SeriesMetadata,
 )
 from tests.api.test_sources import create_local_source
+from tests.conftest import wait_for_task
 
 
 class FakeProvider:
@@ -139,7 +140,9 @@ def test_auto_match_lock_scrape_and_detail(
 
     matched = admin_client.post(f"/api/v1/libraries/{library['id']}/match")
     assert matched.status_code == 200, matched.text
-    assert matched.json()["data"]["matched"] == 1
+    match_task = wait_for_task(admin_client, matched.json()["data"]["id"])
+    assert match_task["status"] == "succeeded"
+    assert match_task["result"]["matched"] == 1
     assert fake.search_calls == 1
 
     listed = admin_client.get(
@@ -168,7 +171,9 @@ def test_auto_match_lock_scrape_and_detail(
         json={},
     )
     assert scraped.status_code == 200, scraped.text
-    assert scraped.json()["data"] == {
+    scrape_task = wait_for_task(admin_client, scraped.json()["data"]["id"])
+    assert scrape_task["status"] == "succeeded"
+    assert scrape_task["result"] == {
         "provider": "tmdb",
         "subject_id": "1396",
         "seasons": 1,
@@ -198,7 +203,8 @@ def test_clear_match_and_csrf(
 ) -> None:
     library, _paths = setup_library(admin_client, media_root)
     admin_client.app.state.provider_registry.register(FakeProvider())
-    admin_client.post(f"/api/v1/libraries/{library['id']}/match")
+    match_response = admin_client.post(f"/api/v1/libraries/{library['id']}/match")
+    wait_for_task(admin_client, match_response.json()["data"]["id"])
     series_id = admin_client.get(
         f"/api/v1/libraries/{library['id']}/series"
     ).json()["data"]["items"][0]["id"]

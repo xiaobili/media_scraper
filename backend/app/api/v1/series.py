@@ -8,22 +8,21 @@ from app.api.deps import (
     CsrfDep,
     SessionDep,
     get_match_service,
-    get_scrape_service,
     get_series_query_service,
+    get_task_service,
 )
 from app.api.envelope import ApiResponse, PagedData
 from app.api.schemas.series import (
     CandidateOut,
     MatchRequest,
-    MatchSummaryOut,
     ScrapeRequest,
-    ScrapeSummaryOut,
     SeasonOut,
     SeriesOut,
 )
+from app.api.schemas.tasks import TaskOut
 from app.application.match_service import MatchService
-from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
+from app.application.task_service import TaskService
 from app.domain.models.episode import Episode
 
 router = APIRouter(prefix="/api/v1", tags=["series"])
@@ -125,28 +124,27 @@ def clear_series_match(
 
 @router.post(
     "/libraries/{library_id}/match",
-    response_model=ApiResponse[MatchSummaryOut],
+    response_model=ApiResponse[TaskOut],
 )
 def match_library(
     library_id: int,
     _session: SessionDep,
     _csrf: CsrfDep,
-    service: Annotated[MatchService, Depends(get_match_service)],
-) -> ApiResponse[MatchSummaryOut]:
-    summary = service.auto_match_library(library_id)
-    return ApiResponse(data=MatchSummaryOut.from_summary(summary))
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    return ApiResponse(data=TaskOut.from_domain(service.enqueue_match(library_id)))
 
 
 @router.post(
     "/series/{series_id}/scrape",
-    response_model=ApiResponse[ScrapeSummaryOut],
+    response_model=ApiResponse[TaskOut],
 )
 def scrape_series(
     series_id: int,
     payload: ScrapeRequest,
     _session: SessionDep,
     _csrf: CsrfDep,
-    service: Annotated[ScrapeService, Depends(get_scrape_service)],
-) -> ApiResponse[ScrapeSummaryOut]:
-    summary = service.scrape_series(series_id, payload.language)
-    return ApiResponse(data=ScrapeSummaryOut.from_summary(summary))
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_scrape(series_id, payload.language)
+    return ApiResponse(data=TaskOut.from_domain(task))

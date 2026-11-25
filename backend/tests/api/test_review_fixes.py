@@ -10,8 +10,13 @@ from fastapi.testclient import TestClient
 from app.adapters.storage.local import LocalStorage
 from app.adapters.storage.openlist import OpenListStorage
 from app.clock import now_ms
-from tests.api.test_plans import create_confirmed_plan, setup_ready_library
+from tests.api.test_plans import (
+    create_confirmed_plan,
+    run_plan_task,
+    setup_ready_library,
+)
 from tests.api.test_sources import create_local_source
+from tests.conftest import wait_for_task
 
 
 @respx.mock
@@ -49,14 +54,14 @@ def test_undo_does_not_remove_non_empty_created_directory(
     library, source_file, _series_id = setup_ready_library(admin_client, media_root)
     plan_id, plan = create_confirmed_plan(admin_client, library["id"], "archive")
     target = Path(plan["items"][0]["dst_path"])
-    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
-    assert executed.status_code == 200, executed.text
+    executed = run_plan_task(admin_client, plan_id, "execute")
+    assert executed["status"] == "succeeded"
     extra = target.parent / "user-added-subtitle.ass"
     extra.write_text("subtitle", encoding="utf-8")
 
-    undone = admin_client.post(f"/api/v1/plans/{plan_id}/undo")
+    undone = run_plan_task(admin_client, plan_id, "undo")
 
-    assert undone.status_code == 200, undone.text
+    assert undone["status"] == "succeeded"
     assert extra.exists()
     assert source_file.exists()
     assert not target.exists()
@@ -71,6 +76,7 @@ def test_plan_cannot_be_executed_twice(
     )
     first = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
     assert first.status_code == 200, first.text
+    wait_for_task(admin_client, first.json()["data"]["id"])
 
     second = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
 

@@ -87,12 +87,23 @@ class MatchService:
         self._get_series(series_id)
         return self._series.clear_match(series_id, self._clock())
 
-    def auto_match_library(self, library_id: int) -> MatchSummary:
+    def auto_match_library(
+        self,
+        library_id: int,
+        progress: Callable[[int, int], None] | None = None,
+        should_cancel: Callable[[], bool] | None = None,
+    ) -> MatchSummary:
         library = self._get_library(library_id)
         chain = self._provider_chain(library)
         matched = low_confidence = unmatched = 0
-        for series in self._series.list_by_library(library_id):
+        series_list = self._series.list_by_library(library_id)
+        total = len(series_list)
+        for index, series in enumerate(series_list, start=1):
+            if should_cancel is not None and should_cancel():
+                break
             if series.match_state not in {"unmatched", "low_confidence"}:
+                if progress is not None:
+                    progress(index, total)
                 continue
             best: ScoredCandidate | None = None
             for provider_key in chain:
@@ -119,6 +130,8 @@ class MatchService:
                     break
             if best is None:
                 unmatched += 1
+                if progress is not None:
+                    progress(index, total)
                 continue
             if best.confidence >= 0.85:
                 self._series.update_match(
@@ -142,6 +155,8 @@ class MatchService:
                 low_confidence += 1
             else:
                 unmatched += 1
+            if progress is not None:
+                progress(index, total)
         return MatchSummary(
             matched=matched,
             low_confidence=low_confidence,

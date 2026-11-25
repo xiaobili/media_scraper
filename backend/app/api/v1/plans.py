@@ -7,33 +7,28 @@ from fastapi import APIRouter, Depends
 from app.api.deps import (
     CsrfDep,
     SessionDep,
-    get_execute_service,
     get_plan_service,
-    get_undo_service,
+    get_task_service,
 )
 from app.api.envelope import ApiResponse
-from app.api.schemas.plans import (
-    ExecutionSummaryOut,
-    PlanCreateRequest,
-    PlanOut,
-)
-from app.application.execute_service import ExecuteService
+from app.api.schemas.plans import PlanCreateRequest, PlanOut
+from app.api.schemas.tasks import TaskOut
 from app.application.plan_service import PlanService
-from app.application.undo_service import UndoService
+from app.application.task_service import TaskService
 
 router = APIRouter(prefix="/api/v1", tags=["plans"])
 
 
-@router.post("/libraries/{library_id}/plans", response_model=ApiResponse[PlanOut])
+@router.post("/libraries/{library_id}/plans", response_model=ApiResponse[TaskOut])
 def create_plan(
     library_id: int,
     payload: PlanCreateRequest,
     _session: SessionDep,
     _csrf: CsrfDep,
-    service: Annotated[PlanService, Depends(get_plan_service)],
-) -> ApiResponse[PlanOut]:
-    plan = service.build(library_id, payload.mode)
-    return ApiResponse(data=PlanOut.from_domain(plan))
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_plan(library_id, payload.mode)
+    return ApiResponse(data=TaskOut.from_domain(task))
 
 
 @router.get("/libraries/{library_id}/plans", response_model=ApiResponse[list[PlanOut]])
@@ -66,23 +61,23 @@ def confirm_plan(
     return ApiResponse(data=PlanOut.from_domain(service.confirm(plan_id)))
 
 
-@router.post("/plans/{plan_id}/execute", response_model=ApiResponse[ExecutionSummaryOut])
+@router.post("/plans/{plan_id}/execute", response_model=ApiResponse[TaskOut])
 def execute_plan(
     plan_id: int,
     _session: SessionDep,
     _csrf: CsrfDep,
-    service: Annotated[ExecuteService, Depends(get_execute_service)],
-) -> ApiResponse[ExecutionSummaryOut]:
-    summary = service.execute(plan_id)
-    return ApiResponse(data=ExecutionSummaryOut.from_summary(summary))
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_execute(plan_id)
+    return ApiResponse(data=TaskOut.from_domain(task))
 
 
-@router.post("/plans/{plan_id}/undo", response_model=ApiResponse[ExecutionSummaryOut])
+@router.post("/plans/{plan_id}/undo", response_model=ApiResponse[TaskOut])
 def undo_plan(
     plan_id: int,
     _session: SessionDep,
     _csrf: CsrfDep,
-    service: Annotated[UndoService, Depends(get_undo_service)],
-) -> ApiResponse[ExecutionSummaryOut]:
-    summary = service.undo(plan_id)
-    return ApiResponse(data=ExecutionSummaryOut.from_summary(summary))
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_undo(plan_id)
+    return ApiResponse(data=TaskOut.from_domain(task))

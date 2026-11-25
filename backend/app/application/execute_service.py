@@ -58,7 +58,12 @@ class ExecuteService:
         self._image_fetcher = image_fetcher
         self._clock = clock
 
-    def execute(self, plan_id: int) -> ExecutionSummary:
+    def execute(
+        self,
+        plan_id: int,
+        progress: Callable[[int, int, int], None] | None = None,
+        should_cancel: Callable[[], bool] | None = None,
+    ) -> ExecutionSummary:
         plan = self._plans.get(plan_id)
         if plan is None:
             raise NotFound("执行计划不存在")
@@ -73,21 +78,37 @@ class ExecuteService:
 
         try:
             succeeded = skipped = failed = 0
+            total = len(plan.items)
             series_cache: dict[int, tuple[Series, list[Season], list[Episode]]] = {}
-            for item in plan.items:
+            for index, item in enumerate(plan.items, start=1):
+                if should_cancel is not None and should_cancel():
+                    self._plans.transition_status(
+                        plan_id, ["executing"], "canceled", self._clock(), executed=True
+                    )
+                    return ExecutionSummary(
+                        plan_id=plan_id,
+                        status="canceled",
+                        succeeded=succeeded,
+                        skipped=skipped,
+                        failed=failed,
+                    )
                 if item.status == "succeeded":
                     succeeded += 1
-                    continue
-                status, error = self._execute_item(
-                    plan, item, library, storage, series_cache
-                )
-                self._plans.update_item_status(item.id, status, error, self._clock())
-                if status == "succeeded":
-                    succeeded += 1
-                elif status == "skipped":
-                    skipped += 1
                 else:
-                    failed += 1
+                    status, error = self._execute_item(
+                        plan, item, library, storage, series_cache
+                    )
+                    self._plans.update_item_status(
+                        item.id, status, error, self._clock()
+                    )
+                    if status == "succeeded":
+                        succeeded += 1
+                    elif status == "skipped":
+                        skipped += 1
+                    else:
+                        failed += 1
+                if progress is not None:
+                    progress(index, total, failed)
 
             if failed == 0:
                 final = "completed"

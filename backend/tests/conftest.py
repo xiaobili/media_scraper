@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -63,3 +65,17 @@ def media_root(tmp_path: Path) -> Path:
     root = tmp_path / "media"
     root.mkdir()
     return root
+
+
+def wait_for_task(
+    client: TestClient, task_id: int, timeout: float = 5.0
+) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        response = client.get(f"/api/v1/tasks/{task_id}")
+        assert response.status_code == 200, response.text
+        task = response.json()["data"]
+        if task["status"] in {"succeeded", "partial", "failed", "canceled"}:
+            return task
+        time.sleep(0.05)
+    raise AssertionError(f"task {task_id} did not finish in {timeout}s")

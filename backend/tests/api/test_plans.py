@@ -12,6 +12,7 @@ from app.domain.values.metadata import (
     SeriesMetadata,
 )
 from tests.api.test_sources import create_local_source
+from tests.conftest import wait_for_task
 
 
 class PlanFakeProvider:
@@ -100,10 +101,13 @@ def setup_ready_library(
     assert scan.parsed == 1
 
     client.app.state.provider_registry.register(PlanFakeProvider())
-    assert client.post(f"/api/v1/libraries/{library['id']}/match").status_code == 200
+    matched = client.post(f"/api/v1/libraries/{library['id']}/match")
+    assert matched.status_code == 200, matched.text
+    wait_for_task(client, matched.json()["data"]["id"])
     series = client.get(f"/api/v1/libraries/{library['id']}/series").json()["data"]["items"][0]
     scraped = client.post(f"/api/v1/series/{series['id']}/scrape", json={})
     assert scraped.status_code == 200, scraped.text
+    wait_for_task(client, scraped.json()["data"]["id"])
     return library, source_file, int(series["id"])
 
 
@@ -115,10 +119,19 @@ def create_confirmed_plan(
         json={"mode": mode},
     )
     assert created.status_code == 200, created.text
-    plan = created.json()["data"]
-    confirmed = client.post(f"/api/v1/plans/{plan['id']}/confirm")
+    task = wait_for_task(client, created.json()["data"]["id"])
+    assert task["status"] == "succeeded", task
+    plan_id = task["result"]["plan_id"]
+    plan = client.get(f"/api/v1/plans/{plan_id}").json()["data"]
+    confirmed = client.post(f"/api/v1/plans/{plan_id}/confirm")
     assert confirmed.status_code == 200, confirmed.text
-    return int(plan["id"]), plan
+    return int(plan_id), plan
+
+
+def run_plan_task(client: TestClient, plan_id: int, action: str) -> dict:
+    response = client.post(f"/api/v1/plans/{plan_id}/{action}")
+    assert response.status_code == 200, response.text
+    return wait_for_task(client, response.json()["data"]["id"])
 
 
 def test_archive_plan_execute_and_undo(
@@ -138,9 +151,9 @@ def test_archive_plan_execute_and_undo(
         "Show - S01E01 - Pilot.nfo"
     )
 
-    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
-    assert executed.status_code == 200, executed.text
-    assert executed.json()["data"] == {
+    executed = run_plan_task(admin_client, plan_id, "execute")
+    assert executed["status"] == "succeeded"
+    assert executed["result"] == {
         "plan_id": plan_id,
         "status": "completed",
         "succeeded": 1,
@@ -156,9 +169,9 @@ def test_archive_plan_execute_and_undo(
     assert "Show" in series_nfo.read_text(encoding="utf-8")
     assert "Pilot" in episode_nfo.read_text(encoding="utf-8")
 
-    undone = admin_client.post(f"/api/v1/plans/{plan_id}/undo")
-    assert undone.status_code == 200, undone.text
-    assert undone.json()["data"]["status"] == "completed"
+    undone = run_plan_task(admin_client, plan_id, "undo")
+    assert undone["status"] == "succeeded"
+    assert undone["result"]["status"] == "completed"
     assert source_file.exists()
     assert not target.exists()
     assert not series_nfo.exists()
@@ -179,14 +192,14 @@ def test_in_place_rename_and_undo(
         media_root / "tv/Show/Season 01/Show - S01E01 - Pilot.mkv"
     )
 
-    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
-    assert executed.status_code == 200, executed.text
+    executed = run_plan_task(admin_client, plan_id, "execute")
+    assert executed["status"] == "succeeded"
     assert not source_file.exists()
     assert target.exists()
     assert target.with_suffix(".nfo").exists()
 
-    undone = admin_client.post(f"/api/v1/plans/{plan_id}/undo")
-    assert undone.status_code == 200, undone.text
+    undone = run_plan_task(admin_client, plan_id, "undo")
+    assert undone["status"] == "succeeded"
     assert source_file.exists()
     assert not target.exists()
 
@@ -200,9 +213,8 @@ def test_conflict_skips_without_overwriting(
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(b"existing")
 
-    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
-    assert executed.status_code == 200, executed.text
-    assert executed.json()["data"]["skipped"] == 1
+    executed = run_plan_task(admin_client, plan_id, "execute")
+    assert executed["result"]["skipped"] == 1
     assert source_file.exists()
     assert target.read_bytes() == b"existing"
 
@@ -217,10 +229,12 @@ def test_read_only_library_can_preview_but_not_execute(
         admin_client, library["id"], "rename_in_place"
     )
 
-    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
+    response = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
+    assert response.status_code == 200, response.text
+    executed = wait_for_task(admin_client, response.json()["data"]["id"])
 
-    assert executed.status_code == 403
-    assert executed.json()["code"] == 40301
+    assert executed["status"] == "failed"
+    assert "只读" in (executed["error_message"] or "")
 
 
 def test_plan_mutations_require_csrf(

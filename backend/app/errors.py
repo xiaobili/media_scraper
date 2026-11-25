@@ -3,6 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 
+class OperationCancelled(Exception):
+    """Raised when a running task observes a cancellation request."""
+
+
 class AppError(Exception):
     """Base class for errors that map to the public error envelope."""
 
