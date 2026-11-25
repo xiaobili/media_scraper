@@ -12,6 +12,7 @@ const props = defineProps<{
   disabled?: boolean;
   autofocus?: boolean;
   mono?: boolean;
+  list?: string | undefined;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -39,6 +40,7 @@ function onInput(event: Event): void {
       :autocomplete="autocomplete"
       :disabled="disabled"
       :autofocus="autofocus"
+      :list="list"
       :aria-invalid="invalid ? 'true' : undefined"
       :aria-describedby="describedBy || undefined"
       @input="onInput"
