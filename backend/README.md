@@ -1,0 +1,39 @@
+# Media Scraper Backend
+
+## Local development
+
+```bash
+cd backend
+uv sync
+uv run uvicorn app.main:create_app --factory --reload --host 0.0.0.0 --port 8080
+```
+
+- OpenAPI: <http://127.0.0.1:8080/api/docs>
+- Health: <http://127.0.0.1:8080/healthz>
+- First run: `POST /api/v1/setup` with `{"username": "...", "password": "..."}`.
+
+Tests and checks:
+
+```bash
+uv run pytest
+uv run ruff check .
+uv run mypy app
+```
+
+## Docker
+
+```bash
+mkdir -p data
+PUID="$(id -u)" PGID="$(id -g)" docker compose up --build
+```
+
+The image compiles SQLite 3.54.0 and verifies the tarball checksum. The app
+refuses to start if the runtime SQLite is older than 3.51.3 (WAL reset fix).
+
+## Notes
+
+- Only one Uvicorn worker may run; the task runner and SQLite writer are
+  designed for a single process.
+- `MS_APP_SECRET` (base64url, 32 bytes) is optional; without it a
+  `secret.key` is generated under `MS_DATA_DIR`.
+- OpenList and TMDB/Bangumi credentials can be entered through the API/UI.

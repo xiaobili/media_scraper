@@ -1,0 +1,17 @@
+services:
+  media-scraper:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: media-scraper:dev
+    ports:
+      - "8080:8080"
+    environment:
+      MS_DATA_DIR: /data
+      MS_LOG_LEVEL: INFO
+    volumes:
+      - ./data:/data
+      # Mount media directories read/write for local libraries, for example:
+      # - /srv/media:/media
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped

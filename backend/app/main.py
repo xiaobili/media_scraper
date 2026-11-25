@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from typing import Any
 
 import httpx
 from fastapi import FastAPI, Request
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from app import __version__
@@ -32,6 +34,7 @@ from app.adapters.providers.tmdb import TmdbProvider
 from app.adapters.secrets import SecretCipher
 from app.adapters.security import PasswordService
 from app.adapters.storage.factory import StorageFactory
+from app.api.envelope import ErrorResponse
 from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.events import router as events_router
@@ -237,6 +240,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(plans_router)
     app.include_router(tasks_router)
     app.include_router(events_router)
+
+    def custom_openapi() -> dict[str, Any]:
+        if app.openapi_schema:
+            return app.openapi_schema
+        schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+        components = schema.setdefault("components", {}).setdefault("schemas", {})
+        components["ErrorResponse"] = ErrorResponse.model_json_schema()
+        error_schema = {"$ref": "#/components/schemas/ErrorResponse"}
+        for path, operations in schema.get("paths", {}).items():
+            if not path.startswith("/api/v1") or path == "/api/v1/events":
+                continue
+            for operation in operations.values():
+                if not isinstance(operation, dict):
+                    continue
+                responses = operation.setdefault("responses", {})
+                for code in ("400", "401", "403", "404", "409", "429", "500"):
+                    responses.setdefault(
+                        code,
+                        {
+                            "description": "错误响应",
+                            "content": {"application/json": {"schema": error_schema}},
+                        },
+                    )
+        app.openapi_schema = schema
+        return schema
+
+    app.openapi = custom_openapi  # type: ignore[method-assign]
 
     @app.get("/healthz", tags=["system"], response_model=None)
     def healthz(request: Request) -> JSONResponse:
