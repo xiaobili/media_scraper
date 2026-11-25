@@ -4,8 +4,8 @@ import { computed, useId } from "vue";
 const props = defineProps<{
   label: string;
   id?: string;
-  hint?: string;
-  error?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
   required?: boolean;
 }>();
 

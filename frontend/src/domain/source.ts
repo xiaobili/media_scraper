@@ -61,7 +61,7 @@ function hasIllegalPathCharacters(value: string): boolean {
 
 export function createSourceFormSchema(options: {
   editing: boolean;
-  originalAuthMode?: AuthMode | null;
+  originalAuthMode?: AuthMode | null | undefined;
 }) {
   return sourceFormBaseSchema.superRefine((value, ctx) => {
     if (value.type === "local") {
@@ -142,6 +142,8 @@ export function createSourceFormSchema(options: {
   });
 }
 
+export function toSourcePayload(values: SourceForm): SourceCreate;
+export function toSourcePayload(values: SourceForm, source: Source): SourceUpdate;
 export function toSourcePayload(values: SourceForm, source?: Source): SourceCreate | SourceUpdate {
   const name = values.name.trim();
 

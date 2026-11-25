@@ -11,6 +11,7 @@ const props = defineProps<{
   invalid?: boolean;
   disabled?: boolean;
   autofocus?: boolean;
+  mono?: boolean;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -32,6 +33,7 @@ function onInput(event: Event): void {
     <input
       :id="id"
       class="app-input__control"
+      :class="{ mono }"
       :type="inputType"
       :value="modelValue"
       :autocomplete="autocomplete"
@@ -81,6 +83,10 @@ function onInput(event: Event): void {
 
 .app-input__control:focus-visible {
   outline: none;
+}
+
+.app-input__control.mono {
+  font-family: var(--font-mono);
 }
 
 .app-input__toggle {
