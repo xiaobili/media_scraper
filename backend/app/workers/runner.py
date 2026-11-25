@@ -153,7 +153,11 @@ class TaskRunner:
             raise TaskCancelled()
         language = task.params.get("language")
         summary = self._scrape_service.scrape_series(
-            series_id, language if isinstance(language, str) else None
+            series_id,
+            language if isinstance(language, str) else None,
+            progress=lambda done, total: self._task_progress(
+                task, done, total, f"刮削中 {done}/{total}"
+            ),
         )
         self._finish(task, "succeeded", asdict(summary), None)
 
@@ -165,7 +169,13 @@ class TaskRunner:
             raise ValueError("计划任务缺少模式")
         if self._tasks.is_cancelled(task.id):
             raise TaskCancelled()
-        plan = self._plan_service.build(task.library_id, mode)
+        plan = self._plan_service.build(
+            task.library_id,
+            mode,
+            progress=lambda done, total: self._task_progress(
+                task, done, total, f"生成计划中 {done}/{total}"
+            ),
+        )
         self._finish(
             task,
             "succeeded",

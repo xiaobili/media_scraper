@@ -36,7 +36,12 @@ class PlanService:
         self._plans = plans
         self._clock = clock
 
-    def build(self, library_id: int, mode: str) -> Plan:
+    def build(
+        self,
+        library_id: int,
+        mode: str,
+        progress: Callable[[int, int], None] | None = None,
+    ) -> Plan:
         if mode not in _MODES:
             raise ValidationError("mode 必须是 rename_in_place 或 archive")
         library = self._libraries.get(library_id)
@@ -62,44 +67,48 @@ class PlanService:
                 ] = episode_item
 
         entries: list[PlanEntry] = []
-        for media_file in self._media_files.list_by_library(library_id):
-            if media_file.index_state != "active":
-                continue
-            if media_file.parse_state not in {"parsed", "manual"}:
-                continue
-            if media_file.series_id is None:
-                continue
-            matched_series = series_map.get(media_file.series_id)
-            if matched_series is None or matched_series.match_state not in {
-                "matched",
-                "locked",
-            }:
-                continue
-            season_number = (
-                media_file.season_number if media_file.season_number is not None else 1
-            )
-            matched_episode = episodes_by_key.get(
-                (matched_series.id, season_number, media_file.episode_start or 0)
-            )
-            entries.append(
-                PlanEntry(
-                    series=matched_series,
-                    media_file=media_file,
-                    episode_title=(
-                        matched_episode.title
-                        if matched_episode is not None
-                        else media_file.episode_title_hint
-                    ),
-                    episode_still_url=(
-                        matched_episode.still_url
-                        if matched_episode is not None
-                        else None
-                    ),
-                    season_poster_url=season_posters.get(
-                        (matched_series.id, season_number)
-                    ),
-                )
-            )
+        media_files = self._media_files.list_by_library(library_id)
+        total = len(media_files)
+        for index, media_file in enumerate(media_files, start=1):
+            if (
+                media_file.index_state == "active"
+                and media_file.parse_state in {"parsed", "manual"}
+                and media_file.series_id is not None
+            ):
+                matched_series = series_map.get(media_file.series_id)
+                if matched_series is not None and matched_series.match_state in {
+                    "matched",
+                    "locked",
+                }:
+                    season_number = (
+                        media_file.season_number
+                        if media_file.season_number is not None
+                        else 1
+                    )
+                    matched_episode = episodes_by_key.get(
+                        (matched_series.id, season_number, media_file.episode_start or 0)
+                    )
+                    entries.append(
+                        PlanEntry(
+                            series=matched_series,
+                            media_file=media_file,
+                            episode_title=(
+                                matched_episode.title
+                                if matched_episode is not None
+                                else media_file.episode_title_hint
+                            ),
+                            episode_still_url=(
+                                matched_episode.still_url
+                                if matched_episode is not None
+                                else None
+                            ),
+                            season_poster_url=season_posters.get(
+                                (matched_series.id, season_number)
+                            ),
+                        )
+                    )
+            if progress is not None:
+                progress(index, total)
 
         if not entries:
             raise ValidationError("没有可执行的文件，请先完成扫描与匹配")

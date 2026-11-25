@@ -23,7 +23,12 @@ class ScrapeService:
         self._registry = registry
         self._clock = clock
 
-    def scrape_series(self, series_id: int, language: str | None = None) -> ScrapeSummary:
+    def scrape_series(
+        self,
+        series_id: int,
+        language: str | None = None,
+        progress: Callable[[int, int], None] | None = None,
+    ) -> ScrapeSummary:
         series = self._series.get(series_id)
         if series is None:
             raise NotFound("剧集不存在")
@@ -38,7 +43,11 @@ class ScrapeService:
             series.provider_subject_id,
             language or library.language,
         )
+        if progress is not None:
+            progress(1, 2)
         self._series.replace_metadata(series_id, metadata, self._clock())
+        if progress is not None:
+            progress(2, 2)
         return ScrapeSummary(
             provider=metadata.provider,
             subject_id=metadata.subject_id,

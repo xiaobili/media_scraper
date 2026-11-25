@@ -249,3 +249,20 @@ def test_plan_mutations_require_csrf(
     )
 
     assert response.status_code == 403
+
+
+def test_plan_task_reports_progress(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _source_file, _series_id = setup_ready_library(admin_client, media_root)
+
+    created = admin_client.post(
+        f"/api/v1/libraries/{library['id']}/plans",
+        json={"mode": "rename_in_place"},
+    )
+    assert created.status_code == 200, created.text
+    task = wait_for_task(admin_client, created.json()["data"]["id"])
+
+    assert task["status"] == "succeeded"
+    assert task["progress"] == 1.0
+    assert task["counts"] == {"done": 1, "total": 1}

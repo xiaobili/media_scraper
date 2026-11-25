@@ -218,3 +218,23 @@ def test_clear_match_and_csrf(
     rejected = admin_client.post(f"/api/v1/libraries/{library['id']}/match")
     assert rejected.status_code == 403
     assert rejected.json()["code"] == 40301
+
+
+def test_scrape_task_reports_progress(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _paths = setup_library(admin_client, media_root)
+    admin_client.app.state.provider_registry.register(FakeProvider())
+    match_response = admin_client.post(f"/api/v1/libraries/{library['id']}/match")
+    wait_for_task(admin_client, match_response.json()["data"]["id"])
+    series_id = admin_client.get(
+        f"/api/v1/libraries/{library['id']}/series"
+    ).json()["data"]["items"][0]["id"]
+
+    scraped = admin_client.post(f"/api/v1/series/{series_id}/scrape", json={})
+    assert scraped.status_code == 200, scraped.text
+    task = wait_for_task(admin_client, scraped.json()["data"]["id"])
+
+    assert task["status"] == "succeeded"
+    assert task["progress"] == 1.0
+    assert task["counts"] == {"done": 2, "total": 2}
