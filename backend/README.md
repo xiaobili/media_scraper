@@ -20,6 +20,25 @@ uv run ruff check .
 uv run mypy app
 ```
 
+### Live OpenList contract tests
+
+`tests/contract/test_openlist_live.py` is skipped by default. Point it at a
+real OpenList instance to verify auth, recursive listing, stat, mkdir, upload,
+rename, move, overwrite and delete end to end:
+
+```bash
+MS_OPENLIST_LIVE_URL=http://127.0.0.1:5244 \
+MS_OPENLIST_LIVE_TOKEN=... \
+MS_OPENLIST_LIVE_READ_PATH=/some/bounded/dir \
+MS_OPENLIST_LIVE_WRITE_PATH=/some/disposable/dir \
+uv run pytest tests/contract/test_openlist_live.py
+```
+
+`MS_OPENLIST_LIVE_USERNAME` / `MS_OPENLIST_LIVE_PASSWORD` can be used instead of
+a token. The read path is walked recursively but stops after 50 files. The write
+test creates a unique `ms-live-<uuid>` directory under the write path and
+removes it, so point that variable only at disposable storage.
+
 ## Docker
 
 ```bash
