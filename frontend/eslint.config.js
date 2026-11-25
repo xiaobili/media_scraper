@@ -28,6 +28,9 @@ export default tseslint.config(
   },
   {
     rules: {
+      // TypeScript and vue-tsc own undefined-identifier checks; ESLint's
+      // no-undef does not know DOM or Node globals.
+      "no-undef": "off",
       "vue/multi-word-component-names": "off",
       "@typescript-eslint/consistent-type-imports": "error",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],

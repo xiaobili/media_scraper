@@ -1,0 +1,1 @@
+export const RATE_LIMIT_COOLDOWN_MS = 300_000;
