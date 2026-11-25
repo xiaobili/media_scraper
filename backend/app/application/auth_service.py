@@ -86,9 +86,15 @@ class AuthService:
             raise ValidationError("用户名不能为空")
         if len(password) < 8:
             raise ValidationError("密码至少需要 8 个字符")
+        # Fast path for the already-initialized case: reject before spending
+        # CPU on Argon2. Correctness under concurrency comes from create_first.
         if not self.setup_required():
             raise Conflict("系统已初始化")
-        user = self._users.create(username.strip(), self._passwords.hash(password), self._clock())
+        user = self._users.create_first(
+            username.strip(), self._passwords.hash(password), self._clock()
+        )
+        if user is None:
+            raise Conflict("系统已初始化")
         return self._new_session(user)
 
     def login(self, username: str, password: str, client_ip: str) -> AuthSession:
