@@ -26,6 +26,16 @@ export const routes: RouteRecordRaw[] = [
     component: () => import("@/pages/UnavailablePage.vue"),
     meta: { public: true, titleKey: "auth.offlineTitle" },
   },
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/dev/tokens",
+          name: "devTokens",
+          component: () => import("@/pages/DevTokensPage.vue"),
+          meta: { public: true, titleKey: "nav.devTokens" },
+        },
+      ]
+    : []),
   {
     path: "/",
     component: () => import("@/components/shell/AppShell.vue"),

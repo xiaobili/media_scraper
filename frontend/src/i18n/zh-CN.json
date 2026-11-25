@@ -60,7 +60,15 @@
     "danger": "危险操作",
     "fieldLabel": "路径",
     "fieldHint": "输入媒体库根路径",
-    "fieldError": "路径必须以 / 开头"
+    "fieldError": "路径必须以 / 开头",
+    "notice": "开发页面。生产构建不会注册此路由。",
+    "dark": "深色（默认）",
+    "light": "浅色（灯箱）",
+    "loading": "加载中",
+    "disabled": "禁用",
+    "infoBanner": "信息提示",
+    "warningBanner": "警告提示",
+    "dangerBanner": "危险提示"
   },
   "errors": {
     "40001": "参数校验失败。",
