@@ -218,18 +218,32 @@ class TaskRepository:
         return bool(value)
 
     def recover_interrupted(self, now_ms: int) -> int:
+        # Single-runner process: any task still marked running at startup is orphaned.
         with self._db.write() as connection:
             result = connection.execute(
                 text(
                     "UPDATE tasks SET status = 'interrupted', lease_owner = NULL, "
                     "lease_expires_at_ms = NULL, updated_at_ms = :now_ms "
-                    "WHERE status = 'running' "
-                    "AND lease_expires_at_ms IS NOT NULL "
-                    "AND lease_expires_at_ms < :now_ms"
+                    "WHERE status = 'running'"
                 ),
                 {"now_ms": now_ms},
             )
         return int(result.rowcount or 0)
+
+    def heartbeat(self, task_id: int, now_ms: int) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE tasks SET heartbeat_at_ms = :now_ms, "
+                    "lease_expires_at_ms = :expires, updated_at_ms = :now_ms "
+                    "WHERE id = :task_id AND status = 'running'"
+                ),
+                {
+                    "task_id": task_id,
+                    "now_ms": now_ms,
+                    "expires": now_ms + 60_000,
+                },
+            )
 
     def list_page(
         self,

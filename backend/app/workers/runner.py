@@ -49,7 +49,11 @@ class TaskRunner:
     def _run(self) -> None:
         self._tasks.recover_interrupted(_now_ms())
         while not self._stop.is_set():
-            task = self._tasks.claim(self._owner, _now_ms())
+            try:
+                task = self._tasks.claim(self._owner, _now_ms())
+            except RuntimeError:
+                # The database was closed during shutdown.
+                break
             if task is None:
                 self._stop.wait(self._poll_seconds)
                 continue
@@ -58,7 +62,7 @@ class TaskRunner:
                 continue
             try:
                 if task.type == "scan":
-                    self._run_scan(task)
+                    self._with_heartbeat(task)
                 else:
                     self._finish(
                         task,
@@ -72,6 +76,23 @@ class TaskRunner:
                 logger.exception("task failed", extra={"task_id": task.id})
                 self._finish(task, "failed", None, str(exc))
 
+    def _with_heartbeat(self, task: Task) -> None:
+        stop = threading.Event()
+
+        def heartbeat() -> None:
+            while not stop.wait(10.0):
+                self._tasks.heartbeat(task.id, _now_ms())
+
+        thread = threading.Thread(
+            target=heartbeat, name=f"task-heartbeat-{task.id}", daemon=True
+        )
+        thread.start()
+        try:
+            self._run_scan(task)
+        finally:
+            stop.set()
+            thread.join(timeout=1.0)
+
     def _run_scan(self, task: Task) -> None:
         if task.library_id is None:
             raise ValueError("扫描任务缺少媒体库")
@@ -81,6 +102,7 @@ class TaskRunner:
         def on_progress(scanned: int) -> None:
             if self._tasks.is_cancelled(task.id):
                 raise TaskCancelled()
+            message = f"扫描中，已发现 {scanned} 个文件"
             self._tasks.update_progress(
                 task.id,
                 progress=0.0,
@@ -93,7 +115,9 @@ class TaskRunner:
                     "task_id": task.id,
                     "type": task.type,
                     "status": "running",
+                    "progress": 0.0,
                     "counts": {"scanned": scanned},
+                    "message": message,
                 },
             )
 

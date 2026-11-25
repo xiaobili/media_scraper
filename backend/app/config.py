@@ -42,6 +42,7 @@ class Settings(BaseSettings):
     bangumi_user_agent: str = "media-scraper/0.1 (self-hosted; contact: set-me)"
     bangumi_access_token: str | None = None
     provider_timeout_seconds: float = 20.0
+    image_allowed_hosts: str = "image.tmdb.org,lain.bgm.tv"
 
     @property
     def resolved_database_url(self) -> str:

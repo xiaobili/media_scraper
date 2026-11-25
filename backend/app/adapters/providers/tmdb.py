@@ -252,7 +252,12 @@ class TmdbProvider:
 
         url = f"{self._base_url}{path}"
         for attempt in range(3):
-            response = self._client.get(url, params=request_params, headers=headers)
+            try:
+                response = self._client.get(
+                    url, params=request_params, headers=headers
+                )
+            except httpx.HTTPError as exc:
+                raise ProviderError(f"TMDB 网络请求失败: {exc}") from exc
             if (
                 response.status_code == 429 or 500 <= response.status_code < 600
             ) and attempt < 2:
@@ -262,7 +267,10 @@ class TmdbProvider:
                 raise ProviderError(
                     f"TMDB 请求失败 ({response.status_code}): {response.text[:200]}"
                 )
-            return cast(dict[str, Any], response.json())
+            try:
+                return cast(dict[str, Any], response.json())
+            except ValueError as exc:
+                raise ProviderError("TMDB 返回了非 JSON 响应") from exc
         raise ProviderError("TMDB 请求失败")
 
     def _image(self, path: str | None, size: str) -> str | None:

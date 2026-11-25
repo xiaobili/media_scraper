@@ -18,7 +18,9 @@ def test_fetch_valid_jpeg(tmp_path: Path) -> None:
     )
 
     with httpx.Client() as client:
-        path = HttpImageFetcher(client, tmp_path).fetch("https://example.com/poster.jpg")
+        path = HttpImageFetcher(
+            client, tmp_path, allowed_hosts={"example.com"}
+        ).fetch("https://example.com/poster.jpg")
 
     assert path.read_bytes() == payload
 
@@ -30,4 +32,14 @@ def test_fetch_rejects_non_image(tmp_path: Path) -> None:
     )
 
     with httpx.Client() as client, pytest.raises(StorageError):
-        HttpImageFetcher(client, tmp_path).fetch("https://example.com/not-image.jpg")
+        HttpImageFetcher(
+            client, tmp_path, allowed_hosts={"example.com"}
+        ).fetch("https://example.com/not-image.jpg")
+
+
+@respx.mock
+def test_fetch_rejects_disallowed_host(tmp_path: Path) -> None:
+    with httpx.Client() as client, pytest.raises(StorageError):
+        HttpImageFetcher(
+            client, tmp_path, allowed_hosts={"image.tmdb.org"}
+        ).fetch("http://127.0.0.1/internal")

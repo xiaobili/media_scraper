@@ -85,14 +85,21 @@ class LocalStorage:
         target = self._safe(dst)
         if not source.exists():
             raise FileNotFoundError(src)
-        if target.exists() and not overwrite:
-            raise FileExistsError(dst)
         target.parent.mkdir(parents=True, exist_ok=True)
         if overwrite:
             os.replace(source, target)
-        else:
-            os.rename(source, target)
-        return not overwrite
+            return False
+        try:
+            # link+unlink is atomic and never replaces an existing target.
+            os.link(source, target)
+        except FileExistsError:
+            raise
+        except OSError as exc:
+            raise StorageError(
+                "目标位置不支持原子无覆盖移动，已拒绝以避免数据丢失"
+            ) from exc
+        source.unlink()
+        return True
 
     def move(self, src: str, dst_dir: str, overwrite: bool = False) -> bool:
         source = self._safe(src)
@@ -115,7 +122,16 @@ class LocalStorage:
             if overwrite:
                 os.replace(temp, target)
             else:
-                os.rename(temp, target)
+                try:
+                    # link+unlink is atomic and never replaces an existing target.
+                    os.link(temp, target)
+                except FileExistsError:
+                    raise
+                except OSError as exc:
+                    raise StorageError(
+                        "目标位置不支持原子无覆盖写入，已拒绝以避免数据丢失"
+                    ) from exc
+                temp.unlink()
         finally:
             if temp.exists():
                 temp.unlink(missing_ok=True)
@@ -127,3 +143,9 @@ class LocalStorage:
             target.rmdir()
         else:
             target.unlink()
+
+    def is_dir_empty(self, path: str) -> bool:
+        target = self._safe(path)
+        if not target.is_dir():
+            return True
+        return not any(target.iterdir())

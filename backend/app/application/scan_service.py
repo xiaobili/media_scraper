@@ -94,7 +94,10 @@ class ScanService:
 
         for entry in storage.list_files(scan_root):
             result.scanned_files += 1
-            relative_path = Path(entry.path).relative_to(library.root_path).as_posix()
+            library_root = Path(library.root_path).resolve()
+            relative_path = (
+                Path(entry.path).resolve().relative_to(library_root).as_posix()
+            )
             if not rules.is_video(entry.name):
                 result.non_video += 1
                 continue
@@ -131,12 +134,13 @@ class ScanService:
         if progress is not None:
             progress(result.scanned_files)
 
-        if sub_path is None:
-            existing = self._media_files.list_active_ids_and_keys(library.id)
-            missing_ids = [media_id for media_id, key in existing if key not in seen]
-            if missing_ids:
-                result.missing = self._media_files.mark_missing(missing_ids, now)
+        prefix = path_key(scan_root) if sub_path is not None else None
+        existing = self._media_files.list_active_ids_and_keys(library.id, prefix)
+        missing_ids = [media_id for media_id, key in existing if key not in seen]
+        if missing_ids:
+            result.missing = self._media_files.mark_missing(missing_ids, now)
 
+        self._libraries.update_last_scan(library.id, now)
         result.series_count = len(series_ids)
         return result
 
@@ -153,10 +157,18 @@ class ScanService:
             for item in pending:
                 series_id: int | None = None
                 if item.parse.recognized and item.series_folder is not None:
+                    series_relative, _special = series_relative_folder(
+                        item.relative_path
+                    )
+                    series_title = (
+                        PurePosixPath(series_relative).name
+                        if series_relative != "."
+                        else (item.parse.title or "")
+                    )
                     series = self._series.upsert(
                         library_id=library.id,
                         folder_path=item.series_folder,
-                        parsed_title=item.parse.title or "",
+                        parsed_title=series_title,
                         parsed_year=item.parse.year,
                         media_type=library.media_type,
                         parse_confidence=item.parse.confidence,

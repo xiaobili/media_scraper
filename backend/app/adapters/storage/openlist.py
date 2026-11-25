@@ -194,6 +194,18 @@ class OpenListStorage:
             json_body={"dir": str(target.parent), "names": [target.name]},
         )
 
+    def is_dir_empty(self, path: str) -> bool:
+        try:
+            data = self._request(
+                "POST",
+                "/api/fs/list",
+                json_body={"path": path, "page": 1, "per_page": 1},
+            )
+        except FileNotFoundError:
+            return True
+        content = data.get("content") if isinstance(data, dict) else None
+        return not isinstance(content, list) or len(content) == 0
+
     def _put_file(self, local_path: str, dst: str) -> None:
         headers = {
             "Authorization": self._token,
@@ -246,7 +258,10 @@ class OpenListStorage:
         if not isinstance(payload, dict):
             raise StorageError("OpenList 返回了无效响应")
         if payload.get("code") != 200:
-            raise StorageError(str(payload.get("message") or "OpenList 请求失败"))
+            message = str(payload.get("message") or "OpenList 请求失败")
+            if _is_not_found(message):
+                raise FileNotFoundError(path)
+            raise StorageError(message)
         data = payload.get("data")
         return data if isinstance(data, dict) else {}
 
@@ -276,6 +291,14 @@ def login_openlist(
     finally:
         if owns_client:
             http.close()
+
+
+def _is_not_found(message: str) -> bool:
+    lowered = message.casefold()
+    return any(
+        marker in lowered
+        for marker in ("not found", "no such file", "object not found", "不存在")
+    )
 
 
 def _parse_mtime(value: object) -> int:

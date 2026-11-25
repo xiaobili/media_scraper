@@ -124,11 +124,12 @@ class PlanService:
 
     def confirm(self, plan_id: int) -> Plan:
         plan = self.get(plan_id)
-        if plan.status != "draft":
+        if plan.kind != "apply":
+            raise Conflict("只有 apply 计划可以确认")
+        if not self._plans.transition_status(
+            plan_id, ["draft"], "confirmed", self._clock(), confirmed=True
+        ):
             raise Conflict("只有草稿计划可以确认")
-        self._plans.update_status(
-            plan_id, "confirmed", self._clock(), confirmed=True
-        )
         return self.get(plan_id)
 
     def get(self, plan_id: int) -> Plan:

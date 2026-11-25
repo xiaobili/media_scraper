@@ -188,7 +188,9 @@ class MediaFileRepository:
             )
         return [_to_media_file(row) for row in rows]
 
-    def list_active_ids_and_keys(self, library_id: int) -> list[tuple[int, str]]:
+    def list_active_ids_and_keys(
+        self, library_id: int, prefix: str | None = None
+    ) -> list[tuple[int, str]]:
         with self._db.read() as connection:
             rows = connection.execute(
                 text(
@@ -197,7 +199,15 @@ class MediaFileRepository:
                 ),
                 {"library_id": library_id},
             ).all()
-        return [(int(row[0]), str(row[1])) for row in rows]
+        values = [(int(row[0]), str(row[1])) for row in rows]
+        if prefix is None:
+            return values
+        normalized = prefix.rstrip("/")
+        return [
+            (media_id, key)
+            for media_id, key in values
+            if key == normalized or key.startswith(normalized + "/")
+        ]
 
     def count_by_library(self, library_id: int) -> int:
         with self._db.read() as connection:

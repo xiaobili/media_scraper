@@ -201,6 +201,17 @@ class LibraryRepository:
             raise Conflict("该端点下已存在相同根路径的媒体库") from exc
         return _to_library(row)
 
+    def update_last_scan(self, library_id: int, now_ms: int) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE libraries SET last_scan_at_ms = :now_ms, "
+                    "updated_at_ms = :now_ms, row_version = row_version + 1 "
+                    "WHERE id = :library_id"
+                ),
+                {"library_id": library_id, "now_ms": now_ms},
+            )
+
     def delete(self, library_id: int) -> None:
         try:
             with self._db.write() as connection:

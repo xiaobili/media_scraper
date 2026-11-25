@@ -27,8 +27,6 @@ def build_plan_items(
     entries: list[PlanEntry],
 ) -> list[NewPlanItem]:
     items: list[NewPlanItem] = []
-    series_seen: set[int] = set()
-    season_seen: set[tuple[int, int]] = set()
 
     for entry in entries:
         series = entry.series
@@ -99,8 +97,7 @@ def build_plan_items(
             series_folder = PurePosixPath(series.folder_path)
 
         series_has_series_dir = str(series_folder) != library.root_path
-        if series_has_series_dir and series.id not in series_seen:
-            series_seen.add(series.id)
+        if series_has_series_dir:
             sidecars["series_nfo"] = {"dst": str(series_folder / "tvshow.nfo")}
             if series.poster_url:
                 images.append(
@@ -119,17 +116,14 @@ def build_plan_items(
                     }
                 )
 
-        season_key = (series.id, season)
-        if series_has_series_dir and season_key not in season_seen:
-            season_seen.add(season_key)
-            if entry.season_poster_url:
-                images.append(
-                    {
-                        "kind": "season_poster",
-                        "url": entry.season_poster_url,
-                        "dst": str(series_folder / f"season{season:02d}-poster.jpg"),
-                    }
-                )
+        if series_has_series_dir and entry.season_poster_url:
+            images.append(
+                {
+                    "kind": "season_poster",
+                    "url": entry.season_poster_url,
+                    "dst": str(series_folder / f"season{season:02d}-poster.jpg"),
+                }
+            )
 
         if images:
             sidecars["images"] = images

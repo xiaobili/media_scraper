@@ -55,6 +55,7 @@ from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
 from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
+from app.clock import now_ms
 from app.config import Settings
 from app.workers.runner import TaskRunner
 
@@ -71,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         database.initialize()
+        plan_repository.recover_executing(now_ms())
         app.state.database = database
         app.state.settings = resolved
         task_runner.start(asyncio.get_running_loop())
@@ -172,7 +174,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     plan_repository = PlanRepository(database)
     operation_repository = OperationRepository(database)
-    image_fetcher = HttpImageFetcher(image_client, resolved.data_dir / "tmp")
+    image_fetcher = HttpImageFetcher(
+        image_client,
+        resolved.data_dir / "tmp",
+        allowed_hosts={
+            host.strip()
+            for host in resolved.image_allowed_hosts.split(",")
+            if host.strip()
+        },
+    )
     plan_service = PlanService(
         library_repository,
         media_file_repository,
@@ -255,7 +265,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 if not isinstance(operation, dict):
                     continue
                 responses = operation.setdefault("responses", {})
-                for code in ("400", "401", "403", "404", "409", "429", "500"):
+                for code in (
+                    "400",
+                    "401",
+                    "403",
+                    "404",
+                    "409",
+                    "422",
+                    "429",
+                    "500",
+                    "502",
+                ):
                     responses.setdefault(
                         code,
                         {

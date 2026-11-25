@@ -212,13 +212,16 @@ class BangumiProvider:
             headers["Authorization"] = f"Bearer {self._access_token}"
         url = f"{self._base_url}{path}"
         for attempt in range(3):
-            response = self._client.request(
-                method,
-                url,
-                params=params,
-                json=json_body,
-                headers=headers,
-            )
+            try:
+                response = self._client.request(
+                    method,
+                    url,
+                    params=params,
+                    json=json_body,
+                    headers=headers,
+                )
+            except httpx.HTTPError as exc:
+                raise ProviderError(f"Bangumi 网络请求失败: {exc}") from exc
             if (
                 response.status_code == 429 or 500 <= response.status_code < 600
             ) and attempt < 2:
@@ -228,7 +231,10 @@ class BangumiProvider:
                 raise ProviderError(
                     f"Bangumi 请求失败 ({response.status_code}): {response.text[:200]}"
                 )
-            return cast(dict[str, Any], response.json())
+            try:
+                return cast(dict[str, Any], response.json())
+            except ValueError as exc:
+                raise ProviderError("Bangumi 返回了非 JSON 响应") from exc
         raise ProviderError("Bangumi 请求失败")
 
 

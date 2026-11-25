@@ -16,6 +16,16 @@ from app.domain.models.plan import NewPlanItem, Plan, PlanItem
 from app.errors import Conflict, NotFound, PermissionDenied, StorageError, ValidationError
 
 
+def _reverse_operation_type(op_type: str) -> str:
+    if op_type == "upload":
+        return "delete"
+    if op_type == "mkdir":
+        return "rmdir"
+    if op_type in {"rename", "move"}:
+        return op_type
+    return "delete"
+
+
 class UndoService:
     def __init__(
         self,
@@ -42,58 +52,86 @@ class UndoService:
         if plan.status not in {"completed", "partial"}:
             raise Conflict("只有已完成或部分成功的计划可以撤销")
         library, storage = self._storage_for(plan.library_id)
-        undoable = [item for item in plan.items if item.status == "succeeded"]
+        operations_by_item: dict[int, list[Operation]] = {}
+        for operation in self._operations.list_by_plan(plan.id):
+            if operation.status == "succeeded":
+                operations_by_item.setdefault(operation.plan_item_id, []).append(operation)
+        undoable = [item for item in plan.items if item.id in operations_by_item]
         if not undoable:
             raise Conflict("没有可撤销的条目")
 
         now = self._clock()
-        undo_plan = self._plans.create(
-            library_id=plan.library_id,
-            kind="undo",
-            mode=plan.mode,
-            undo_of_plan_id=plan.id,
-            summary={"items": len(undoable)},
-            items=[
-                NewPlanItem(
-                    media_file_id=item.media_file_id,
-                    action="undo",
-                    src_path=item.dst_path or "",
-                    dst_path=item.src_path or "",
-                    sidecars={},
-                    expected_size_bytes=None,
-                    expected_mtime_ms=None,
+        original_status = plan.status
+        if not self._plans.transition_status(
+            plan.id, ["completed", "partial"], "undoing", now
+        ):
+            raise Conflict("计划正在撤销或状态不允许撤销")
+
+        try:
+            undo_plan = self._plans.create(
+                library_id=plan.library_id,
+                kind="undo",
+                mode=plan.mode,
+                undo_of_plan_id=plan.id,
+                summary={"items": len(undoable)},
+                items=[
+                    NewPlanItem(
+                        media_file_id=item.media_file_id,
+                        action="undo",
+                        src_path=item.dst_path or "",
+                        dst_path=item.src_path or "",
+                        sidecars={},
+                        expected_size_bytes=None,
+                        expected_mtime_ms=None,
+                    )
+                    for item in undoable
+                ],
+                now_ms=now,
+            )
+            self._plans.update_status(undo_plan.id, "executing", now)
+            undo_items = {item.media_file_id: item for item in undo_plan.items}
+
+            succeeded = skipped = failed = 0
+            for original in undoable:
+                undo_item = undo_items.get(original.media_file_id)
+                if undo_item is None:
+                    skipped += 1
+                    continue
+                status, error = self._undo_item(
+                    storage, undo_plan, undo_item, original, library
                 )
-                for item in undoable
-            ],
-            now_ms=now,
-        )
-        self._plans.update_status(undo_plan.id, "executing", now)
-        undo_items = {item.media_file_id: item for item in undo_plan.items}
+                self._plans.update_item_status(
+                    undo_item.id, status, error, self._clock()
+                )
+                if status == "succeeded":
+                    succeeded += 1
+                elif status == "skipped":
+                    skipped += 1
+                else:
+                    failed += 1
 
-        succeeded = skipped = failed = 0
-        for original in undoable:
-            undo_item = undo_items.get(original.media_file_id)
-            if undo_item is None:
-                skipped += 1
-                continue
-            status, error = self._undo_item(storage, undo_plan, undo_item, original, library)
-            self._plans.update_item_status(undo_item.id, status, error, self._clock())
-            if status == "succeeded":
-                succeeded += 1
-            elif status == "skipped":
-                skipped += 1
+            if failed == 0:
+                final = "completed"
+            elif succeeded > 0:
+                final = "partial"
             else:
-                failed += 1
-
-        if failed == 0:
-            final = "completed"
-        elif succeeded > 0:
-            final = "partial"
-        else:
-            final = "failed"
-        self._plans.update_status(undo_plan.id, final, self._clock(), executed=True)
-        original_status = "undone" if final == "completed" else "partially_undone"
-        self._plans.update_status(plan.id, original_status, self._clock(), undone=True)
+                final = "failed"
+            self._plans.transition_status(
+                undo_plan.id, ["executing"], final, self._clock(), executed=True
+            )
+            if final == "completed":
+                self._plans.transition_status(
+                    plan.id, ["undoing"], "undone", self._clock(), undone=True
+                )
+            else:
+                self._plans.transition_status(
+                    plan.id, ["undoing"], original_status, self._clock()
+                )
+        except Exception:
+            self._plans.transition_status(
+                plan.id, ["undoing"], original_status, self._clock()
+            )
+            raise
         return ExecutionSummary(
             plan_id=undo_plan.id,
             status=final,
@@ -114,11 +152,32 @@ class UndoService:
         applied = [op for op in operations if op.status == "succeeded"]
         if not applied:
             return "skipped", "没有可撤销的操作记录"
-        try:
-            for operation in reversed(applied):
-                self._undo_operation(storage, undo_plan, undo_item, operation, library)
-        except Exception as exc:
-            return "failed", str(exc)
+        errors: list[str] = []
+        for operation in reversed(applied):
+            try:
+                self._undo_operation(
+                    storage, undo_plan, undo_item, operation, library
+                )
+            except FileNotFoundError:
+                # Already gone; the desired end state is satisfied.
+                continue
+            except Exception as exc:
+                errors.append(str(exc))
+                self._record(
+                    undo_plan,
+                    undo_item,
+                    library,
+                    op_type=_reverse_operation_type(operation.op_type),
+                    src=operation.dst_path,
+                    dst=operation.src_path if operation.op_type != "upload" else None,
+                    size=None,
+                    mtime=None,
+                    created_object=False,
+                    status="failed",
+                    error_message=str(exc),
+                )
+        if errors:
+            return "failed", "; ".join(errors)
         return "succeeded", None
 
     def _undo_operation(
@@ -136,6 +195,8 @@ class UndoService:
             entry = storage.stat(target)
             if operation.size_bytes is not None and entry.size_bytes != operation.size_bytes:
                 raise StorageError("目标文件大小已变化，拒绝撤销")
+            if operation.mtime_ms is not None and entry.mtime_ms != operation.mtime_ms:
+                raise StorageError("目标文件修改时间已变化，拒绝撤销")
             storage.delete(target)
             self._record(
                 undo_plan,
@@ -176,6 +237,8 @@ class UndoService:
             target = operation.dst_path
             if target is None or not storage.exists(target):
                 return
+            if not storage.is_dir_empty(target):
+                return
             try:
                 storage.delete(target)
             except OSError:
@@ -204,6 +267,8 @@ class UndoService:
         size: int | None,
         mtime: int | None,
         created_object: bool,
+        status: str = "succeeded",
+        error_message: str | None = None,
     ) -> None:
         self._operations.append(
             plan_id=undo_plan.id,
@@ -216,8 +281,8 @@ class UndoService:
             size_bytes=size,
             mtime_ms=mtime,
             created_object=created_object,
-            status="succeeded",
-            error_message=None,
+            status=status,
+            error_message=error_message,
             now_ms=self._clock(),
         )
 
@@ -228,6 +293,6 @@ class UndoService:
         source = self._sources.get(library.endpoint_id)
         if source is None:
             raise NotFound("媒体源端点不存在")
-        if not library.writable:
+        if not source.writable or not source.capabilities.can_write:
             raise PermissionDenied("媒体库为只读，不能撤销")
         return library, self._storage_factory.for_source(source)

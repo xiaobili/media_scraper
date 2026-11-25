@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Sequence
 
-from sqlalchemy import text
+from sqlalchemy import bindparam, text
 from sqlalchemy.engine import RowMapping
 
 from app.adapters.db.engine import Database
@@ -209,6 +209,59 @@ class PlanRepository:
                     "undone": int(undone),
                 },
             )
+
+    def transition_status(
+        self,
+        plan_id: int,
+        from_statuses: list[str],
+        to_status: str,
+        now_ms: int,
+        *,
+        confirmed: bool = False,
+        executed: bool = False,
+        undone: bool = False,
+    ) -> bool:
+        statement = text(
+            "UPDATE plans SET status = :to_status, "
+            "confirmed_at_ms = CASE WHEN :confirmed = 1 THEN :now_ms "
+            "ELSE confirmed_at_ms END, "
+            "executed_at_ms = CASE WHEN :executed = 1 THEN :now_ms "
+            "ELSE executed_at_ms END, "
+            "undone_at_ms = CASE WHEN :undone = 1 THEN :now_ms "
+            "ELSE undone_at_ms END, "
+            "updated_at_ms = :now_ms, row_version = row_version + 1 "
+            "WHERE id = :plan_id AND status IN :from_statuses RETURNING id"
+        ).bindparams(bindparam("from_statuses", expanding=True))
+        with self._db.write() as connection:
+            row = connection.execute(
+                statement,
+                {
+                    "plan_id": plan_id,
+                    "to_status": to_status,
+                    "from_statuses": from_statuses,
+                    "now_ms": now_ms,
+                    "confirmed": int(confirmed),
+                    "executed": int(executed),
+                    "undone": int(undone),
+                },
+            ).first()
+        return row is not None
+
+    def recover_executing(self, now_ms: int) -> int:
+        with self._db.write() as connection:
+            result = connection.execute(
+                text(
+                    "UPDATE plans SET "
+                    "status = CASE WHEN EXISTS ("
+                    "  SELECT 1 FROM plan_items "
+                    "  WHERE plan_id = plans.id AND status = 'succeeded'"
+                    ") THEN 'partial' ELSE 'failed' END, "
+                    "updated_at_ms = :now_ms, row_version = row_version + 1 "
+                    "WHERE status = 'executing'"
+                ),
+                {"now_ms": now_ms},
+            )
+        return int(result.rowcount or 0)
 
     def update_item_status(
         self,

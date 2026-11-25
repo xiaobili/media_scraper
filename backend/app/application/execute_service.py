@@ -64,36 +64,45 @@ class ExecuteService:
             raise NotFound("执行计划不存在")
         if plan.kind != "apply":
             raise ValidationError("只能执行 apply 计划")
-        if plan.status not in {"confirmed", "partial", "failed"}:
-            raise Conflict("计划状态不允许执行")
         library, storage = self._storage_for(plan.library_id)
         now = self._clock()
-        self._plans.update_status(plan_id, "executing", now)
+        if not self._plans.transition_status(
+            plan_id, ["confirmed", "partial", "failed"], "executing", now
+        ):
+            raise Conflict("计划正在执行或状态不允许执行")
 
-        succeeded = skipped = failed = 0
-        series_cache: dict[int, tuple[Series, list[Season], list[Episode]]] = {}
-        for item in plan.items:
-            if item.status == "succeeded":
-                succeeded += 1
-                continue
-            status, error = self._execute_item(
-                plan, item, library, storage, series_cache
-            )
-            self._plans.update_item_status(item.id, status, error, self._clock())
-            if status == "succeeded":
-                succeeded += 1
-            elif status == "skipped":
-                skipped += 1
+        try:
+            succeeded = skipped = failed = 0
+            series_cache: dict[int, tuple[Series, list[Season], list[Episode]]] = {}
+            for item in plan.items:
+                if item.status == "succeeded":
+                    succeeded += 1
+                    continue
+                status, error = self._execute_item(
+                    plan, item, library, storage, series_cache
+                )
+                self._plans.update_item_status(item.id, status, error, self._clock())
+                if status == "succeeded":
+                    succeeded += 1
+                elif status == "skipped":
+                    skipped += 1
+                else:
+                    failed += 1
+
+            if failed == 0:
+                final = "completed"
+            elif succeeded > 0:
+                final = "partial"
             else:
-                failed += 1
-
-        if failed == 0:
-            final = "completed"
-        elif succeeded > 0:
-            final = "partial"
-        else:
-            final = "failed"
-        self._plans.update_status(plan_id, final, self._clock(), executed=True)
+                final = "failed"
+            self._plans.transition_status(
+                plan_id, ["executing"], final, self._clock(), executed=True
+            )
+        except Exception:
+            self._plans.transition_status(
+                plan_id, ["executing"], "failed", self._clock(), executed=True
+            )
+            raise
         return ExecutionSummary(
             plan_id=plan_id,
             status=final,
@@ -136,6 +145,20 @@ class ExecuteService:
             ):
                 return "skipped", "源文件修改时间已变化"
 
+        if source_done:
+            entry = storage.stat(dst)
+            if not self._has_video_operation(item.id):
+                self._record(
+                    plan,
+                    item,
+                    op_type="move" if item.action == "archive" else "rename",
+                    src=src,
+                    dst=dst,
+                    size=entry.size_bytes,
+                    mtime=entry.mtime_ms,
+                    created_object=False,
+                )
+
         try:
             self._ensure_dirs(storage, library, plan, item, PurePosixPath(dst).parent)
             if not source_done:
@@ -161,6 +184,13 @@ class ExecuteService:
         except Exception as exc:
             return "failed", str(exc)
         return "succeeded", None
+
+    def _has_video_operation(self, item_id: int) -> bool:
+        return any(
+            operation.op_type in {"rename", "move"}
+            and operation.status == "succeeded"
+            for operation in self._operations.list_by_item(item_id)
+        )
 
     def _ensure_dirs(
         self,
@@ -308,19 +338,19 @@ class ExecuteService:
                 handle.write(content)
                 handle.flush()
                 os.fsync(handle.fileno())
-            stat = temp.stat()
             try:
                 storage.upload(str(temp), dst, overwrite=False)
             except FileExistsError:
                 return False
+            entry = storage.stat(dst)
             self._record(
                 plan,
                 item,
                 op_type="upload",
                 src=None,
                 dst=dst,
-                size=stat.st_size,
-                mtime=stat.st_mtime_ns // 1_000_000,
+                size=entry.size_bytes,
+                mtime=entry.mtime_ms,
                 created_object=True,
             )
             return True
@@ -354,19 +384,19 @@ class ExecuteService:
             )
             return
         try:
-            stat = temp.stat()
             try:
                 storage.upload(str(temp), dst, overwrite=False)
             except FileExistsError:
                 return
+            entry = storage.stat(dst)
             self._record(
                 plan,
                 item,
                 op_type="upload",
                 src=None,
                 dst=dst,
-                size=stat.st_size,
-                mtime=stat.st_mtime_ns // 1_000_000,
+                size=entry.size_bytes,
+                mtime=entry.mtime_ms,
                 created_object=True,
             )
         finally:
@@ -412,6 +442,6 @@ class ExecuteService:
         source = self._sources.get(library.endpoint_id)
         if source is None:
             raise NotFound("媒体源端点不存在")
-        if not library.writable:
+        if not source.writable or not source.capabilities.can_write:
             raise PermissionDenied("媒体库为只读，不能执行写入")
         return library, self._storage_factory.for_source(source)
