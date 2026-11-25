@@ -26,6 +26,11 @@ class Settings(BaseSettings):
     session_cookie_name: str = "ms_session"
     session_ttl_seconds: int = 7 * 24 * 3600
     secure_cookies: bool = False
+    argon2_time_cost: int = 3
+    argon2_memory_cost: int = 65536
+    argon2_parallelism: int = 4
+    login_max_attempts: int = 5
+    login_window_seconds: int = 300
 
     @property
     def resolved_database_url(self) -> str:
