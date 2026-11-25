@@ -1,0 +1,291 @@
+from __future__ import annotations
+
+import os
+import shutil
+import tempfile
+from pathlib import Path
+from urllib.parse import urlparse
+
+from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
+from app.adapters.secrets import SecretCipher
+from app.application.dto import ConnectionTestResult, PreflightResult
+from app.clock import now_ms
+from app.domain.models.source import SourceEndpoint
+from app.domain.values.capabilities import Capabilities
+from app.domain.values.paths import is_within, normalize_path
+from app.errors import Conflict, NotFound, ValidationError
+
+
+class SourceService:
+    def __init__(
+        self,
+        sources: SourceEndpointRepository,
+        libraries: LibraryRepository,
+        cipher: SecretCipher,
+    ) -> None:
+        self._sources = sources
+        self._libraries = libraries
+        self._cipher = cipher
+
+    def list_all(self) -> list[SourceEndpoint]:
+        return self._sources.list_all()
+
+    def get(self, endpoint_id: int) -> SourceEndpoint:
+        source = self._sources.get(endpoint_id)
+        if source is None:
+            raise NotFound("媒体源端点不存在")
+        return source
+
+    def create(
+        self,
+        *,
+        name: str,
+        type: str,
+        base_path: str | None,
+        base_url: str | None,
+        auth_mode: str | None,
+        username: str | None,
+        token: str | None,
+        password: str | None,
+    ) -> SourceEndpoint:
+        name = name.strip()
+        if not name:
+            raise ValidationError("名称不能为空")
+
+        credentials_enc: bytes | None = None
+        if type == "local":
+            if not base_path:
+                raise ValidationError("本地端点必须提供 base_path")
+            normalized_base = normalize_path(base_path)
+            path = Path(normalized_base)
+            if not path.exists() or not path.is_dir():
+                raise ValidationError("本地基础目录不存在或不是目录")
+            base_path = normalized_base
+            base_url = None
+            auth_mode = None
+            username = None
+        elif type == "openlist":
+            if not base_url:
+                raise ValidationError("OpenList 端点必须提供 base_url")
+            parsed = urlparse(base_url)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise ValidationError("OpenList base_url 必须是 http(s) 地址")
+            if auth_mode not in {"token", "password"}:
+                raise ValidationError("OpenList 必须指定 auth_mode")
+            if auth_mode == "token":
+                if not token:
+                    raise ValidationError("token 模式必须提供 token")
+                credentials_enc = self._cipher.encrypt_json({"token": token})
+                username = None
+            else:
+                if not username or not password:
+                    raise ValidationError("password 模式必须提供 username 与 password")
+                credentials_enc = self._cipher.encrypt_json({"password": password})
+            base_path = None
+        else:
+            raise ValidationError("type 必须是 local 或 openlist")
+
+        capabilities = Capabilities(driver=type, reason="未检测")
+        return self._sources.create(
+            name=name,
+            type=type,
+            base_path=base_path,
+            base_url=base_url,
+            auth_mode=auth_mode,
+            username=username,
+            credentials_enc=credentials_enc,
+            capabilities=capabilities,
+            now_ms=now_ms(),
+        )
+
+    def update(
+        self,
+        endpoint_id: int,
+        *,
+        name: str | None = None,
+        base_path: str | None = None,
+        base_url: str | None = None,
+        auth_mode: str | None = None,
+        username: str | None = None,
+        token: str | None = None,
+        password: str | None = None,
+    ) -> SourceEndpoint:
+        source = self.get(endpoint_id)
+        new_name = name.strip() if name is not None else source.name
+        if not new_name:
+            raise ValidationError("名称不能为空")
+
+        new_base_path = source.base_path
+        new_base_url = source.base_url
+        new_auth_mode = source.auth_mode
+        new_username = source.username
+        credentials_enc: bytes | None = None
+
+        if source.type == "local":
+            if base_path is not None:
+                new_base_path = normalize_path(base_path)
+                path = Path(new_base_path)
+                if not path.exists() or not path.is_dir():
+                    raise ValidationError("本地基础目录不存在或不是目录")
+                if any(
+                    not is_within(new_base_path, library.root_path)
+                    for library in self._libraries.list_by_endpoint(endpoint_id)
+                ):
+                    raise ValidationError("新的基础目录不再包含已有媒体库")
+        else:
+            if base_url is not None:
+                parsed = urlparse(base_url)
+                if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                    raise ValidationError("OpenList base_url 必须是 http(s) 地址")
+                new_base_url = base_url
+            if auth_mode is not None:
+                if auth_mode not in {"token", "password"}:
+                    raise ValidationError("OpenList 必须指定 auth_mode")
+                new_auth_mode = auth_mode
+            if username is not None:
+                new_username = username
+            if token is not None:
+                credentials_enc = self._cipher.encrypt_json({"token": token})
+            elif password is not None:
+                credentials_enc = self._cipher.encrypt_json({"password": password})
+
+        updated = self._sources.update_basic(
+            endpoint_id,
+            name=new_name,
+            base_path=new_base_path,
+            base_url=new_base_url,
+            auth_mode=new_auth_mode,
+            username=new_username,
+            now_ms=now_ms(),
+        )
+        if credentials_enc is not None:
+            updated = self._sources.update_credentials(endpoint_id, credentials_enc, now_ms())
+        return updated
+
+    def delete(self, endpoint_id: int) -> None:
+        self.get(endpoint_id)
+        if self._libraries.list_by_endpoint(endpoint_id):
+            raise Conflict("媒体源端点仍被媒体库引用")
+        self._sources.delete(endpoint_id)
+
+    def test_connection(self, endpoint_id: int) -> ConnectionTestResult:
+        source = self.get(endpoint_id)
+        checked_at = now_ms()
+        if source.type != "local":
+            capabilities = Capabilities(
+                driver="openlist",
+                checked_at_ms=checked_at,
+                reason="OpenList 连接测试将在后续阶段实现",
+            )
+            self._sources.set_capabilities(
+                endpoint_id,
+                capabilities=capabilities,
+                writable=False,
+                last_error=capabilities.reason,
+                now_ms=checked_at,
+            )
+            return ConnectionTestResult(
+                ok=False,
+                message="OpenList 连接测试将在后续阶段实现",
+                capabilities=capabilities,
+            )
+
+        base = Path(source.base_path or "")
+        ok = base.exists() and base.is_dir() and os.access(base, os.R_OK | os.X_OK)
+        reason = None if ok else "基础目录不存在、不是目录或不可读"
+        capabilities = Capabilities(
+            can_list=ok,
+            driver="local",
+            checked_at_ms=checked_at,
+            reason=reason,
+        )
+        self._sources.set_capabilities(
+            endpoint_id,
+            capabilities=capabilities,
+            writable=source.writable,
+            last_error=reason,
+            now_ms=checked_at,
+        )
+        return ConnectionTestResult(
+            ok=ok,
+            message="本地目录可访问" if ok else (reason or "连接失败"),
+            capabilities=capabilities,
+        )
+
+    def preflight(self, endpoint_id: int, root_path: str | None) -> PreflightResult:
+        source = self.get(endpoint_id)
+        checked_at = now_ms()
+
+        if source.type != "local":
+            capabilities = Capabilities(
+                driver="openlist",
+                checked_at_ms=checked_at,
+                reason="OpenList 写入预检将在后续阶段实现",
+            )
+            self._sources.set_capabilities(
+                endpoint_id,
+                capabilities=capabilities,
+                writable=False,
+                last_error=capabilities.reason,
+                now_ms=checked_at,
+            )
+            return PreflightResult(
+                writable=False,
+                message="OpenList 写入预检将在后续阶段实现",
+                capabilities=capabilities,
+            )
+
+        try:
+            target = normalize_path(root_path or source.base_path or "")
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        if not is_within(source.base_path or "", target):
+            raise ValidationError("预检路径必须位于该端点的基础目录内")
+
+        root = Path(target)
+        if not root.exists() or not root.is_dir():
+            raise ValidationError("预检路径不存在或不是目录")
+
+        can_list = os.access(root, os.R_OK | os.X_OK)
+        writable = False
+        reason: str | None = None
+        if not can_list:
+            reason = "目录不可读"
+        else:
+            temp_dir: Path | None = None
+            try:
+                temp_dir = Path(tempfile.mkdtemp(prefix=".ms-preflight-", dir=root))
+                probe = temp_dir / "probe.txt"
+                probe.write_text("ok", encoding="utf-8")
+                renamed = temp_dir / "probe-renamed.txt"
+                probe.rename(renamed)
+                renamed.unlink()
+                writable = True
+            except OSError as exc:
+                reason = str(exc)
+            finally:
+                if temp_dir is not None:
+                    shutil.rmtree(temp_dir, ignore_errors=True)
+
+        capabilities = Capabilities(
+            can_list=can_list,
+            can_write=writable,
+            can_upload=writable,
+            driver="local",
+            checked_at_ms=checked_at,
+            reason=reason,
+        )
+        self._sources.set_capabilities(
+            endpoint_id,
+            capabilities=capabilities,
+            writable=writable,
+            last_error=reason,
+            now_ms=checked_at,
+        )
+        return PreflightResult(
+            writable=writable,
+            message="目录可写" if writable else (reason or "目录不可写"),
+            capabilities=capabilities,
+        )
+

@@ -6,6 +6,8 @@ from typing import Annotated, cast
 from fastapi import Depends, Request
 
 from app.application.auth_service import AuthService, AuthSession
+from app.application.library_service import LibraryService
+from app.application.source_service import SourceService
 from app.config import Settings
 from app.domain.models.session import SessionRecord
 from app.domain.models.user import User
@@ -14,6 +16,14 @@ from app.errors import AuthenticationError, PermissionDenied
 
 def get_auth_service(request: Request) -> AuthService:
     return cast(AuthService, request.app.state.auth_service)
+
+
+def get_source_service(request: Request) -> SourceService:
+    return cast(SourceService, request.app.state.source_service)
+
+
+def get_library_service(request: Request) -> LibraryService:
+    return cast(LibraryService, request.app.state.library_service)
 
 
 def get_session(

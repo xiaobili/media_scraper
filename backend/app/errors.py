@@ -50,6 +50,12 @@ class Conflict(AppError):
     default_message = "资源状态冲突"
 
 
+class LibraryRootOverlap(AppError):
+    code = 40902
+    status_code = 409
+    default_message = "库根路径与已有媒体库重叠"
+
+
 class RateLimited(AppError):
     code = 42901
     status_code = 429
