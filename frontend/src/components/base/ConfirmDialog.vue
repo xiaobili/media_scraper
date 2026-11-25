@@ -15,10 +15,10 @@ const props = defineProps<{
   description: string;
   confirmLabel: string;
   cancelLabel: string;
-  danger?: boolean;
-  requireText?: string;
-  requireTextLabel?: string;
-  confirmDisabled?: boolean;
+  danger?: boolean | undefined;
+  requireText?: string | undefined;
+  requireTextLabel?: string | undefined;
+  confirmDisabled?: boolean | undefined;
 }>();
 
 const emit = defineEmits<{
