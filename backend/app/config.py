@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     bangumi_access_token: str | None = None
     provider_timeout_seconds: float = 20.0
     image_allowed_hosts: str = "image.tmdb.org,lain.bgm.tv"
+    provider_search_ttl_seconds: int = 86_400
+    provider_detail_ttl_seconds: int = 604_800
+    provider_image_ttl_seconds: int = 2_592_000
 
     @property
     def resolved_database_url(self) -> str:

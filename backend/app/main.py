@@ -19,6 +19,7 @@ from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.media_files import MediaFileRepository
 from app.adapters.db.repositories.operations import OperationRepository
 from app.adapters.db.repositories.plans import PlanRepository
+from app.adapters.db.repositories.provider_cache import ProviderCacheRepository
 from app.adapters.db.repositories.seasons import SeasonRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.sessions import SessionRepository
@@ -37,6 +38,7 @@ from app.adapters.storage.factory import StorageFactory
 from app.api.envelope import ErrorResponse
 from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
+from app.api.v1.cache import router as cache_router
 from app.api.v1.events import router as events_router
 from app.api.v1.libraries import router as libraries_router
 from app.api.v1.plans import router as plans_router
@@ -137,6 +139,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage_factory=storage_factory,
     )
 
+    provider_cache = ProviderCacheRepository(database)
     tmdb = TmdbProvider(
         api_key=resolved.tmdb_api_key,
         bearer_token=resolved.tmdb_bearer_token,
@@ -146,6 +149,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         fallback_language=resolved.tmdb_fallback_language,
         timeout_seconds=resolved.provider_timeout_seconds,
         limiter=IntervalRateLimiter(0.125),
+        cache=provider_cache,
+        search_ttl_seconds=resolved.provider_search_ttl_seconds,
+        detail_ttl_seconds=resolved.provider_detail_ttl_seconds,
+        image_ttl_seconds=resolved.provider_image_ttl_seconds,
     )
     bangumi = BangumiProvider(
         base_url=resolved.bangumi_base_url,
@@ -153,6 +160,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         access_token=resolved.bangumi_access_token,
         timeout_seconds=resolved.provider_timeout_seconds,
         limiter=IntervalRateLimiter(1.0),
+        cache=provider_cache,
+        search_ttl_seconds=resolved.provider_search_ttl_seconds,
+        detail_ttl_seconds=resolved.provider_detail_ttl_seconds,
     )
     provider_registry = ProviderRegistry([tmdb, bangumi])
     match_service = MatchService(
@@ -241,6 +251,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.scan_service = scan_service
     app.state.storage_factory = storage_factory
     app.state.provider_registry = provider_registry
+    app.state.provider_cache = provider_cache
     app.state.match_service = match_service
     app.state.scrape_service = scrape_service
     app.state.series_query_service = series_query_service
@@ -264,6 +275,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(plans_router)
     app.include_router(tasks_router)
     app.include_router(events_router)
+    app.include_router(cache_router)
 
     def custom_openapi() -> dict[str, Any]:
         if app.openapi_schema:

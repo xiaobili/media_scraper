@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import json
+import logging
 import time
 from typing import Any, cast
 
 import httpx
 
+from app.adapters.db.repositories.provider_cache import ProviderCacheRepository
 from app.adapters.providers.base import HttpParam, IntervalRateLimiter, retry_delay
+from app.clock import now_ms
 from app.domain.values.media_type import MediaType
 from app.domain.values.metadata import (
     Candidate,
@@ -14,6 +18,8 @@ from app.domain.values.metadata import (
     SeriesMetadata,
 )
 from app.errors import ProviderError
+
+logger = logging.getLogger(__name__)
 
 
 class BangumiProvider:
@@ -28,12 +34,18 @@ class BangumiProvider:
         timeout_seconds: float = 20.0,
         client: httpx.Client | None = None,
         limiter: IntervalRateLimiter | None = None,
+        cache: ProviderCacheRepository | None = None,
+        search_ttl_seconds: int = 86_400,
+        detail_ttl_seconds: int = 604_800,
     ) -> None:
         self._base_url = base_url.rstrip("/")
         self._user_agent = user_agent
         self._access_token = access_token
         self._client = client or httpx.Client(timeout=timeout_seconds)
         self._limiter = limiter
+        self._cache = cache
+        self._search_ttl_seconds = search_ttl_seconds
+        self._detail_ttl_seconds = detail_ttl_seconds
 
     def search(
         self,
@@ -51,6 +63,8 @@ class BangumiProvider:
                 "sort": "match",
                 "filter": {"type": [2]},
             },
+            ttl_seconds=self._search_ttl_seconds,
+            language=language,
         )
         data = payload.get("data")
         if not isinstance(data, list):
@@ -86,7 +100,12 @@ class BangumiProvider:
         return candidates
 
     def get_series(self, subject_id: str, language: str) -> SeriesMetadata:
-        detail = self._request("GET", f"/subjects/{subject_id}")
+        detail = self._request(
+            "GET",
+            f"/subjects/{subject_id}",
+            ttl_seconds=self._detail_ttl_seconds,
+            language=language,
+        )
         main = self._episodes(subject_id, episode_type=0, language=language)
         specials = self._episodes(subject_id, episode_type=1, language=language)
 
@@ -161,6 +180,8 @@ class BangumiProvider:
                     "limit": limit,
                     "offset": offset,
                 },
+                ttl_seconds=self._detail_ttl_seconds,
+                language=language,
             )
             data = payload.get("data")
             if not isinstance(data, list):
@@ -202,9 +223,28 @@ class BangumiProvider:
         *,
         params: dict[str, HttpParam] | None = None,
         json_body: dict[str, object] | None = None,
+        ttl_seconds: int = 0,
+        language: str = "raw",
     ) -> dict[str, Any]:
         if not self._user_agent:
             raise ProviderError("Bangumi 必须配置 User-Agent")
+        cache_key = (
+            f"{method}:{path}?"
+            f"{json.dumps(params, sort_keys=True, default=str)}#"
+            f"{json.dumps(json_body, sort_keys=True, default=str)}"
+        )
+        if self._cache is not None and ttl_seconds > 0:
+            try:
+                cached = self._cache.get(
+                    provider=self.key,
+                    cache_key=cache_key,
+                    language=language,
+                    now_ms=now_ms(),
+                )
+                if cached is not None:
+                    return cached
+            except Exception:
+                logger.warning("provider cache read failed", exc_info=True)
         if self._limiter is not None:
             self._limiter.wait()
         headers = {"User-Agent": self._user_agent}
@@ -232,9 +272,22 @@ class BangumiProvider:
                     f"Bangumi 请求失败 ({response.status_code}): {response.text[:200]}"
                 )
             try:
-                return cast(dict[str, Any], response.json())
+                payload = cast(dict[str, Any], response.json())
             except ValueError as exc:
                 raise ProviderError("Bangumi 返回了非 JSON 响应") from exc
+            if self._cache is not None and ttl_seconds > 0:
+                try:
+                    self._cache.set(
+                        provider=self.key,
+                        cache_key=cache_key,
+                        language=language,
+                        payload=payload,
+                        ttl_seconds=ttl_seconds,
+                        now_ms=now_ms(),
+                    )
+                except Exception:
+                    logger.warning("provider cache write failed", exc_info=True)
+            return payload
         raise ProviderError("Bangumi 请求失败")
 
 

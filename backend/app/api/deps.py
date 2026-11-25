@@ -5,6 +5,7 @@ from typing import Annotated, cast
 
 from fastapi import Depends, Request
 
+from app.adapters.db.repositories.provider_cache import ProviderCacheRepository
 from app.adapters.events import EventBroker
 from app.application.auth_service import AuthService, AuthSession
 from app.application.execute_service import ExecuteService
@@ -64,6 +65,10 @@ def get_task_service(request: Request) -> TaskService:
 
 def get_event_broker(request: Request) -> EventBroker:
     return cast(EventBroker, request.app.state.event_broker)
+
+
+def get_provider_cache(request: Request) -> ProviderCacheRepository:
+    return cast(ProviderCacheRepository, request.app.state.provider_cache)
 
 
 def get_session(

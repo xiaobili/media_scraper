@@ -1,11 +1,15 @@
 from __future__ import annotations
 
+import json
+import logging
 import time
 from typing import Any, cast
 
 import httpx
 
+from app.adapters.db.repositories.provider_cache import ProviderCacheRepository
 from app.adapters.providers.base import HttpParam, IntervalRateLimiter, retry_delay
+from app.clock import now_ms
 from app.domain.values.media_type import MediaType
 from app.domain.values.metadata import (
     Actor,
@@ -15,6 +19,8 @@ from app.domain.values.metadata import (
     SeriesMetadata,
 )
 from app.errors import ProviderError
+
+logger = logging.getLogger(__name__)
 
 
 class TmdbProvider:
@@ -32,6 +38,10 @@ class TmdbProvider:
         timeout_seconds: float = 20.0,
         client: httpx.Client | None = None,
         limiter: IntervalRateLimiter | None = None,
+        cache: ProviderCacheRepository | None = None,
+        search_ttl_seconds: int = 86_400,
+        detail_ttl_seconds: int = 604_800,
+        image_ttl_seconds: int = 2_592_000,
     ) -> None:
         self._api_key = api_key
         self._bearer_token = bearer_token
@@ -41,6 +51,10 @@ class TmdbProvider:
         self._fallback_language = fallback_language
         self._client = client or httpx.Client(timeout=timeout_seconds)
         self._limiter = limiter
+        self._cache = cache
+        self._search_ttl_seconds = search_ttl_seconds
+        self._detail_ttl_seconds = detail_ttl_seconds
+        self._image_ttl_seconds = image_ttl_seconds
 
     def search(
         self,
@@ -57,7 +71,9 @@ class TmdbProvider:
         }
         if year is not None:
             params["year" if media_type == MediaType.MOVIE else "first_air_date_year"] = year
-        payload = self._get(path, params)
+        payload = self._get(
+            path, params, ttl_seconds=self._search_ttl_seconds
+        )
         results = payload.get("results", [])
         if not isinstance(results, list):
             return []
@@ -98,6 +114,7 @@ class TmdbProvider:
                 "language": language,
                 "append_to_response": "external_ids,alternative_titles",
             },
+            ttl_seconds=self._detail_ttl_seconds,
         )
         fallback: dict[str, Any] | None = None
         if not detail.get("overview") and self._fallback_language != language:
@@ -107,6 +124,7 @@ class TmdbProvider:
                     "language": self._fallback_language,
                     "append_to_response": "external_ids,alternative_titles",
                 },
+                ttl_seconds=self._detail_ttl_seconds,
             )
 
         title = _text(detail.get("name")) or _text((fallback or {}).get("name")) or ""
@@ -170,6 +188,7 @@ class TmdbProvider:
                 season_detail = self._get(
                     f"/tv/{subject_id}/season/{season_number}",
                     {"language": language},
+                    ttl_seconds=self._detail_ttl_seconds,
                 )
             except ProviderError:
                 season_detail = {}
@@ -211,7 +230,11 @@ class TmdbProvider:
 
     def _get_actors(self, subject_id: str, language: str) -> list[Actor]:
         try:
-            payload = self._get(f"/tv/{subject_id}/aggregate_credits", {"language": language})
+            payload = self._get(
+                f"/tv/{subject_id}/aggregate_credits",
+                {"language": language},
+                ttl_seconds=self._detail_ttl_seconds,
+            )
         except ProviderError:
             return []
         cast = payload.get("cast")
@@ -238,9 +261,28 @@ class TmdbProvider:
             )
         return actors
 
-    def _get(self, path: str, params: dict[str, HttpParam]) -> dict[str, Any]:
+    def _get(
+        self,
+        path: str,
+        params: dict[str, HttpParam],
+        ttl_seconds: int = 0,
+    ) -> dict[str, Any]:
         if not self._api_key and not self._bearer_token:
             raise ProviderError("TMDB 未配置 API Key 或 Bearer Token")
+        language = str(params.get("language") or self._language)
+        cache_key = f"{path}?{json.dumps(params, sort_keys=True, default=str)}"
+        if self._cache is not None and ttl_seconds > 0:
+            try:
+                cached = self._cache.get(
+                    provider=self.key,
+                    cache_key=cache_key,
+                    language=language,
+                    now_ms=now_ms(),
+                )
+                if cached is not None:
+                    return cached
+            except Exception:
+                logger.warning("provider cache read failed", exc_info=True)
         if self._limiter is not None:
             self._limiter.wait()
         headers = {}
@@ -268,9 +310,22 @@ class TmdbProvider:
                     f"TMDB 请求失败 ({response.status_code}): {response.text[:200]}"
                 )
             try:
-                return cast(dict[str, Any], response.json())
+                payload = cast(dict[str, Any], response.json())
             except ValueError as exc:
                 raise ProviderError("TMDB 返回了非 JSON 响应") from exc
+            if self._cache is not None and ttl_seconds > 0:
+                try:
+                    self._cache.set(
+                        provider=self.key,
+                        cache_key=cache_key,
+                        language=language,
+                        payload=payload,
+                        ttl_seconds=ttl_seconds,
+                        now_ms=now_ms(),
+                    )
+                except Exception:
+                    logger.warning("provider cache write failed", exc_info=True)
+            return payload
         raise ProviderError("TMDB 请求失败")
 
     def _image(self, path: str | None, size: str) -> str | None:
