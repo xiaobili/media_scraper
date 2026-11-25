@@ -24,7 +24,9 @@
     "no": "否",
     "writable": "可写",
     "readOnly": "只读",
-    "never": "从未"
+    "never": "从未",
+    "copy": "复制",
+    "copied": "已复制"
   },
   "nav": {
     "work": "工作",
