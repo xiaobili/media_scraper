@@ -1,0 +1,78 @@
+{
+  "app": {
+    "name": "媒体库整理与刮削",
+    "skipToContent": "跳到主要内容"
+  },
+  "common": {
+    "retry": "重试",
+    "cancel": "取消",
+    "loading": "加载中",
+    "close": "关闭",
+    "notAvailable": "—"
+  },
+  "nav": {
+    "work": "工作",
+    "assets": "资产",
+    "system": "系统",
+    "dashboard": "仪表盘",
+    "settings": "设置",
+    "devTokens": "设计 token"
+  },
+  "auth": {
+    "loginTitle": "登录",
+    "setupTitle": "创建管理员账号",
+    "username": "用户名",
+    "password": "密码",
+    "confirmPassword": "确认密码",
+    "loginAction": "登录",
+    "setupAction": "创建管理员",
+    "alreadyInitialized": "系统已初始化，请登录",
+    "usernameRequired": "请输入用户名",
+    "passwordRequired": "请输入密码",
+    "passwordTooShort": "密码至少需要 8 个字符",
+    "passwordMismatch": "两次输入的密码不一致",
+    "showPassword": "显示密码",
+    "hidePassword": "隐藏密码",
+    "rateLimited": "登录尝试过于频繁，请 5 分钟后重试",
+    "rateLimitedCountdown": "请在 {seconds} 秒后重试",
+    "secretKeyWarning": "请备份 data/secret.key 或 MS_APP_SECRET。密钥丢失后，已保存的 OpenList / TMDB / Bangumi 凭据将无法解密。",
+    "offlineTitle": "无法连接服务器",
+    "offlineBody": "检查后端是否已启动，或网络是否可达。",
+    "logout": "登出"
+  },
+  "activity": {
+    "idle": "空闲",
+    "offline": "离线，正在重连"
+  },
+  "dashboard": {
+    "title": "仪表盘",
+    "stageNote": "当前构建为阶段 0：应用骨架、登录与初始化已完成。仪表盘将在阶段 2 实现。"
+  },
+  "dev": {
+    "tokensTitle": "设计 token",
+    "palette": "色板",
+    "typography": "字体与排版",
+    "spacing": "间距与圆角",
+    "components": "组件状态",
+    "primary": "主操作",
+    "secondary": "次操作",
+    "danger": "危险操作",
+    "fieldLabel": "路径",
+    "fieldHint": "输入媒体库根路径",
+    "fieldError": "路径必须以 / 开头"
+  },
+  "errors": {
+    "40001": "参数校验失败。",
+    "40101": "登录已失效，请重新登录。",
+    "40301": "没有权限执行该操作。",
+    "40401": "资源不存在。",
+    "40901": "操作与当前状态冲突。",
+    "40902": "库根路径与已有媒体库重叠。",
+    "42201": "元数据源返回错误。",
+    "42901": "请求过于频繁，请稍后再试。",
+    "50001": "服务器内部错误。",
+    "50002": "媒体源操作失败。",
+    "network": "无法连接服务器，请检查网络后重试。",
+    "unknown": "操作失败，请重试。"
+  }
+}
