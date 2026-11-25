@@ -46,6 +46,7 @@ const REQUIRED = [
   "--line",
   "--text",
   "--text-muted",
+  "--text-faint",
   "--accent",
   "--accent-ink",
   "--info",
@@ -76,6 +77,10 @@ describe.each([
       expect(
         contrast(tokens["--text-muted"]!, tokens[surface]!),
         `--text-muted on ${surface}`,
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(tokens["--text-faint"]!, tokens[surface]!),
+        `--text-faint on ${surface}`,
       ).toBeGreaterThanOrEqual(4.5);
     }
   });

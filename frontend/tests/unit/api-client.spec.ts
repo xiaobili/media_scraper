@@ -55,6 +55,15 @@ describe("api client", () => {
     expect(requestOf(fetchMock.mock.calls[1]!).headers.get("X-CSRF-Token")).toBe("csrf-token");
   });
 
+  it("omits the CSRF header when no token is set", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: { ok: true } }));
+    vi.stubGlobal("fetch", fetchMock);
+    setCsrfToken("");
+
+    await request(api.POST("/api/v1/auth/logout"));
+    expect(requestOf(fetchMock.mock.calls[0]!).headers.get("X-CSRF-Token")).toBeNull();
+  });
+
   it("invokes the unauthorized handler on 401 responses", async () => {
     vi.stubGlobal(
       "fetch",

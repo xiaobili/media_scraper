@@ -37,6 +37,7 @@ async function logout(): Promise<void> {
       <p class="user-menu__settings" aria-disabled="true">{{ t("nav.settings") }}</p>
       <p v-if="error" class="user-menu__error" role="alert">{{ error }}</p>
       <button
+        v-if="!session.authDisabled"
         type="button"
         class="user-menu__logout"
         data-testid="logout"

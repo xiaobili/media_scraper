@@ -103,4 +103,19 @@ describe("unauthorized redirect", () => {
     expect(push).toHaveBeenCalledTimes(1);
     expect(router.currentRoute.value.name).toBe("login");
   });
+
+  it("does nothing when the user is not authenticated", async () => {
+    const router = makeRouter();
+    await router.push("/");
+    const session = fakeSession("login");
+    const redirect = createUnauthorizedRedirect(router, session);
+    const push = vi.spyOn(router, "push");
+
+    redirect();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(session.clear).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
 });

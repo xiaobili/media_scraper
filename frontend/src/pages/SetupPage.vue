@@ -44,6 +44,9 @@ async function onSubmit(): Promise<void> {
   } catch (error) {
     const appError = normalizeError(error);
     if (appError.code === 40901) {
+      // Another client initialized the system after this tab booted. Move the
+      // session out of "setup" mode, otherwise the guard bounces /login back.
+      session.clear();
       await router.replace({ name: "login", query: { initialized: "1" } });
       return;
     }

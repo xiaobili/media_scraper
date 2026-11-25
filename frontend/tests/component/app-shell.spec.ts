@@ -80,4 +80,15 @@ describe("AppShell", () => {
     await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
     expect(ui.sidebarCollapsed).toBe(true);
   });
+
+  it("hides logout when authentication is disabled", async () => {
+    vi.mocked(authApi.getMe).mockResolvedValue({
+      user: { id: 0, username: "admin", created_at_ms: 0 },
+      csrf_token: "",
+      auth_disabled: true,
+    });
+
+    const { wrapper } = await mountShell();
+    expect(wrapper.find('[data-testid="logout"]').exists()).toBe(false);
+  });
 });
