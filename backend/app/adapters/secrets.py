@@ -17,10 +17,30 @@ _KEY_BYTES = 32
 class SecretCipher:
     """AES-256-GCM envelope for credentials stored in SQLite."""
 
-    def __init__(self, key: bytes) -> None:
+    def __init__(self, key: bytes, *, generated: bool = False) -> None:
         if len(key) != _KEY_BYTES:
             raise ValueError("密钥必须是 32 字节")
+        self._key = key
         self._aead = AESGCM(key)
+        self._generated = generated
+
+    @property
+    def generated(self) -> bool:
+        """True when no key existed and a fresh in-memory key was created."""
+        return self._generated
+
+    def persist_key(self, key_path: Path) -> None:
+        """Write a generated key to disk without clobbering an existing file."""
+        key_path.parent.mkdir(parents=True, exist_ok=True)
+        descriptor = os.open(
+            key_path,
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+            0o600,
+        )
+        try:
+            os.write(descriptor, self._key)
+        finally:
+            os.close(descriptor)
 
     def encrypt_json(self, value: dict[str, object]) -> bytes:
         nonce = secrets.token_bytes(_NONCE_BYTES)
@@ -52,15 +72,7 @@ class SecretCipher:
                 raise ValueError(f"密钥文件 {key_path} 必须是 32 字节")
             return cls(key)
 
-        key_path.parent.mkdir(parents=True, exist_ok=True)
-        key = secrets.token_bytes(_KEY_BYTES)
-        descriptor = os.open(
-            key_path,
-            os.O_WRONLY | os.O_CREAT | os.O_EXCL,
-            0o600,
-        )
-        try:
-            os.write(descriptor, key)
-        finally:
-            os.close(descriptor)
-        return cls(key)
+        # The key is generated in memory only. The caller persists it after
+        # confirming the database does not already hold data encrypted with a
+        # different (now missing) key.
+        return cls(secrets.token_bytes(_KEY_BYTES), generated=True)

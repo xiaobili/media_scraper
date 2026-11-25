@@ -13,6 +13,7 @@ from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from app import __version__
+from app.adapters.db.encrypted_data import has_encrypted_credentials
 from app.adapters.db.engine import Database
 from app.adapters.db.repositories.episodes import EpisodeRepository
 from app.adapters.db.repositories.libraries import LibraryRepository
@@ -74,6 +75,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         database.initialize()
+        if cipher.generated:
+            if has_encrypted_credentials(database):
+                raise RuntimeError(
+                    f"密钥文件 {resolved.secret_key_path} 不存在，但数据库中存在加密凭据。"
+                    "请恢复原 secret.key 或设置 MS_APP_SECRET；"
+                    "为避免凭据永久失效，未生成新密钥。"
+                )
+            cipher.persist_key(resolved.secret_key_path)
         plan_repository.recover_executing(now_ms())
         app.state.database = database
         app.state.settings = resolved

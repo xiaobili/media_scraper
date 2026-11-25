@@ -78,4 +78,8 @@ migration.
   designed for a single process.
 - `MS_APP_SECRET` (base64url, 32 bytes) is optional; without it a
   `secret.key` is generated under `MS_DATA_DIR`.
+- If `secret.key` is missing but the database still holds encrypted
+  credentials, startup fails instead of generating a new key. Restore the
+  original key or set `MS_APP_SECRET`; this prevents silently undecryptable
+  credentials.
 - OpenList and TMDB/Bangumi credentials can be entered through the API/UI.

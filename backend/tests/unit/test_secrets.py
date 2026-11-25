@@ -29,6 +29,9 @@ def test_generates_0600_key_file(tmp_path: Path) -> None:
 
     cipher = SecretCipher.from_secret_or_file(None, key_path)
 
+    assert cipher.generated is True
+    assert not key_path.exists()
+    cipher.persist_key(key_path)
     assert key_path.exists()
     assert oct(key_path.stat().st_mode & 0o777) == "0o600"
     assert cipher.decrypt_json(cipher.encrypt_json({"a": 1})) == {"a": 1}
@@ -37,8 +40,10 @@ def test_generates_0600_key_file(tmp_path: Path) -> None:
 def test_reuses_existing_key_file(tmp_path: Path) -> None:
     key_path = tmp_path / "secret.key"
     first = SecretCipher.from_secret_or_file(None, key_path)
+    first.persist_key(key_path)
     blob = first.encrypt_json({"a": 1})
 
     second = SecretCipher.from_secret_or_file(None, key_path)
 
+    assert second.generated is False
     assert second.decrypt_json(blob) == {"a": 1}
