@@ -408,6 +408,14 @@ class SeriesRepository:
             )
         return _to_series(row) if row is not None else None
 
+    def count_by_library(self, library_id: int) -> int:
+        with self._db.read() as connection:
+            value = connection.execute(
+                text("SELECT count(*) FROM series WHERE library_id = :library_id"),
+                {"library_id": library_id},
+            ).scalar_one()
+        return int(value)
+
     def list_by_library(self, library_id: int) -> list[Series]:
         with self._db.read() as connection:
             rows = (

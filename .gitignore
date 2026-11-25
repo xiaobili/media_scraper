@@ -35,3 +35,6 @@ data/
 
 # SDD scratch
 .superpowers/
+
+# Local credentials
+openlist_address

@@ -22,12 +22,14 @@ class TaskService:
         self._libraries = libraries
         self._clock = clock
 
-    def enqueue_scan(self, library_id: int, sub_path: str | None) -> Task:
+    def enqueue_scan(
+        self, library_id: int, path: str | None, full: bool = False
+    ) -> Task:
         if self._libraries.get(library_id) is None:
             raise NotFound("媒体库不存在")
-        params: dict[str, object] = {}
-        if sub_path is not None:
-            params["sub_path"] = sub_path
+        params: dict[str, object] = {"full": full}
+        if path is not None:
+            params["path"] = path
         return self._tasks.create(
             type="scan",
             library_id=library_id,

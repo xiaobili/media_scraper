@@ -6,7 +6,10 @@ from pathlib import Path, PurePosixPath
 
 from app.adapters.db.engine import Database
 from app.adapters.db.repositories.libraries import LibraryRepository
-from app.adapters.db.repositories.media_files import MediaFileRepository
+from app.adapters.db.repositories.media_files import (
+    IndexedFileState,
+    MediaFileRepository,
+)
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.storage.factory import StorageFactory
@@ -26,6 +29,7 @@ class ScanResult:
     indexed: int = 0
     parsed: int = 0
     unrecognized: int = 0
+    unchanged: int = 0
     excluded: int = 0
     non_video: int = 0
     series_count: int = 0
@@ -72,7 +76,8 @@ class ScanService:
         self,
         library_id: int,
         sub_path: str | None = None,
-        progress: Callable[[int], None] | None = None,
+        progress: Callable[[int, int], None] | None = None,
+        full: bool = False,
     ) -> ScanResult:
         library = self._libraries.get(library_id)
         if library is None:
@@ -88,13 +93,17 @@ class ScanService:
         rules = ExclusionRules.from_dict(library.exclusions)
         result = ScanResult()
         seen: set[str] = set()
-        series_ids: set[int] = set()
         pending: list[_PendingFile] = []
         now = self._clock()
+        entries = list(storage.list_files(scan_root))
+        total = len(entries)
+        result.scanned_files = total
+        library_root = Path(library.root_path).resolve()
+        existing_states: dict[str, IndexedFileState] = (
+            {} if full else self._media_files.list_index_states(library.id)
+        )
 
-        for entry in storage.list_files(scan_root):
-            result.scanned_files += 1
-            library_root = Path(library.root_path).resolve()
+        for processed, entry in enumerate(entries, start=1):
             relative_path = (
                 Path(entry.path).resolve().relative_to(library_root).as_posix()
             )
@@ -105,11 +114,29 @@ class ScanService:
                 result.excluded += 1
                 continue
 
+            key = path_key(entry.path)
+            state = existing_states.get(key)
+            if (
+                state is not None
+                and state.index_state == "active"
+                and state.size_bytes == entry.size_bytes
+                and state.mtime_ms == entry.mtime_ms
+                and state.parse_state in {"parsed", "unrecognized", "manual"}
+            ):
+                seen.add(key)
+                result.indexed += 1
+                result.unchanged += 1
+                if processed % self._batch_size == 0 and progress is not None:
+                    progress(processed, total)
+                continue
+
             parse = self._parser.parse(relative_path, library.media_type)
             series_folder: str | None = None
             if parse.recognized:
                 series_relative, _is_special = series_relative_folder(relative_path)
-                series_folder = self._absolute_series_folder(library.root_path, series_relative)
+                series_folder = self._absolute_series_folder(
+                    library.root_path, series_relative
+                )
             pending.append(
                 _PendingFile(
                     entry_path=entry.path,
@@ -124,15 +151,15 @@ class ScanService:
                 )
             )
             if len(pending) >= self._batch_size:
-                self._flush(library, pending, seen, series_ids, result, now)
+                self._flush(library, pending, seen, result, now)
                 pending = []
                 if progress is not None:
-                    progress(result.scanned_files)
+                    progress(processed, total)
 
         if pending:
-            self._flush(library, pending, seen, series_ids, result, now)
+            self._flush(library, pending, seen, result, now)
         if progress is not None:
-            progress(result.scanned_files)
+            progress(total, total)
 
         prefix = path_key(scan_root) if sub_path is not None else None
         existing = self._media_files.list_active_ids_and_keys(library.id, prefix)
@@ -141,7 +168,7 @@ class ScanService:
             result.missing = self._media_files.mark_missing(missing_ids, now)
 
         self._libraries.update_last_scan(library.id, now)
-        result.series_count = len(series_ids)
+        result.series_count = self._series.count_by_library(library.id)
         return result
 
     def _flush(
@@ -149,7 +176,6 @@ class ScanService:
         library: Library,
         pending: list[_PendingFile],
         seen: set[str],
-        series_ids: set[int],
         result: ScanResult,
         now: int,
     ) -> None:
@@ -176,7 +202,6 @@ class ScanService:
                         connection=connection,
                     )
                     series_id = series.id
-                    series_ids.add(series.id)
                     result.parsed += 1
                 else:
                     result.unrecognized += 1

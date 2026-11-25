@@ -96,17 +96,19 @@ class TaskRunner:
     def _run_scan(self, task: Task) -> None:
         if task.library_id is None:
             raise ValueError("扫描任务缺少媒体库")
-        sub_path = task.params.get("sub_path")
+        sub_path = task.params.get("path") or task.params.get("sub_path")
         sub_path_value = sub_path if isinstance(sub_path, str) else None
+        full = bool(task.params.get("full", False))
 
-        def on_progress(scanned: int) -> None:
+        def on_progress(scanned: int, total: int) -> None:
             if self._tasks.is_cancelled(task.id):
                 raise TaskCancelled()
-            message = f"扫描中，已发现 {scanned} 个文件"
+            progress = (scanned / total) if total else 0.0
+            message = f"扫描中，已处理 {scanned}/{total} 个文件"
             self._tasks.update_progress(
                 task.id,
-                progress=0.0,
-                counts={"scanned": scanned},
+                progress=progress,
+                counts={"scanned": scanned, "total": total},
                 now_ms=_now_ms(),
             )
             self._broker.publish(
@@ -115,14 +117,17 @@ class TaskRunner:
                     "task_id": task.id,
                     "type": task.type,
                     "status": "running",
-                    "progress": 0.0,
-                    "counts": {"scanned": scanned},
+                    "progress": progress,
+                    "counts": {"scanned": scanned, "total": total},
                     "message": message,
                 },
             )
 
         result = self._scan_service.scan_library(
-            task.library_id, sub_path_value, progress=on_progress
+            task.library_id,
+            sub_path_value,
+            progress=on_progress,
+            full=full,
         )
         self._finish(task, "succeeded", asdict(result), None)
 

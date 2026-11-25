@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 
 from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Connection, RowMapping
@@ -24,6 +25,14 @@ _RETURNING = (
     "release_group, subtitle_language, version, parse_state, parse_confidence, "
     "index_state, last_scan_task_id, created_at_ms, updated_at_ms"
 )
+
+
+@dataclass(frozen=True, slots=True)
+class IndexedFileState:
+    size_bytes: int
+    mtime_ms: int
+    parse_state: str
+    index_state: str
 
 
 def _to_media_file(row: RowMapping) -> MediaFile:
@@ -187,6 +196,25 @@ class MediaFileRepository:
                 .all()
             )
         return [_to_media_file(row) for row in rows]
+
+    def list_index_states(self, library_id: int) -> dict[str, IndexedFileState]:
+        with self._db.read() as connection:
+            rows = connection.execute(
+                text(
+                    "SELECT path_key, size_bytes, mtime_ms, parse_state, index_state "
+                    "FROM media_files WHERE library_id = :library_id"
+                ),
+                {"library_id": library_id},
+            ).all()
+        return {
+            str(row[0]): IndexedFileState(
+                size_bytes=int(row[1]),
+                mtime_ms=int(row[2]),
+                parse_state=str(row[3]),
+                index_state=str(row[4]),
+            )
+            for row in rows
+        }
 
     def list_active_ids_and_keys(
         self, library_id: int, prefix: str | None = None

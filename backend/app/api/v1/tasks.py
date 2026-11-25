@@ -20,7 +20,9 @@ def scan_library(
     _csrf: CsrfDep,
     service: Annotated[TaskService, Depends(get_task_service)],
 ) -> ApiResponse[TaskOut]:
-    task = service.enqueue_scan(library_id, payload.sub_path)
+    task = service.enqueue_scan(
+        library_id, payload.path or payload.sub_path, payload.full
+    )
     return ApiResponse(data=TaskOut.from_domain(task))
 
 

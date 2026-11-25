@@ -6,7 +6,9 @@ from app.domain.models.task import Task
 
 
 class ScanRequest(BaseModel):
-    sub_path: str | None = None
+    path: str | None = None
+    sub_path: str | None = None  # deprecated alias for path
+    full: bool = False
 
 
 class TaskOut(BaseModel):
