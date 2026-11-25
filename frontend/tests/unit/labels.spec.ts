@@ -15,7 +15,7 @@ const baseSource: SourceLike = {
   writable: true,
   last_checked_at_ms: 1,
   last_error: null,
-  capabilities: { can_list: true, reason: null },
+  capabilities: { can_list: true, can_write: true, reason: null },
 };
 
 describe("label keys", () => {
@@ -56,7 +56,7 @@ describe("sourceStatus", () => {
         ...baseSource,
         last_error: "boom",
         writable: false,
-        capabilities: { can_list: false, reason: null },
+        capabilities: { can_list: false, can_write: true, reason: null },
       }),
     ).toEqual({
       state: "error",
@@ -71,13 +71,23 @@ describe("sourceStatus", () => {
         ...baseSource,
         writable: false,
         last_error: "read-only",
-        capabilities: { can_list: true, reason: "read-only" },
+        capabilities: { can_list: true, can_write: false, reason: "read-only" },
       }),
     ).toEqual({
       state: "readOnly",
       labelKey: "source.status.readOnly",
       detail: "read-only",
     });
+  });
+
+  it("reports read-only when a connection test clears the write capability", () => {
+    expect(
+      sourceStatus({
+        ...baseSource,
+        writable: true,
+        capabilities: { ...baseSource.capabilities, can_write: false },
+      }),
+    ).toEqual({ state: "readOnly", labelKey: "source.status.readOnly" });
   });
 
   it("reports writable", () => {
@@ -99,7 +109,7 @@ describe("sourceStatus", () => {
       sourceStatus({
         ...baseSource,
         writable: false,
-        capabilities: { can_list: true, reason: "read-only" },
+        capabilities: { can_list: true, can_write: false, reason: "read-only" },
       }),
     ).toEqual({ state: "readOnly", labelKey: "source.status.readOnly", detail: "read-only" });
   });

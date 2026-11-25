@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import type { App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
+import { queryKeys } from "@/api/query-keys";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import type { Library } from "@/domain/library";
@@ -125,7 +126,7 @@ async function mountPage() {
     attachTo: document.body,
   });
   await flushPromises();
-  return { wrapper, pinia, router };
+  return { wrapper, pinia, router, queryClient };
 }
 
 function dialogButtons(text: string): HTMLButtonElement[] {
@@ -216,6 +217,13 @@ describe("LibraryDetailPage", () => {
     expect(wrapper.text()).toContain("整理归档");
     expect(wrapper.text()).toContain("已确认");
     expect(wrapper.text()).toContain("128");
+    const headers = wrapper
+      .findAll("thead")
+      .map((table) => table.text())
+      .join(" ");
+    expect(headers).toContain("进度");
+    expect(headers).toContain("条目");
+    expect(headers).toContain("创建时间");
   });
 
   it("shows empty recent task and plan states", async () => {
@@ -251,7 +259,8 @@ describe("LibraryDetailPage", () => {
   });
 
   it("deletes the library after confirming its name", async () => {
-    const { wrapper, pinia, router } = await mountPage();
+    const { wrapper, pinia, router, queryClient } = await mountPage();
+    expect(queryClient.getQueryState(queryKeys.library(10))).toBeTruthy();
     await wrapper.get('[data-testid="library-delete"]').trigger("click");
     await flushPromises();
 
@@ -265,6 +274,7 @@ describe("LibraryDetailPage", () => {
 
     expect(librariesApi.deleteLibrary).toHaveBeenCalledWith(10);
     expect(router.currentRoute.value.name).toBe("libraries");
+    expect(queryClient.getQueryState(queryKeys.library(10))).toBeUndefined();
     const toast = useToastStore(pinia);
     expect(toast.toasts.map((item) => item.message)).toContain("媒体库已删除");
   });

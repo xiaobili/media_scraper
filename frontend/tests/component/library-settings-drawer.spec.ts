@@ -124,6 +124,15 @@ describe("LibrarySettingsDrawer", () => {
     expect(librariesApi.updateLibrary).not.toHaveBeenCalled();
   });
 
+  it("rejects names longer than 128 characters before calling the API", async () => {
+    await mountDrawer(makeLibrary());
+    await setInput("settings-name", "库".repeat(129));
+    await save();
+
+    expect(document.body.textContent).toContain("名称最多 128 个字符。");
+    expect(librariesApi.updateLibrary).not.toHaveBeenCalled();
+  });
+
   it("shows an API error and stays open", async () => {
     vi.mocked(librariesApi.updateLibrary).mockRejectedValue(new AppError(40301, "只读媒体库", 403));
     const wrapper = await mountDrawer(makeLibrary());

@@ -254,6 +254,24 @@ describe("LibraryWizardPage", () => {
     expect(router.currentRoute.value.name).toBe("libraryNew");
   });
 
+  it("shows backend root path errors on the root field and returns to step two", async () => {
+    vi.mocked(librariesApi.createLibrary).mockRejectedValue(
+      new AppError(40001, "媒体库根路径不存在或不是目录", 400),
+    );
+    const { wrapper } = await mountPage();
+    await fillName(wrapper);
+    await next(wrapper);
+    await selectSource(wrapper);
+    await setRoot(wrapper, "/srv/media/tv");
+    await next(wrapper);
+
+    await wrapper.get('[data-testid="wizard-create"]').trigger("click");
+    await flushPromises();
+
+    expect(wrapper.text()).toContain("媒体库根路径不存在或不是目录");
+    expect(wrapper.find('[data-testid="wizard-root-path"]').exists()).toBe(true);
+  });
+
   it("keeps values when going back", async () => {
     const { wrapper } = await mountPage();
     await fillName(wrapper, "保留库名");

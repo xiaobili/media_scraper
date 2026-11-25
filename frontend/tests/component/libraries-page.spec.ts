@@ -5,6 +5,7 @@ import { createPinia, setActivePinia } from "pinia";
 import type { App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
+import { queryKeys } from "@/api/query-keys";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import type { Library } from "@/domain/library";
 import type { Source } from "@/domain/source";
@@ -107,7 +108,7 @@ async function mountPage() {
     attachTo: document.body,
   });
   await flushPromises();
-  return { wrapper, pinia, router };
+  return { wrapper, pinia, router, queryClient };
 }
 
 function dialogButtons(text: string): HTMLButtonElement[] {
@@ -150,6 +151,8 @@ describe("LibrariesPage", () => {
     expect(wrapper.text()).toContain("只读");
     expect(wrapper.html()).toContain("驱动只读");
     expect(wrapper.text()).toContain("5 分钟前");
+    expect(wrapper.find("thead").text()).toContain("状态");
+    expect(wrapper.find("thead").text()).not.toContain("可写");
   });
 
   it("shows an empty state and navigates to the wizard", async () => {
@@ -171,8 +174,21 @@ describe("LibrariesPage", () => {
     expect(router.currentRoute.value.params.id).toBe("10");
   });
 
+  it("does not navigate when Enter activates a row action button", async () => {
+    const { wrapper, router } = await mountPage();
+
+    const deleteButton = wrapper.get('[data-testid="library-delete-11"]');
+    await deleteButton.trigger("keydown.enter");
+    await deleteButton.trigger("click");
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe("libraries");
+    expect(wrapper.findComponent(ConfirmDialog).props("open")).toBe(true);
+  });
+
   it("deletes a library without requiring a name when it has no series", async () => {
-    const { wrapper, pinia } = await mountPage();
+    const { wrapper, pinia, queryClient } = await mountPage();
+    queryClient.setQueryData(queryKeys.library(11), readOnlyLibrary);
     await wrapper.get('[data-testid="library-delete-11"]').trigger("click");
     await flushPromises();
 
@@ -182,6 +198,7 @@ describe("LibrariesPage", () => {
     await flushPromises();
 
     expect(librariesApi.deleteLibrary).toHaveBeenCalledWith(11);
+    expect(queryClient.getQueryState(queryKeys.library(11))).toBeUndefined();
     expect(wrapper.findComponent(ConfirmDialog).props("open")).toBe(false);
     const toast = useToastStore(pinia);
     expect(toast.toasts.map((item) => item.message)).toContain("媒体库已删除");

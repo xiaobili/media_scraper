@@ -123,6 +123,19 @@ describe("SourceStatus", () => {
     });
     expect(failed.text()).toContain("连接失败");
     expect(failed.text()).toContain("连接超时");
+
+    const downgraded = mount(SourceStatus, {
+      props: {
+        source: {
+          ...source,
+          writable: true,
+          capabilities: { ...source.capabilities, can_write: false },
+        },
+      },
+      global: { plugins: [i18n] },
+    });
+    expect(downgraded.text()).toContain("只读");
+    expect(downgraded.text()).toContain("未通过写入预检");
   });
 });
 

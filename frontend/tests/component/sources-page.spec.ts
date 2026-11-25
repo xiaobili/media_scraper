@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 import type { App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
+import { queryKeys } from "@/api/query-keys";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import PreflightDialog from "@/components/sources/PreflightDialog.vue";
 import SourceFormDrawer from "@/components/sources/SourceFormDrawer.vue";
@@ -140,6 +141,8 @@ describe("SourcesPage", () => {
     expect(wrapper.text()).toContain("可写");
     expect(wrapper.text()).toContain("5 分钟前");
     expect(wrapper.text()).toContain("OpenList");
+    expect(wrapper.find("thead").text()).toContain("状态");
+    expect(wrapper.find("thead").text()).toContain("地址");
   });
 
   it("shows an empty state with an add action", async () => {
@@ -195,6 +198,37 @@ describe("SourcesPage", () => {
     expect(sourcesApi.testSource).toHaveBeenNthCalledWith(2, 2);
     const toast = useToastStore(pinia);
     expect(toast.toasts.map((item) => item.message)).toContain("状态已刷新");
+  });
+
+  it("counts connection failures returned as ok:false in the refresh summary", async () => {
+    vi.mocked(sourcesApi.testSource)
+      .mockResolvedValueOnce({
+        ok: false,
+        message: "基础目录不存在、不是目录或不可读",
+        capabilities: { ...localSource.capabilities, can_list: false },
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        message: "OpenList 可访问",
+        capabilities: openlistSource.capabilities,
+      });
+    const { wrapper, pinia } = await mountPage();
+    await wrapper.get('[data-testid="source-refresh"]').trigger("click");
+    await flushPromises();
+
+    const toast = useToastStore(pinia);
+    expect(toast.toasts.map((item) => item.message)).toContain("1 个端点连接失败");
+  });
+
+  it("invalidates cached library details when a source test changes their writability", async () => {
+    const { wrapper, queryClient } = await mountPage();
+    queryClient.setQueryData(queryKeys.library(10), library);
+    expect(queryClient.getQueryState(queryKeys.library(10))?.isInvalidated).toBe(false);
+
+    await wrapper.get('[data-testid="source-test-1"]').trigger("click");
+    await flushPromises();
+
+    expect(queryClient.getQueryState(queryKeys.library(10))?.isInvalidated).toBe(true);
   });
 
   it("passes the referencing library roots into the preflight dialog", async () => {

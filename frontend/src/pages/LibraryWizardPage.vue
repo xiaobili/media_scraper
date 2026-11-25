@@ -260,6 +260,9 @@ async function create(): Promise<void> {
               safeOverlap(library.root_path, form.root_path),
           )
         : [];
+    } else if (appError.code === 40001 && appError.message.includes("根路径")) {
+      rootError.value = appError.message;
+      step.value = 2;
     } else {
       createError.value = translateError(translate, appError.code, appError.message);
     }

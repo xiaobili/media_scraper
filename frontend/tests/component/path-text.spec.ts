@@ -17,6 +17,26 @@ describe("PathText", () => {
     expect(wrapper.get('[data-testid="path-text"]').attributes("title")).toBe(longPath);
   });
 
+  it("does not bubble copy clicks to a clickable row", async () => {
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: vi.fn().mockResolvedValue(undefined) },
+    });
+    const rowClick = vi.fn();
+    document.body.addEventListener("click", rowClick);
+    const wrapper = mount(PathText, {
+      props: { path: longPath },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+
+    await wrapper.get('[data-testid="path-copy"]').trigger("click");
+
+    expect(rowClick).not.toHaveBeenCalled();
+    wrapper.unmount();
+    document.body.removeEventListener("click", rowClick);
+  });
+
   it("copies the full path and shows the copied state for 1.5s", async () => {
     vi.useFakeTimers();
     const writeText = vi.fn().mockResolvedValue(undefined);

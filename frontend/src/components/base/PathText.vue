@@ -38,7 +38,7 @@ onBeforeUnmount(() => {
       class="path-text__copy"
       data-testid="path-copy"
       :aria-label="`${t('common.copy')} ${path}`"
-      @click="copy"
+      @click.stop="copy"
     >
       {{ copied ? t("common.copied") : t("common.copy") }}
     </button>

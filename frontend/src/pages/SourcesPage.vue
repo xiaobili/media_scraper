@@ -98,6 +98,7 @@ async function invalidateAssets(): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.sources }),
     queryClient.invalidateQueries({ queryKey: queryKeys.libraries }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.libraryRoot }),
   ]);
 }
 
@@ -109,7 +110,7 @@ async function runTest(source: Source): Promise<void> {
     const appError = normalizeError(error);
     toast.push("error", translateError(translate, appError.code, appError.message));
   }
-  await queryClient.invalidateQueries({ queryKey: queryKeys.sources });
+  await invalidateAssets();
 }
 
 async function onSaved(saved: Source): Promise<void> {
@@ -128,7 +129,8 @@ async function refreshAll(): Promise<void> {
   try {
     for (const source of sources.value) {
       try {
-        await testSource(source.id);
+        const result = await testSource(source.id);
+        if (!result.ok) failures += 1;
       } catch {
         failures += 1;
       }
@@ -214,8 +216,9 @@ async function onPreflighted(): Promise<void> {
           <tr>
             <th>{{ t("source.name") }}</th>
             <th>{{ t("source.type") }}</th>
-            <th>{{ t("source.basePath") }}</th>
+            <th>{{ t("source.address") }}</th>
             <th>{{ t("source.capabilities") }}</th>
+            <th>{{ t("common.status") }}</th>
             <th>{{ t("source.lastChecked") }}</th>
             <th>{{ t("common.actions") }}</th>
           </tr>
@@ -232,7 +235,9 @@ async function onPreflighted(): Promise<void> {
             <td><CapabilityChips :capabilities="source.capabilities" /></td>
             <td class="sources-table__status">
               <SourceStatus :source="source" />
-              <RelativeTime class="sources-table__time" :ms="source.last_checked_at_ms" />
+            </td>
+            <td class="sources-table__time">
+              <RelativeTime :ms="source.last_checked_at_ms" />
             </td>
             <td>
               <div class="sources-table__actions">

@@ -136,6 +136,7 @@ async function confirmDelete(): Promise<void> {
     await deleteLibrary(target.id);
     toast.push("success", t("library.deleted"));
     deleteOpen.value = false;
+    queryClient.removeQueries({ queryKey: queryKeys.library(target.id) });
     await queryClient.invalidateQueries({ queryKey: queryKeys.libraries });
     await router.push({ name: "libraries" });
   } catch (error) {
@@ -243,10 +244,10 @@ async function confirmDelete(): Promise<void> {
           <table class="data-table">
             <thead>
               <tr>
-                <th>{{ t("taskType.scan") }}</th>
-                <th>{{ t("taskStatus.pending") }}</th>
-                <th>{{ t("source.lastChecked") }}</th>
-                <th>{{ t("common.actions") }}</th>
+                <th>{{ t("common.type") }}</th>
+                <th>{{ t("common.status") }}</th>
+                <th>{{ t("common.progress") }}</th>
+                <th>{{ t("common.createdAt") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -285,10 +286,10 @@ async function confirmDelete(): Promise<void> {
             <thead>
               <tr>
                 <th>ID</th>
-                <th>{{ t("library.defaultProvider") }}</th>
-                <th>{{ t("planStatus.draft") }}</th>
-                <th>{{ t("library.stats.series") }}</th>
-                <th>{{ t("source.lastChecked") }}</th>
+                <th>{{ t("library.planMode") }}</th>
+                <th>{{ t("common.status") }}</th>
+                <th>{{ t("library.planItems") }}</th>
+                <th>{{ t("common.createdAt") }}</th>
               </tr>
             </thead>
             <tbody>

@@ -63,6 +63,11 @@ function openDetail(library: Library): void {
   void router.push({ name: "libraryDetail", params: { id: library.id } });
 }
 
+function onRowKeydown(event: KeyboardEvent, library: Library): void {
+  if (event.target !== event.currentTarget) return;
+  openDetail(library);
+}
+
 function openDelete(library: Library): void {
   deleteTarget.value = library;
   deleteError.value = "";
@@ -84,6 +89,7 @@ async function confirmDelete(): Promise<void> {
     await deleteLibrary(target.id);
     toast.push("success", t("library.deleted"));
     deleteTarget.value = null;
+    queryClient.removeQueries({ queryKey: queryKeys.library(target.id) });
     await queryClient.invalidateQueries({ queryKey: queryKeys.libraries });
   } catch (error) {
     const appError = normalizeError(error);
@@ -133,7 +139,7 @@ async function confirmDelete(): Promise<void> {
             <th>{{ t("library.mediaType") }}</th>
             <th>{{ t("library.source") }}</th>
             <th>{{ t("library.rootPath") }}</th>
-            <th>{{ t("common.writable") }}</th>
+            <th>{{ t("common.status") }}</th>
             <th>{{ t("library.lastScan") }}</th>
             <th>{{ t("common.actions") }}</th>
           </tr>
@@ -146,7 +152,7 @@ async function confirmDelete(): Promise<void> {
             tabindex="0"
             :data-testid="`library-row-${library.id}`"
             @click="openDetail(library)"
-            @keydown.enter="openDetail(library)"
+            @keydown.enter="onRowKeydown($event, library)"
           >
             <td>
               <div class="libraries-table__name">{{ library.name }}</div>

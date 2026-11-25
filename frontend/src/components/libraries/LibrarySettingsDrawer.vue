@@ -77,11 +77,16 @@ function close(): void {
 }
 
 async function save(): Promise<void> {
-  nameError.value = name.value.trim() ? "" : t("validation.nameRequired");
+  const trimmedName = name.value.trim();
+  nameError.value = !trimmedName
+    ? t("validation.nameRequired")
+    : trimmedName.length > 128
+      ? t("validation.nameTooLong")
+      : "";
   if (nameError.value) return;
 
   const changes: LibraryUpdate = {};
-  if (name.value.trim() !== props.library.name) changes.name = name.value.trim();
+  if (trimmedName !== props.library.name) changes.name = trimmedName;
 
   const originalProvider =
     props.library.default_provider ?? defaultProviderFor(props.library.media_type);
