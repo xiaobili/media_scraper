@@ -2,7 +2,7 @@
 import { useI18n } from "vue-i18n";
 
 defineProps<{
-  code?: number;
+  code?: number | undefined;
   title: string;
   message: string;
   retryable?: boolean;

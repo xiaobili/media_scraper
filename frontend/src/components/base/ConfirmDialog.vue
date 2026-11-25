@@ -50,7 +50,6 @@ function cancel(): void {
 function confirm(): void {
   if (!canConfirm.value) return;
   emit("confirm");
-  emit("update:open", false);
 }
 </script>
 
@@ -63,6 +62,9 @@ function confirm(): void {
         <AlertDialogDescription class="confirm__description">
           {{ description }}
         </AlertDialogDescription>
+        <div v-if="$slots.default" class="confirm__extra">
+          <slot />
+        </div>
         <label v-if="requireText !== undefined" class="confirm__input-label">
           <span>{{ requireTextLabel ?? description }}</span>
           <input v-model="text" class="confirm__input" :placeholder="requireText" />
@@ -119,6 +121,12 @@ function confirm(): void {
 
 .confirm__description {
   color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.confirm__extra {
+  display: grid;
+  gap: var(--space-2);
   font-size: var(--text-sm);
 }
 
