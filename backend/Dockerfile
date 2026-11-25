@@ -44,13 +44,16 @@ RUN uv sync --frozen --no-dev
 COPY app ./app
 COPY alembic.ini ./
 COPY migrations ./migrations
-RUN chown -R app:app /app
+COPY entrypoint.sh /entrypoint.sh
+RUN chown -R app:app /app \
+    && chmod 0755 /entrypoint.sh \
+    && setpriv --version >/dev/null
 
-USER app
 VOLUME ["/data"]
 EXPOSE 8080
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3)"
 
+ENTRYPOINT ["/entrypoint.sh"]
 CMD ["/app/.venv/bin/uvicorn", "app.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--workers", "1"]

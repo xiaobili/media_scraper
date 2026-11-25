@@ -30,6 +30,13 @@ PUID="$(id -u)" PGID="$(id -g)" docker compose up --build
 The image compiles SQLite 3.54.0 and verifies the tarball checksum. The app
 refuses to start if the runtime SQLite is older than 3.51.3 (WAL reset fix).
 
+The container starts as root only long enough for `/entrypoint.sh` to
+`chown -R` the data volume to `PUID:PGID`, assert the SQLite version, and run
+`alembic upgrade head`; it then drops privileges with `setpriv` and execs
+Uvicorn. Pass `PUID`/`PGID` as environment variables (compose does this) and do
+not set `user:` on the service — a non-root container cannot fix `/data`
+ownership.
+
 ## Database migrations
 
 Alembic owns the schema lifecycle. `Database.initialize()` runs
