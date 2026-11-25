@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import tempfile
+import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
 from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.secrets import SecretCipher
+from app.adapters.storage.factory import StorageFactory
 from app.application.dto import ConnectionTestResult, PreflightResult
 from app.clock import now_ms
 from app.domain.models.source import SourceEndpoint
@@ -23,10 +26,12 @@ class SourceService:
         sources: SourceEndpointRepository,
         libraries: LibraryRepository,
         cipher: SecretCipher,
+        storage_factory: StorageFactory,
     ) -> None:
         self._sources = sources
         self._libraries = libraries
         self._cipher = cipher
+        self._storage_factory = storage_factory
 
     def list_all(self) -> list[SourceEndpoint]:
         return self._sources.list_all()
@@ -172,22 +177,31 @@ class SourceService:
     def test_connection(self, endpoint_id: int) -> ConnectionTestResult:
         source = self.get(endpoint_id)
         checked_at = now_ms()
-        if source.type != "local":
+        if source.type == "openlist":
+            try:
+                storage = self._storage_factory.for_source(source)
+                next(iter(storage.list_files("/")), None)
+                ok = True
+                reason = None
+            except Exception as exc:
+                ok = False
+                reason = str(exc)
             capabilities = Capabilities(
+                can_list=ok,
                 driver="openlist",
                 checked_at_ms=checked_at,
-                reason="OpenList 连接测试将在后续阶段实现",
+                reason=reason,
             )
             self._sources.set_capabilities(
                 endpoint_id,
                 capabilities=capabilities,
-                writable=False,
-                last_error=capabilities.reason,
+                writable=source.writable,
+                last_error=reason,
                 now_ms=checked_at,
             )
             return ConnectionTestResult(
-                ok=False,
-                message="OpenList 连接测试将在后续阶段实现",
+                ok=ok,
+                message="OpenList 可访问" if ok else (reason or "连接失败"),
                 capabilities=capabilities,
             )
 
@@ -217,22 +231,66 @@ class SourceService:
         source = self.get(endpoint_id)
         checked_at = now_ms()
 
-        if source.type != "local":
+        if source.type == "openlist":
+            try:
+                target = normalize_path(root_path or "/")
+            except ValueError as exc:
+                raise ValidationError(str(exc)) from exc
+            writable = False
+            can_list = False
+            openlist_reason: str | None = None
+            temp_name: str | None = None
+            openlist_temp_dir = (
+                f"{target.rstrip('/')}/.ms-preflight-{uuid.uuid4().hex}"
+            )
+            try:
+                storage = self._storage_factory.for_source(source)
+                can_list = storage.exists(target)
+                if not can_list:
+                    openlist_reason = "预检路径不存在"
+                else:
+                    storage.mkdir(openlist_temp_dir)
+                    descriptor, temp_name = tempfile.mkstemp(
+                        prefix="ms-preflight-", suffix=".txt"
+                    )
+                    os.close(descriptor)
+                    Path(temp_name).write_text("ok", encoding="utf-8")
+                    storage.upload(temp_name, f"{openlist_temp_dir}/probe.txt")
+                    storage.rename(
+                        f"{openlist_temp_dir}/probe.txt",
+                        f"{openlist_temp_dir}/probe-renamed.txt",
+                    )
+                    storage.delete(f"{openlist_temp_dir}/probe-renamed.txt")
+                    writable = True
+            except Exception as exc:
+                openlist_reason = str(exc)
+            finally:
+                if temp_name is not None:
+                    Path(temp_name).unlink(missing_ok=True)
+                with contextlib.suppress(Exception):
+                    self._storage_factory.for_source(source).delete(openlist_temp_dir)
             capabilities = Capabilities(
+                can_list=can_list,
+                can_write=writable,
+                can_upload=writable,
                 driver="openlist",
                 checked_at_ms=checked_at,
-                reason="OpenList 写入预检将在后续阶段实现",
+                reason=openlist_reason,
             )
             self._sources.set_capabilities(
                 endpoint_id,
                 capabilities=capabilities,
-                writable=False,
-                last_error=capabilities.reason,
+                writable=writable,
+                last_error=openlist_reason,
                 now_ms=checked_at,
             )
             return PreflightResult(
-                writable=False,
-                message="OpenList 写入预检将在后续阶段实现",
+                writable=writable,
+                message=(
+                    "OpenList 目录可写"
+                    if writable
+                    else (openlist_reason or "OpenList 目录不可写")
+                ),
                 capabilities=capabilities,
             )
 

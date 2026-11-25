@@ -6,7 +6,8 @@ from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.operations import OperationRepository
 from app.adapters.db.repositories.plans import PlanRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
-from app.adapters.storage.local import LocalStorage
+from app.adapters.storage.base import StorageBackend
+from app.adapters.storage.factory import StorageFactory
 from app.application.dto import ExecutionSummary
 from app.clock import now_ms
 from app.domain.models.library import Library
@@ -22,12 +23,14 @@ class UndoService:
         operations: OperationRepository,
         sources: SourceEndpointRepository,
         libraries: LibraryRepository,
+        storage_factory: StorageFactory,
         clock: Callable[[], int] = now_ms,
     ) -> None:
         self._plans = plans
         self._operations = operations
         self._sources = sources
         self._libraries = libraries
+        self._storage_factory = storage_factory
         self._clock = clock
 
     def undo(self, plan_id: int) -> ExecutionSummary:
@@ -101,7 +104,7 @@ class UndoService:
 
     def _undo_item(
         self,
-        storage: LocalStorage,
+        storage: StorageBackend,
         undo_plan: Plan,
         undo_item: PlanItem,
         original: PlanItem,
@@ -120,7 +123,7 @@ class UndoService:
 
     def _undo_operation(
         self,
-        storage: LocalStorage,
+        storage: StorageBackend,
         undo_plan: Plan,
         undo_item: PlanItem,
         operation: Operation,
@@ -218,15 +221,13 @@ class UndoService:
             now_ms=self._clock(),
         )
 
-    def _storage_for(self, library_id: int) -> tuple[Library, LocalStorage]:
+    def _storage_for(self, library_id: int) -> tuple[Library, StorageBackend]:
         library = self._libraries.get(library_id)
         if library is None:
             raise NotFound("媒体库不存在")
         source = self._sources.get(library.endpoint_id)
         if source is None:
             raise NotFound("媒体源端点不存在")
-        if source.type != "local":
-            raise StorageError("当前版本仅支持本地媒体源的撤销")
         if not library.writable:
             raise PermissionDenied("媒体库为只读，不能撤销")
-        return library, LocalStorage(source.base_path or "")
+        return library, self._storage_factory.for_source(source)

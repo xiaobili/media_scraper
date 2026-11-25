@@ -13,7 +13,8 @@ from app.adapters.db.repositories.plans import PlanRepository
 from app.adapters.db.repositories.seasons import SeasonRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
-from app.adapters.storage.local import LocalStorage
+from app.adapters.storage.base import StorageBackend
+from app.adapters.storage.factory import StorageFactory
 from app.application.dto import ExecutionSummary
 from app.application.ports.image_fetcher import ImageFetcher
 from app.clock import now_ms
@@ -41,6 +42,7 @@ class ExecuteService:
         episodes: EpisodeRepository,
         sources: SourceEndpointRepository,
         libraries: LibraryRepository,
+        storage_factory: StorageFactory,
         image_fetcher: ImageFetcher | None = None,
         clock: Callable[[], int] = now_ms,
     ) -> None:
@@ -52,6 +54,7 @@ class ExecuteService:
         self._episodes = episodes
         self._sources = sources
         self._libraries = libraries
+        self._storage_factory = storage_factory
         self._image_fetcher = image_fetcher
         self._clock = clock
 
@@ -104,7 +107,7 @@ class ExecuteService:
         plan: Plan,
         item: PlanItem,
         library: Library,
-        storage: LocalStorage,
+        storage: StorageBackend,
         series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
     ) -> tuple[str, str | None]:
         if item.src_path is None or item.dst_path is None:
@@ -161,7 +164,7 @@ class ExecuteService:
 
     def _ensure_dirs(
         self,
-        storage: LocalStorage,
+        storage: StorageBackend,
         library: Library,
         plan: Plan,
         item: PlanItem,
@@ -194,7 +197,7 @@ class ExecuteService:
         plan: Plan,
         item: PlanItem,
         library: Library,
-        storage: LocalStorage,
+        storage: StorageBackend,
         series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
     ) -> None:
         series_nfo = item.sidecars.get("series_nfo")
@@ -294,7 +297,7 @@ class ExecuteService:
         self,
         plan: Plan,
         item: PlanItem,
-        storage: LocalStorage,
+        storage: StorageBackend,
         dst: str,
         content: bytes,
     ) -> bool:
@@ -328,7 +331,7 @@ class ExecuteService:
         self,
         plan: Plan,
         item: PlanItem,
-        storage: LocalStorage,
+        storage: StorageBackend,
         url: str,
         dst: str,
     ) -> None:
@@ -402,15 +405,13 @@ class ExecuteService:
             now_ms=self._clock(),
         )
 
-    def _storage_for(self, library_id: int) -> tuple[Library, LocalStorage]:
+    def _storage_for(self, library_id: int) -> tuple[Library, StorageBackend]:
         library = self._libraries.get(library_id)
         if library is None:
             raise NotFound("媒体库不存在")
         source = self._sources.get(library.endpoint_id)
         if source is None:
             raise NotFound("媒体源端点不存在")
-        if source.type != "local":
-            raise StorageError("当前版本仅支持本地媒体源的执行")
         if not library.writable:
             raise PermissionDenied("媒体库为只读，不能执行写入")
-        return library, LocalStorage(source.base_path or "")
+        return library, self._storage_factory.for_source(source)

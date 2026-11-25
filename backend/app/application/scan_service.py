@@ -9,7 +9,7 @@ from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.media_files import MediaFileRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
-from app.adapters.storage.local import LocalStorage
+from app.adapters.storage.factory import StorageFactory
 from app.application.ports.parser import FilenameParser
 from app.clock import now_ms
 from app.domain.models.library import Library
@@ -54,6 +54,7 @@ class ScanService:
         media_files: MediaFileRepository,
         series: SeriesRepository,
         parser: FilenameParser,
+        storage_factory: StorageFactory,
         clock: Callable[[], int] = now_ms,
         batch_size: int = 200,
     ) -> None:
@@ -63,6 +64,7 @@ class ScanService:
         self._media_files = media_files
         self._series = series
         self._parser = parser
+        self._storage_factory = storage_factory
         self._clock = clock
         self._batch_size = batch_size
 
@@ -78,12 +80,8 @@ class ScanService:
         source = self._sources.get(library.endpoint_id)
         if source is None:
             raise NotFound("媒体源端点不存在")
-        if source.type != "local":
-            raise StorageError("当前版本仅支持本地媒体源的扫描")
-        if not source.base_path:
-            raise StorageError("本地媒体源缺少基础目录")
 
-        storage = LocalStorage(source.base_path)
+        storage = self._storage_factory.for_source(source)
         scan_root = self._scan_root(library, sub_path)
         if not storage.exists(scan_root):
             raise StorageError("扫描路径不存在")

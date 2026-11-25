@@ -28,6 +28,7 @@ from app.adapters.providers.base import IntervalRateLimiter
 from app.adapters.providers.tmdb import TmdbProvider
 from app.adapters.secrets import SecretCipher
 from app.adapters.security import PasswordService
+from app.adapters.storage.factory import StorageFactory
 from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.libraries import router as libraries_router
@@ -53,6 +54,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved.ensure_data_dir()
     database = Database(resolved.resolved_database_url)
     image_client = httpx.Client(timeout=resolved.provider_timeout_seconds)
+    storage_client = httpx.Client(
+        timeout=httpx.Timeout(300.0, connect=10.0)
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -64,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             database.close()
             image_client.close()
+            storage_client.close()
 
     app = FastAPI(
         title="Media Scraper API",
@@ -101,7 +106,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     series_repository = SeriesRepository(database)
     season_repository = SeasonRepository(database)
     episode_repository = EpisodeRepository(database)
-    source_service = SourceService(source_repository, library_repository, cipher)
+    storage_factory = StorageFactory(
+        source_repository, cipher, client=storage_client
+    )
+    source_service = SourceService(
+        source_repository, library_repository, cipher, storage_factory
+    )
     library_service = LibraryService(source_repository, library_repository)
     scan_service = ScanService(
         database=database,
@@ -110,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         media_files=media_file_repository,
         series=series_repository,
         parser=GuessitParser(),
+        storage_factory=storage_factory,
     )
 
     tmdb = TmdbProvider(
@@ -167,6 +178,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         episode_repository,
         source_repository,
         library_repository,
+        storage_factory,
         image_fetcher=image_fetcher,
     )
     undo_service = UndoService(
@@ -174,6 +186,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         operation_repository,
         source_repository,
         library_repository,
+        storage_factory,
     )
 
     app.state.database = database
@@ -186,6 +199,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.season_repository = season_repository
     app.state.episode_repository = episode_repository
     app.state.scan_service = scan_service
+    app.state.storage_factory = storage_factory
     app.state.provider_registry = provider_registry
     app.state.match_service = match_service
     app.state.scrape_service = scrape_service
