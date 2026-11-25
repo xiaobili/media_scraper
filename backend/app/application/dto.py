@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.values.capabilities import Capabilities
+from app.domain.values.metadata import Candidate
 
 
 @dataclass(frozen=True, slots=True)
@@ -17,3 +18,24 @@ class PreflightResult:
     writable: bool
     message: str
     capabilities: Capabilities
+
+
+@dataclass(frozen=True, slots=True)
+class ScoredCandidate:
+    candidate: Candidate
+    confidence: float
+
+
+@dataclass(frozen=True, slots=True)
+class MatchSummary:
+    matched: int
+    low_confidence: int
+    unmatched: int
+
+
+@dataclass(frozen=True, slots=True)
+class ScrapeSummary:
+    provider: str
+    subject_id: str
+    seasons: int
+    episodes: int

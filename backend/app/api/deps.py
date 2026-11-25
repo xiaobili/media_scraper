@@ -7,6 +7,9 @@ from fastapi import Depends, Request
 
 from app.application.auth_service import AuthService, AuthSession
 from app.application.library_service import LibraryService
+from app.application.match_service import MatchService
+from app.application.scrape_service import ScrapeService
+from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
 from app.config import Settings
 from app.domain.models.session import SessionRecord
@@ -24,6 +27,18 @@ def get_source_service(request: Request) -> SourceService:
 
 def get_library_service(request: Request) -> LibraryService:
     return cast(LibraryService, request.app.state.library_service)
+
+
+def get_match_service(request: Request) -> MatchService:
+    return cast(MatchService, request.app.state.match_service)
+
+
+def get_scrape_service(request: Request) -> ScrapeService:
+    return cast(ScrapeService, request.app.state.scrape_service)
+
+
+def get_series_query_service(request: Request) -> SeriesQueryService:
+    return cast(SeriesQueryService, request.app.state.series_query_service)
 
 
 def get_session(

@@ -10,18 +10,32 @@ from fastapi.responses import JSONResponse
 
 from app import __version__
 from app.adapters.db.engine import Database
+from app.adapters.db.repositories.episodes import EpisodeRepository
 from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.media_files import MediaFileRepository
+from app.adapters.db.repositories.seasons import SeasonRepository
+from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.sessions import SessionRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.db.repositories.users import UserRepository
+from app.adapters.parsing.guessit_parser import GuessitParser
+from app.adapters.providers.bangumi import BangumiProvider
+from app.adapters.providers.base import IntervalRateLimiter
+from app.adapters.providers.tmdb import TmdbProvider
 from app.adapters.secrets import SecretCipher
 from app.adapters.security import PasswordService
 from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.libraries import router as libraries_router
+from app.api.v1.series import router as series_router
 from app.api.v1.sources import router as sources_router
 from app.application.auth_service import AuthService, LoginRateLimiter
 from app.application.library_service import LibraryService
+from app.application.match_service import MatchService
+from app.application.provider_registry import ProviderRegistry
+from app.application.scan_service import ScanService
+from app.application.scrape_service import ScrapeService
+from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
 from app.config import Settings
 
@@ -73,20 +87,78 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     source_repository = SourceEndpointRepository(database)
     library_repository = LibraryRepository(database)
+    media_file_repository = MediaFileRepository(database)
+    series_repository = SeriesRepository(database)
+    season_repository = SeasonRepository(database)
+    episode_repository = EpisodeRepository(database)
     source_service = SourceService(source_repository, library_repository, cipher)
     library_service = LibraryService(source_repository, library_repository)
+    scan_service = ScanService(
+        database=database,
+        sources=source_repository,
+        libraries=library_repository,
+        media_files=media_file_repository,
+        series=series_repository,
+        parser=GuessitParser(),
+    )
+
+    tmdb = TmdbProvider(
+        api_key=resolved.tmdb_api_key,
+        bearer_token=resolved.tmdb_bearer_token,
+        base_url=resolved.tmdb_base_url,
+        image_base_url=resolved.tmdb_image_base_url,
+        language=resolved.tmdb_language,
+        fallback_language=resolved.tmdb_fallback_language,
+        timeout_seconds=resolved.provider_timeout_seconds,
+        limiter=IntervalRateLimiter(0.125),
+    )
+    bangumi = BangumiProvider(
+        base_url=resolved.bangumi_base_url,
+        user_agent=resolved.bangumi_user_agent,
+        access_token=resolved.bangumi_access_token,
+        timeout_seconds=resolved.provider_timeout_seconds,
+        limiter=IntervalRateLimiter(1.0),
+    )
+    provider_registry = ProviderRegistry([tmdb, bangumi])
+    match_service = MatchService(
+        source_repository,
+        library_repository,
+        series_repository,
+        provider_registry,
+    )
+    scrape_service = ScrapeService(
+        series_repository,
+        library_repository,
+        provider_registry,
+    )
+    series_query_service = SeriesQueryService(
+        series_repository,
+        library_repository,
+        season_repository,
+        episode_repository,
+    )
 
     app.state.database = database
     app.state.settings = resolved
     app.state.auth_service = auth_service
     app.state.source_service = source_service
     app.state.library_service = library_service
+    app.state.media_file_repository = media_file_repository
+    app.state.series_repository = series_repository
+    app.state.season_repository = season_repository
+    app.state.episode_repository = episode_repository
+    app.state.scan_service = scan_service
+    app.state.provider_registry = provider_registry
+    app.state.match_service = match_service
+    app.state.scrape_service = scrape_service
+    app.state.series_query_service = series_query_service
     app.state.cipher = cipher
 
     register_exception_handlers(app)
     app.include_router(auth_router)
     app.include_router(sources_router)
     app.include_router(libraries_router)
+    app.include_router(series_router)
 
     @app.get("/healthz", tags=["system"], response_model=None)
     def healthz(request: Request) -> JSONResponse:

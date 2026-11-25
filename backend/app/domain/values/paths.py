@@ -27,6 +27,10 @@ def path_key(raw: str) -> str:
     return unicodedata.normalize("NFC", normalize_path(raw)).casefold()
 
 
+def title_key(raw: str) -> str:
+    return unicodedata.normalize("NFC", raw).casefold().strip()
+
+
 def is_within(root: str, path: str) -> bool:
     root_norm = normalize_path(root)
     path_norm = normalize_path(path)

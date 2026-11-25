@@ -32,6 +32,17 @@ class Settings(BaseSettings):
     login_max_attempts: int = 5
     login_window_seconds: int = 300
 
+    tmdb_api_key: str | None = None
+    tmdb_bearer_token: str | None = None
+    tmdb_base_url: str = "https://api.themoviedb.org/3"
+    tmdb_image_base_url: str = "https://image.tmdb.org/t/p/"
+    tmdb_language: str = "zh-CN"
+    tmdb_fallback_language: str = "en-US"
+    bangumi_base_url: str = "https://api.bgm.tv/v0"
+    bangumi_user_agent: str = "media-scraper/0.1 (self-hosted; contact: set-me)"
+    bangumi_access_token: str | None = None
+    provider_timeout_seconds: float = 20.0
+
     @property
     def resolved_database_url(self) -> str:
         if self.database_url:
