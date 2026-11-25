@@ -1,0 +1,292 @@
+import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
+import { flushPromises, mount } from "@vue/test-utils";
+import { createMemoryHistory, createRouter } from "vue-router";
+import { createPinia, setActivePinia } from "pinia";
+import type { App } from "vue";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppError } from "@/api/normalize";
+import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
+import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
+import type { Library } from "@/domain/library";
+import type { PlanSummarySummary } from "@/domain/plan";
+import type { Source } from "@/domain/source";
+import type { TaskSummary } from "@/domain/task";
+import { i18n } from "@/i18n";
+import LibraryDetailPage from "@/pages/LibraryDetailPage.vue";
+import { useToastStore } from "@/stores/toast";
+
+vi.mock("@/api/libraries", () => ({
+  getLibrary: vi.fn(),
+  updateLibrary: vi.fn(),
+  deleteLibrary: vi.fn(),
+}));
+
+vi.mock("@/api/sources", () => ({
+  listSources: vi.fn(),
+}));
+
+vi.mock("@/api/tasks", () => ({
+  listTasks: vi.fn(),
+}));
+
+vi.mock("@/api/plans", () => ({
+  listPlanSummaries: vi.fn(),
+}));
+
+const librariesApi = await import("@/api/libraries");
+const sourcesApi = await import("@/api/sources");
+const tasksApi = await import("@/api/tasks");
+const plansApi = await import("@/api/plans");
+
+const library: Library = {
+  id: 10,
+  name: "剧集库",
+  endpoint_id: 1,
+  root_path: "/srv/media/tv",
+  media_type: "tv",
+  default_provider: "tmdb",
+  provider_fallback: [],
+  language: "zh-CN",
+  exclusions: {},
+  templates: {},
+  scan_schedule: null,
+  auto_execute: false,
+  writable: false,
+  effective_writable: false,
+  read_only_reason: "驱动只读",
+  stats: { series: 5, episodes: 20, unrecognized: 2, review_pending: 3, missing_files: 1 },
+  last_scan_at_ms: Date.now() - 5 * 60_000,
+  created_at_ms: 1,
+  updated_at_ms: 1,
+};
+
+const source: Source = {
+  id: 1,
+  name: "本地 NAS",
+  type: "local",
+  base_path: "/srv/media",
+  base_url: null,
+  auth_mode: null,
+  username: null,
+  capabilities: {
+    can_list: true,
+    can_write: true,
+    can_upload: true,
+    driver: "local",
+    checked_at_ms: 1,
+    reason: null,
+  },
+  writable: true,
+  last_checked_at_ms: 1,
+  last_error: null,
+  created_at_ms: 1,
+  updated_at_ms: 1,
+};
+
+const task: TaskSummary = {
+  id: 7,
+  type: "scan",
+  status: "running",
+  progress: 0.5,
+  counts: { done: 5, total: 10 },
+  created_at_ms: Date.now() - 60_000,
+};
+
+const plan: PlanSummarySummary = {
+  id: 42,
+  mode: "archive",
+  status: "confirmed",
+  summary: { items: 128 },
+  created_at_ms: Date.now() - 2 * 60_000,
+};
+
+async function mountPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
+      { path: "/libraries", name: "libraries", component: { template: "<div />" } },
+    ],
+  });
+  await router.push("/libraries/10");
+  await router.isReady();
+  const queryPlugin = {
+    install(app: App) {
+      app.use(VueQueryPlugin, { queryClient });
+    },
+  };
+  const wrapper = mount(LibraryDetailPage, {
+    global: { plugins: [i18n, pinia, router, queryPlugin] },
+    attachTo: document.body,
+  });
+  await flushPromises();
+  return { wrapper, pinia, router };
+}
+
+function dialogButtons(text: string): HTMLButtonElement[] {
+  const dialog = document.querySelector('[role="alertdialog"]');
+  if (!dialog) return [];
+  return Array.from(dialog.querySelectorAll("button")).filter((button) =>
+    button.textContent?.includes(text),
+  );
+}
+
+async function typeConfirmation(value: string): Promise<void> {
+  const input = document.querySelector<HTMLInputElement>('[role="alertdialog"] input');
+  if (!input) throw new Error("confirmation input missing");
+  input.value = value;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  await flushPromises();
+}
+
+describe("LibraryDetailPage", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue(library);
+    vi.mocked(sourcesApi.listSources).mockResolvedValue([source]);
+    vi.mocked(tasksApi.listTasks).mockResolvedValue({
+      items: [task],
+      total: 1,
+      page: 1,
+      page_size: 5,
+    });
+    vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
+      items: [plan],
+      total: 1,
+      page: 1,
+      page_size: 3,
+    });
+    vi.mocked(librariesApi.updateLibrary).mockResolvedValue(library);
+    vi.mocked(librariesApi.deleteLibrary).mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("renders the header, stats and read-only banner", async () => {
+    const { wrapper } = await mountPage();
+
+    const text = wrapper.text();
+    expect(text).toContain("剧集库");
+    expect(text).toContain("本地 NAS");
+    expect(text).toContain("/srv/media/tv");
+    expect(text).toContain("TMDB");
+    expect(text).toContain("zh-CN");
+    expect(text).toContain("5 分钟前");
+    expect(text).toContain("只读");
+    expect(text).toContain("驱动只读");
+    expect(text).toContain("只读媒体库");
+    expect(text).toContain("5");
+    expect(text).toContain("20");
+  });
+
+  it("hides the read-only banner for writable libraries", async () => {
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue({
+      ...library,
+      writable: true,
+      effective_writable: true,
+      read_only_reason: null,
+    });
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.text()).not.toContain("只读媒体库");
+  });
+
+  it("shows a skeleton while the library is pending", async () => {
+    vi.mocked(librariesApi.getLibrary).mockReturnValue(new Promise(() => {}));
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.find('[data-testid="library-skeleton"]').exists()).toBe(true);
+  });
+
+  it("renders recent tasks and plans", async () => {
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.text()).toContain("扫描");
+    expect(wrapper.text()).toContain("进行中");
+    expect(wrapper.text()).toContain("50%");
+    expect(wrapper.text()).toContain("5 / 10");
+    expect(wrapper.text()).toContain("#42");
+    expect(wrapper.text()).toContain("整理归档");
+    expect(wrapper.text()).toContain("已确认");
+    expect(wrapper.text()).toContain("128");
+  });
+
+  it("shows empty recent task and plan states", async () => {
+    vi.mocked(tasksApi.listTasks).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 5,
+    });
+    vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 3,
+    });
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.text()).toContain("本库还没有任务");
+    expect(wrapper.text()).toContain("本库还没有执行计划");
+  });
+
+  it("opens the settings drawer and updates the library", async () => {
+    const { wrapper, pinia } = await mountPage();
+    await wrapper.get('[data-testid="library-edit"]').trigger("click");
+
+    const drawer = wrapper.findComponent(LibrarySettingsDrawer);
+    expect(drawer.props("library")).toMatchObject({ id: 10 });
+    drawer.vm.$emit("saved", library);
+    await flushPromises();
+
+    const toast = useToastStore(pinia);
+    expect(toast.toasts.map((item) => item.message)).toContain("媒体库已更新");
+  });
+
+  it("deletes the library after confirming its name", async () => {
+    const { wrapper, pinia, router } = await mountPage();
+    await wrapper.get('[data-testid="library-delete"]').trigger("click");
+    await flushPromises();
+
+    const dialog = wrapper.findComponent(ConfirmDialog);
+    expect(dialog.props("requireText")).toBe("剧集库");
+    expect(dialogButtons("删除")[0]!.disabled).toBe(true);
+    await typeConfirmation("剧集库");
+    expect(dialogButtons("删除")[0]!.disabled).toBe(false);
+    dialogButtons("删除")[0]!.click();
+    await flushPromises();
+
+    expect(librariesApi.deleteLibrary).toHaveBeenCalledWith(10);
+    expect(router.currentRoute.value.name).toBe("libraries");
+    const toast = useToastStore(pinia);
+    expect(toast.toasts.map((item) => item.message)).toContain("媒体库已删除");
+  });
+
+  it("shows a not-found error", async () => {
+    vi.mocked(librariesApi.getLibrary).mockRejectedValue(new AppError(40401, "媒体库不存在", 404));
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.text()).toContain("媒体库不存在");
+  });
+
+  it("retries a failed library query", async () => {
+    vi.mocked(librariesApi.getLibrary).mockRejectedValue(
+      new AppError(50002, "媒体源操作失败", 502),
+    );
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.text()).toContain("媒体源操作失败");
+    const retry = wrapper.findAll("button").find((button) => button.text() === "重试");
+    expect(retry).toBeTruthy();
+    await retry!.trigger("click");
+    await flushPromises();
+    expect(librariesApi.getLibrary).toHaveBeenCalledTimes(2);
+  });
+});

@@ -1,0 +1,487 @@
+<script setup lang="ts">
+import { computed, ref } from "vue";
+import { useI18n } from "vue-i18n";
+import { useRoute, useRouter } from "vue-router";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { deleteLibrary, getLibrary } from "@/api/libraries";
+import { normalizeError } from "@/api/normalize";
+import { listPlanSummaries } from "@/api/plans";
+import { queryKeys } from "@/api/query-keys";
+import { listSources } from "@/api/sources";
+import { listTasks } from "@/api/tasks";
+import AppButton from "@/components/base/AppButton.vue";
+import Banner from "@/components/base/Banner.vue";
+import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
+import ErrorState from "@/components/base/ErrorState.vue";
+import PathText from "@/components/base/PathText.vue";
+import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
+import RelativeTime from "@/components/base/RelativeTime.vue";
+import StatusBadge from "@/components/base/StatusBadge.vue";
+import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
+import type { Library } from "@/domain/library";
+import type { PlanSummarySummary } from "@/domain/plan";
+import type { Source } from "@/domain/source";
+import type { TaskSummary } from "@/domain/task";
+import { translateError } from "@/i18n/errors";
+import { formatCount } from "@/lib/format";
+import {
+  planStatusLabelKey,
+  providerLabelKey,
+  taskStatusLabelKey,
+  taskTypeLabelKey,
+  toneForPlanStatus,
+  toneForTaskStatus,
+} from "@/lib/labels";
+import { useToastStore } from "@/stores/toast";
+
+const { t } = useI18n();
+const translate = (key: string): string => t(key);
+const route = useRoute();
+const router = useRouter();
+const queryClient = useQueryClient();
+const toast = useToastStore();
+
+const libraryId = Number(route.params.id);
+const libraryQuery = useQuery({
+  queryKey: queryKeys.library(libraryId),
+  queryFn: () => getLibrary(libraryId),
+});
+const sourcesQuery = useQuery({ queryKey: queryKeys.sources, queryFn: listSources });
+const tasksQuery = useQuery({
+  queryKey: queryKeys.recentTasks(libraryId),
+  queryFn: () => listTasks({ library_id: libraryId, page_size: 5 }),
+});
+const plansQuery = useQuery({
+  queryKey: queryKeys.recentPlans(libraryId),
+  queryFn: () => listPlanSummaries({ library_id: libraryId, page_size: 3 }),
+});
+
+const library = computed<Library | null>(() => libraryQuery.data.value ?? null);
+const sources = computed<Source[]>(() => sourcesQuery.data.value ?? []);
+const tasks = computed<TaskSummary[]>(() => tasksQuery.data.value?.items.slice(0, 5) ?? []);
+const plans = computed<PlanSummarySummary[]>(() => plansQuery.data.value?.items.slice(0, 3) ?? []);
+const queryError = computed(() =>
+  libraryQuery.error.value ? normalizeError(libraryQuery.error.value) : null,
+);
+const tasksError = computed(() =>
+  tasksQuery.error.value ? normalizeError(tasksQuery.error.value) : null,
+);
+const plansError = computed(() =>
+  plansQuery.error.value ? normalizeError(plansQuery.error.value) : null,
+);
+const loading = computed(() => libraryQuery.isPending.value);
+const tasksLoading = computed(() => tasksQuery.isPending.value);
+const plansLoading = computed(() => plansQuery.isPending.value);
+
+const sourceName = computed(() => {
+  if (!library.value) return "—";
+  return sources.value.find((source) => source.id === library.value?.endpoint_id)?.name ?? "—";
+});
+const providerLabel = computed(() =>
+  library.value?.default_provider
+    ? t(providerLabelKey(library.value.default_provider))
+    : t("common.notAvailable"),
+);
+const statItems = computed(() => {
+  const value = library.value;
+  if (!value) return [];
+  return [
+    { label: t("library.stats.series"), value: value.stats.series },
+    { label: t("library.stats.episodes"), value: value.stats.episodes },
+    { label: t("library.stats.unrecognized"), value: value.stats.unrecognized },
+    { label: t("library.stats.reviewPending"), value: value.stats.review_pending },
+    { label: t("library.stats.missingFiles"), value: value.stats.missing_files },
+  ];
+});
+
+const settingsOpen = ref(false);
+const deleteOpen = ref(false);
+const deleting = ref(false);
+const deleteError = ref("");
+const deleteRequiresName = computed(() => Boolean(library.value && library.value.stats.series > 0));
+
+function openSettings(): void {
+  settingsOpen.value = true;
+}
+
+function openDelete(): void {
+  deleteError.value = "";
+  deleteOpen.value = true;
+}
+
+function onSettingsOpen(open: boolean): void {
+  settingsOpen.value = open;
+}
+
+function onDeleteOpen(open: boolean): void {
+  deleteOpen.value = open;
+  if (!open) deleteError.value = "";
+}
+
+async function onSaved(saved: Library): Promise<void> {
+  toast.push("success", t("library.updated"));
+  settingsOpen.value = false;
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.library(saved.id) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.libraries }),
+  ]);
+}
+
+async function confirmDelete(): Promise<void> {
+  const target = library.value;
+  if (!target || deleting.value) return;
+  deleting.value = true;
+  deleteError.value = "";
+  try {
+    await deleteLibrary(target.id);
+    toast.push("success", t("library.deleted"));
+    deleteOpen.value = false;
+    await queryClient.invalidateQueries({ queryKey: queryKeys.libraries });
+    await router.push({ name: "libraries" });
+  } catch (error) {
+    const appError = normalizeError(error);
+    deleteError.value =
+      appError.code === 40901
+        ? appError.message
+        : translateError(translate, appError.code, appError.message);
+  } finally {
+    deleting.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="page library-detail">
+    <ErrorState
+      v-if="queryError"
+      :code="queryError.code"
+      :title="t('library.detailTitle')"
+      :message="queryError.message"
+      retryable
+      @retry="libraryQuery.refetch()"
+    />
+
+    <div
+      v-else-if="loading"
+      class="library-detail__skeleton"
+      data-testid="library-skeleton"
+      aria-busy="true"
+    >
+      <div class="skeleton skeleton--title" />
+      <div class="skeleton skeleton--line" />
+      <div class="skeleton skeleton--block" />
+    </div>
+
+    <template v-else-if="library">
+      <header class="library-detail__header">
+        <div class="library-detail__heading">
+          <h1>{{ library.name }}</h1>
+          <ReadOnlyBadge
+            :writable="library.effective_writable"
+            :reason="library.read_only_reason"
+          />
+        </div>
+
+        <dl class="library-detail__meta">
+          <div>
+            <dt>{{ t("library.source") }}</dt>
+            <dd>{{ sourceName }}</dd>
+          </div>
+          <div>
+            <dt>{{ t("library.rootPath") }}</dt>
+            <dd><PathText :path="library.root_path" /></dd>
+          </div>
+          <div>
+            <dt>{{ t("library.defaultProvider") }}</dt>
+            <dd>{{ providerLabel }}</dd>
+          </div>
+          <div>
+            <dt>{{ t("library.language") }}</dt>
+            <dd>{{ library.language }}</dd>
+          </div>
+          <div>
+            <dt>{{ t("library.lastScan") }}</dt>
+            <dd><RelativeTime :ms="library.last_scan_at_ms" /></dd>
+          </div>
+        </dl>
+
+        <div class="library-detail__actions">
+          <AppButton data-testid="library-edit" @click="openSettings">
+            {{ t("common.edit") }}
+          </AppButton>
+          <AppButton data-testid="library-delete" variant="danger" @click="openDelete">
+            {{ t("common.delete") }}
+          </AppButton>
+        </div>
+      </header>
+
+      <Banner v-if="!library.effective_writable" tone="warning">
+        <strong>{{ t("library.readOnlyTitle") }}</strong>
+        {{ library.read_only_reason ?? t("errors.unknown") }} · {{ t("library.readOnlyBody") }}
+      </Banner>
+
+      <section class="library-detail__section">
+        <h2>{{ t("library.overview") }}</h2>
+        <dl class="library-detail__stats" data-testid="library-stats">
+          <div v-for="item in statItems" :key="item.label">
+            <dt>{{ item.label }}</dt>
+            <dd>{{ formatCount(item.value) }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="library-detail__section">
+        <h2>{{ t("library.recentTasks") }}</h2>
+        <p v-if="tasksLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
+        <p v-else-if="tasksError" class="library-detail__inline-error">
+          {{ tasksError.message }}
+        </p>
+        <p v-else-if="tasks.length === 0" class="library-detail__muted">
+          {{ t("library.noTasks") }}
+        </p>
+        <div v-else class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>{{ t("taskType.scan") }}</th>
+                <th>{{ t("taskStatus.pending") }}</th>
+                <th>{{ t("source.lastChecked") }}</th>
+                <th>{{ t("common.actions") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="task in tasks" :key="task.id">
+                <td>{{ t(taskTypeLabelKey(task.type)) }}</td>
+                <td>
+                  <StatusBadge
+                    :tone="toneForTaskStatus(task.status)"
+                    :label="t(taskStatusLabelKey(task.status))"
+                  />
+                </td>
+                <td class="library-detail__number">
+                  {{ Math.round(task.progress * 100) }}%
+                  <span v-if="task.counts.total !== undefined">
+                    · {{ task.counts.done ?? 0 }} / {{ task.counts.total }}
+                  </span>
+                </td>
+                <td><RelativeTime :ms="task.created_at_ms" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="library-detail__section">
+        <h2>{{ t("library.recentPlans") }}</h2>
+        <p v-if="plansLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
+        <p v-else-if="plansError" class="library-detail__inline-error">
+          {{ plansError.message }}
+        </p>
+        <p v-else-if="plans.length === 0" class="library-detail__muted">
+          {{ t("library.noPlans") }}
+        </p>
+        <div v-else class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>{{ t("library.defaultProvider") }}</th>
+                <th>{{ t("planStatus.draft") }}</th>
+                <th>{{ t("library.stats.series") }}</th>
+                <th>{{ t("source.lastChecked") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="plan in plans" :key="plan.id">
+                <td class="library-detail__number">#{{ plan.id }}</td>
+                <td>{{ t(`planMode.${plan.mode}`) }}</td>
+                <td>
+                  <StatusBadge
+                    :tone="toneForPlanStatus(plan.status)"
+                    :label="t(planStatusLabelKey(plan.status))"
+                  />
+                </td>
+                <td class="library-detail__number">
+                  {{
+                    plan.summary.items !== undefined
+                      ? formatCount(plan.summary.items)
+                      : t("common.notAvailable")
+                  }}
+                </td>
+                <td><RelativeTime :ms="plan.created_at_ms" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <LibrarySettingsDrawer
+        :open="settingsOpen"
+        :library="library"
+        @update:open="onSettingsOpen"
+        @saved="onSaved"
+      />
+
+      <ConfirmDialog
+        :open="deleteOpen"
+        :title="t('library.deleteTitle')"
+        :description="t('library.deleteBody')"
+        :confirm-label="t('common.delete')"
+        :cancel-label="t('common.cancel')"
+        danger
+        :require-text="deleteRequiresName ? library.name : undefined"
+        :require-text-label="t('library.deleteNamePrompt')"
+        :confirm-disabled="deleting"
+        @update:open="onDeleteOpen"
+        @confirm="confirmDelete"
+      >
+        <p v-if="deleteError" class="library-detail__inline-error" role="alert">
+          {{ deleteError }}
+        </p>
+      </ConfirmDialog>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.library-detail {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.library-detail__header {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.library-detail__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.library-detail__heading h1 {
+  font-size: var(--text-2xl);
+}
+
+.library-detail__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-5);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.library-detail__meta dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.library-detail__meta dd {
+  margin: 0;
+}
+
+.library-detail__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.library-detail__section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.library-detail__section h2 {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.library-detail__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: 0;
+}
+
+.library-detail__stats dt {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.library-detail__stats dd {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.library-detail__muted {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.library-detail__inline-error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.library-detail__number {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.data-table th {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.library-detail__skeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.skeleton {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+
+.skeleton--title {
+  width: 220px;
+  height: 32px;
+}
+
+.skeleton--line {
+  width: 420px;
+  max-width: 100%;
+  height: 16px;
+}
+
+.skeleton--block {
+  width: 100%;
+  height: 120px;
+}
+</style>

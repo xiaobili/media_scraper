@@ -192,6 +192,7 @@
     "noPlans": "本库还没有执行计划。",
     "detailTitle": "媒体库详情",
     "createTitle": "创建媒体库",
+    "editTitle": "编辑媒体库",
     "stepBasic": "基本信息",
     "stepSource": "源与路径",
     "stepMetadata": "元数据与模板",
