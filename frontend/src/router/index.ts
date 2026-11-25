@@ -28,9 +28,15 @@ export const routes: RouteRecordRaw[] = [
   },
   {
     path: "/",
-    name: "dashboard",
-    component: () => import("@/pages/DashboardPage.vue"),
-    meta: { titleKey: "nav.dashboard" },
+    component: () => import("@/components/shell/AppShell.vue"),
+    children: [
+      {
+        path: "",
+        name: "dashboard",
+        component: () => import("@/pages/DashboardPage.vue"),
+        meta: { titleKey: "nav.dashboard" },
+      },
+    ],
   },
   { path: "/:pathMatch(.*)*", redirect: "/" },
 ];

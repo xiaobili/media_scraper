@@ -16,7 +16,8 @@
     "system": "系统",
     "dashboard": "仪表盘",
     "settings": "设置",
-    "devTokens": "设计 token"
+    "devTokens": "设计 token",
+    "toggleSidebar": "切换侧栏"
   },
   "auth": {
     "loginTitle": "登录",
