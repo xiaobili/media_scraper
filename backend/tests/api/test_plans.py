@@ -1,0 +1,237 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.domain.values.media_type import MediaType
+from app.domain.values.metadata import (
+    Candidate,
+    EpisodeMetadata,
+    SeasonMetadata,
+    SeriesMetadata,
+)
+from tests.api.test_sources import create_local_source
+
+
+class PlanFakeProvider:
+    key = "tmdb"
+
+    def search(
+        self, query: str, media_type: MediaType, year: int | None, language: str
+    ) -> list[Candidate]:
+        return [
+            Candidate(
+                provider="tmdb",
+                subject_id="1396",
+                media_type=media_type,
+                title="Show",
+                original_title="Show",
+                year=2008,
+                total_episodes=1,
+            )
+        ]
+
+    def get_series(self, subject_id: str, language: str) -> SeriesMetadata:
+        return SeriesMetadata(
+            provider="tmdb",
+            subject_id=subject_id,
+            media_type=MediaType.TV,
+            title="Show",
+            original_title="Show",
+            overview="简介",
+            premiered_date="2008-01-20",
+            status="Ended",
+            rating=9.0,
+            votes=10,
+            genres=("Drama",),
+            studios=("AMC",),
+            external_ids={"tmdb": subject_id},
+            total_seasons=1,
+            total_episodes=1,
+            seasons=(
+                SeasonMetadata(
+                    season_number=1,
+                    name="Season 1",
+                    episodes=(
+                        EpisodeMetadata(
+                            season_number=1,
+                            episode_number=1,
+                            title="Pilot",
+                            air_date="2008-01-20",
+                            runtime_minutes=58,
+                        ),
+                    ),
+                ),
+            ),
+        )
+
+
+def setup_ready_library(
+    client: TestClient, media_root: Path, *, writable: bool = True
+) -> tuple[dict, Path, int]:
+    source = create_local_source(client, media_root)
+    library_root = media_root / "tv"
+    library_root.mkdir()
+    if writable:
+        preflight = client.post(
+            f"/api/v1/sources/{source['id']}/preflight",
+            json={"root_path": str(library_root)},
+        )
+        assert preflight.status_code == 200, preflight.text
+        assert preflight.json()["data"]["writable"] is True
+
+    response = client.post(
+        "/api/v1/libraries",
+        json={
+            "name": "TV",
+            "endpoint_id": source["id"],
+            "root_path": str(library_root),
+            "media_type": "tv",
+            "exclusions": {"min_size_bytes": 0},
+        },
+    )
+    assert response.status_code == 200, response.text
+    library = response.json()["data"]
+    source_file = library_root / "Show/Season 01/Show.2008.S01E01.mkv"
+    source_file.parent.mkdir(parents=True)
+    source_file.write_bytes(b"video")
+    scan = client.app.state.scan_service.scan_library(library["id"])
+    assert scan.parsed == 1
+
+    client.app.state.provider_registry.register(PlanFakeProvider())
+    assert client.post(f"/api/v1/libraries/{library['id']}/match").status_code == 200
+    series = client.get(f"/api/v1/libraries/{library['id']}/series").json()["data"]["items"][0]
+    scraped = client.post(f"/api/v1/series/{series['id']}/scrape", json={})
+    assert scraped.status_code == 200, scraped.text
+    return library, source_file, int(series["id"])
+
+
+def create_confirmed_plan(
+    client: TestClient, library_id: int, mode: str
+) -> tuple[int, dict]:
+    created = client.post(
+        f"/api/v1/libraries/{library_id}/plans",
+        json={"mode": mode},
+    )
+    assert created.status_code == 200, created.text
+    plan = created.json()["data"]
+    confirmed = client.post(f"/api/v1/plans/{plan['id']}/confirm")
+    assert confirmed.status_code == 200, confirmed.text
+    return int(plan["id"]), plan
+
+
+def test_archive_plan_execute_and_undo(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, source_file, _series_id = setup_ready_library(admin_client, media_root)
+    plan_id, plan = create_confirmed_plan(admin_client, library["id"], "archive")
+
+    item = plan["items"][0]
+    target = Path(item["dst_path"])
+    assert plan["status"] == "draft"
+    assert target == (
+        media_root / "tv/Show (2008)/Season 01/Show - S01E01 - Pilot.mkv"
+    )
+    assert item["sidecars"]["series_nfo"]["dst"].endswith("Show (2008)/tvshow.nfo")
+    assert item["sidecars"]["episode_nfo"]["dst"].endswith(
+        "Show - S01E01 - Pilot.nfo"
+    )
+
+    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
+    assert executed.status_code == 200, executed.text
+    assert executed.json()["data"] == {
+        "plan_id": plan_id,
+        "status": "completed",
+        "succeeded": 1,
+        "skipped": 0,
+        "failed": 0,
+    }
+    assert not source_file.exists()
+    assert target.exists()
+    series_nfo = media_root / "tv/Show (2008)/tvshow.nfo"
+    episode_nfo = target.with_suffix(".nfo")
+    assert series_nfo.exists()
+    assert episode_nfo.exists()
+    assert "Show" in series_nfo.read_text(encoding="utf-8")
+    assert "Pilot" in episode_nfo.read_text(encoding="utf-8")
+
+    undone = admin_client.post(f"/api/v1/plans/{plan_id}/undo")
+    assert undone.status_code == 200, undone.text
+    assert undone.json()["data"]["status"] == "completed"
+    assert source_file.exists()
+    assert not target.exists()
+    assert not series_nfo.exists()
+    assert not episode_nfo.exists()
+    original = admin_client.get(f"/api/v1/plans/{plan_id}").json()["data"]
+    assert original["status"] == "undone"
+
+
+def test_in_place_rename_and_undo(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, source_file, _series_id = setup_ready_library(admin_client, media_root)
+    plan_id, plan = create_confirmed_plan(
+        admin_client, library["id"], "rename_in_place"
+    )
+    target = Path(plan["items"][0]["dst_path"])
+    assert target == (
+        media_root / "tv/Show/Season 01/Show - S01E01 - Pilot.mkv"
+    )
+
+    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
+    assert executed.status_code == 200, executed.text
+    assert not source_file.exists()
+    assert target.exists()
+    assert target.with_suffix(".nfo").exists()
+
+    undone = admin_client.post(f"/api/v1/plans/{plan_id}/undo")
+    assert undone.status_code == 200, undone.text
+    assert source_file.exists()
+    assert not target.exists()
+
+
+def test_conflict_skips_without_overwriting(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, source_file, _series_id = setup_ready_library(admin_client, media_root)
+    plan_id, plan = create_confirmed_plan(admin_client, library["id"], "archive")
+    target = Path(plan["items"][0]["dst_path"])
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(b"existing")
+
+    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
+    assert executed.status_code == 200, executed.text
+    assert executed.json()["data"]["skipped"] == 1
+    assert source_file.exists()
+    assert target.read_bytes() == b"existing"
+
+
+def test_read_only_library_can_preview_but_not_execute(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _source_file, _series_id = setup_ready_library(
+        admin_client, media_root, writable=False
+    )
+    plan_id, _plan = create_confirmed_plan(
+        admin_client, library["id"], "rename_in_place"
+    )
+
+    executed = admin_client.post(f"/api/v1/plans/{plan_id}/execute")
+
+    assert executed.status_code == 403
+    assert executed.json()["code"] == 40301
+
+
+def test_plan_mutations_require_csrf(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _source_file, _series_id = setup_ready_library(admin_client, media_root)
+    del admin_client.headers["X-CSRF-Token"]
+
+    response = admin_client.post(
+        f"/api/v1/libraries/{library['id']}/plans",
+        json={"mode": "archive"},
+    )
+
+    assert response.status_code == 403

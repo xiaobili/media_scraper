@@ -1,0 +1,416 @@
+from __future__ import annotations
+
+import os
+import tempfile
+from collections.abc import Callable
+from pathlib import Path, PurePosixPath
+
+from app.adapters.db.repositories.episodes import EpisodeRepository
+from app.adapters.db.repositories.libraries import LibraryRepository
+from app.adapters.db.repositories.media_files import MediaFileRepository
+from app.adapters.db.repositories.operations import OperationRepository
+from app.adapters.db.repositories.plans import PlanRepository
+from app.adapters.db.repositories.seasons import SeasonRepository
+from app.adapters.db.repositories.series import SeriesRepository
+from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
+from app.adapters.storage.local import LocalStorage
+from app.application.dto import ExecutionSummary
+from app.application.ports.image_fetcher import ImageFetcher
+from app.clock import now_ms
+from app.domain.models.episode import Episode
+from app.domain.models.library import Library
+from app.domain.models.plan import Plan, PlanItem
+from app.domain.models.season import Season
+from app.domain.models.series import Series
+from app.domain.services.nfo_builder import (
+    EpisodeNfoEntry,
+    build_episode_nfo,
+    build_tvshow_nfo,
+)
+from app.errors import Conflict, NotFound, PermissionDenied, StorageError, ValidationError
+
+
+class ExecuteService:
+    def __init__(
+        self,
+        plans: PlanRepository,
+        operations: OperationRepository,
+        media_files: MediaFileRepository,
+        series: SeriesRepository,
+        seasons: SeasonRepository,
+        episodes: EpisodeRepository,
+        sources: SourceEndpointRepository,
+        libraries: LibraryRepository,
+        image_fetcher: ImageFetcher | None = None,
+        clock: Callable[[], int] = now_ms,
+    ) -> None:
+        self._plans = plans
+        self._operations = operations
+        self._media_files = media_files
+        self._series = series
+        self._seasons = seasons
+        self._episodes = episodes
+        self._sources = sources
+        self._libraries = libraries
+        self._image_fetcher = image_fetcher
+        self._clock = clock
+
+    def execute(self, plan_id: int) -> ExecutionSummary:
+        plan = self._plans.get(plan_id)
+        if plan is None:
+            raise NotFound("执行计划不存在")
+        if plan.kind != "apply":
+            raise ValidationError("只能执行 apply 计划")
+        if plan.status not in {"confirmed", "partial", "failed"}:
+            raise Conflict("计划状态不允许执行")
+        library, storage = self._storage_for(plan.library_id)
+        now = self._clock()
+        self._plans.update_status(plan_id, "executing", now)
+
+        succeeded = skipped = failed = 0
+        series_cache: dict[int, tuple[Series, list[Season], list[Episode]]] = {}
+        for item in plan.items:
+            if item.status == "succeeded":
+                succeeded += 1
+                continue
+            status, error = self._execute_item(
+                plan, item, library, storage, series_cache
+            )
+            self._plans.update_item_status(item.id, status, error, self._clock())
+            if status == "succeeded":
+                succeeded += 1
+            elif status == "skipped":
+                skipped += 1
+            else:
+                failed += 1
+
+        if failed == 0:
+            final = "completed"
+        elif succeeded > 0:
+            final = "partial"
+        else:
+            final = "failed"
+        self._plans.update_status(plan_id, final, self._clock(), executed=True)
+        return ExecutionSummary(
+            plan_id=plan_id,
+            status=final,
+            succeeded=succeeded,
+            skipped=skipped,
+            failed=failed,
+        )
+
+    def _execute_item(
+        self,
+        plan: Plan,
+        item: PlanItem,
+        library: Library,
+        storage: LocalStorage,
+        series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
+    ) -> tuple[str, str | None]:
+        if item.src_path is None or item.dst_path is None:
+            return "failed", "计划条目缺少源或目标路径"
+        src = item.src_path
+        dst = item.dst_path
+        source_entry = None
+        source_done = False
+        try:
+            source_entry = storage.stat(src)
+        except (FileNotFoundError, StorageError):
+            if storage.exists(dst):
+                source_done = True
+            else:
+                return "skipped", "源文件不存在"
+
+        if source_entry is not None:
+            if (
+                item.expected_size_bytes is not None
+                and source_entry.size_bytes != item.expected_size_bytes
+            ):
+                return "skipped", "源文件大小已变化"
+            if (
+                item.expected_mtime_ms is not None
+                and source_entry.mtime_ms != item.expected_mtime_ms
+            ):
+                return "skipped", "源文件修改时间已变化"
+
+        try:
+            self._ensure_dirs(storage, library, plan, item, PurePosixPath(dst).parent)
+            if not source_done:
+                if storage.exists(dst):
+                    return "skipped", "目标已存在"
+                op_type = "move" if item.action == "archive" else "rename"
+                storage.rename(src, dst, overwrite=False)
+                self._record(
+                    plan,
+                    item,
+                    op_type=op_type,
+                    src=src,
+                    dst=dst,
+                    size=source_entry.size_bytes if source_entry else None,
+                    mtime=source_entry.mtime_ms if source_entry else None,
+                    created_object=False,
+                )
+        except Exception as exc:
+            return "failed", str(exc)
+
+        try:
+            self._write_sidecars(plan, item, library, storage, series_cache)
+        except Exception as exc:
+            return "failed", str(exc)
+        return "succeeded", None
+
+    def _ensure_dirs(
+        self,
+        storage: LocalStorage,
+        library: Library,
+        plan: Plan,
+        item: PlanItem,
+        target_dir: PurePosixPath,
+    ) -> None:
+        root = PurePosixPath(library.root_path)
+        try:
+            relative = target_dir.relative_to(root)
+        except ValueError as exc:
+            raise StorageError("目标路径超出媒体库根路径") from exc
+        current = root
+        for part in relative.parts:
+            current = current / part
+            if not storage.exists(str(current)):
+                created = storage.mkdir(str(current), exist_ok=True)
+                if created:
+                    self._record(
+                        plan,
+                        item,
+                        op_type="mkdir",
+                        src=None,
+                        dst=str(current),
+                        size=None,
+                        mtime=None,
+                        created_object=True,
+                    )
+
+    def _write_sidecars(
+        self,
+        plan: Plan,
+        item: PlanItem,
+        library: Library,
+        storage: LocalStorage,
+        series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
+    ) -> None:
+        series_nfo = item.sidecars.get("series_nfo")
+        episode_nfo = item.sidecars.get("episode_nfo")
+        images = item.sidecars.get("images")
+        if (
+            not isinstance(series_nfo, dict)
+            and not isinstance(episode_nfo, dict)
+            and not isinstance(images, list)
+        ):
+            return
+
+        media_file = self._media_files.get(item.media_file_id)
+        if media_file is None or media_file.series_id is None:
+            return
+        series, seasons, episodes = self._load_series(media_file.series_id, series_cache)
+
+        if isinstance(series_nfo, dict) and isinstance(series_nfo.get("dst"), str):
+            content = build_tvshow_nfo(series, seasons, episodes).encode("utf-8")
+            self._upload_bytes(plan, item, storage, series_nfo["dst"], content)
+
+        if isinstance(episode_nfo, dict) and isinstance(episode_nfo.get("dst"), str):
+            entries = self._episode_entries(
+                series,
+                seasons,
+                episodes,
+                media_file.episode_title_hint,
+                episode_nfo,
+            )
+            content = build_episode_nfo(series, entries).encode("utf-8")
+            self._upload_bytes(plan, item, storage, episode_nfo["dst"], content)
+
+        if isinstance(images, list):
+            for spec in images:
+                if not isinstance(spec, dict):
+                    continue
+                url = spec.get("url")
+                dst = spec.get("dst")
+                if not isinstance(url, str) or not isinstance(dst, str):
+                    continue
+                self._upload_image(plan, item, storage, url, dst)
+
+    def _load_series(
+        self,
+        series_id: int,
+        cache: dict[int, tuple[Series, list[Season], list[Episode]]],
+    ) -> tuple[Series, list[Season], list[Episode]]:
+        if series_id not in cache:
+            series = self._series.get(series_id)
+            if series is None:
+                raise NotFound("剧集不存在")
+            cache[series_id] = (
+                series,
+                self._seasons.list_by_series(series_id),
+                self._episodes.list_by_series(series_id),
+            )
+        return cache[series_id]
+
+    @staticmethod
+    def _episode_entries(
+        series: Series,
+        seasons: list[Season],
+        episodes: list[Episode],
+        hint: str | None,
+        spec: dict[str, object],
+    ) -> list[EpisodeNfoEntry]:
+        season_number = spec.get("season")
+        start = spec.get("episode_start")
+        end = spec.get("episode_end")
+        if not isinstance(season_number, int) or not isinstance(start, int):
+            return []
+        end = end if isinstance(end, int) else start
+        season_ids = {season.id: season.season_number for season in seasons}
+        by_number = {
+            episode.episode_number: episode
+            for episode in episodes
+            if season_ids.get(episode.season_id) == season_number
+        }
+        entries: list[EpisodeNfoEntry] = []
+        for number in range(start, end + 1):
+            episode = by_number.get(number)
+            entries.append(
+                EpisodeNfoEntry(
+                    season_number=season_number,
+                    episode_number=number,
+                    title=episode.title if episode else (hint if number == start else None),
+                    overview=episode.overview if episode else None,
+                    air_date=episode.air_date if episode else None,
+                    runtime_minutes=episode.runtime_minutes if episode else None,
+                    rating=episode.rating if episode else None,
+                    still_url=episode.still_url if episode else None,
+                )
+            )
+        return entries
+
+    def _upload_bytes(
+        self,
+        plan: Plan,
+        item: PlanItem,
+        storage: LocalStorage,
+        dst: str,
+        content: bytes,
+    ) -> bool:
+        descriptor, temp_name = tempfile.mkstemp(prefix="ms-nfo-", suffix=".tmp")
+        temp = Path(temp_name)
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            stat = temp.stat()
+            try:
+                storage.upload(str(temp), dst, overwrite=False)
+            except FileExistsError:
+                return False
+            self._record(
+                plan,
+                item,
+                op_type="upload",
+                src=None,
+                dst=dst,
+                size=stat.st_size,
+                mtime=stat.st_mtime_ns // 1_000_000,
+                created_object=True,
+            )
+            return True
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def _upload_image(
+        self,
+        plan: Plan,
+        item: PlanItem,
+        storage: LocalStorage,
+        url: str,
+        dst: str,
+    ) -> None:
+        if self._image_fetcher is None:
+            return
+        try:
+            temp = self._image_fetcher.fetch(url)
+        except Exception as exc:
+            self._record(
+                plan,
+                item,
+                op_type="upload",
+                src=None,
+                dst=dst,
+                size=None,
+                mtime=None,
+                created_object=False,
+                status="failed",
+                error_message=str(exc),
+            )
+            return
+        try:
+            stat = temp.stat()
+            try:
+                storage.upload(str(temp), dst, overwrite=False)
+            except FileExistsError:
+                return
+            self._record(
+                plan,
+                item,
+                op_type="upload",
+                src=None,
+                dst=dst,
+                size=stat.st_size,
+                mtime=stat.st_mtime_ns // 1_000_000,
+                created_object=True,
+            )
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def _record(
+        self,
+        plan: Plan,
+        item: PlanItem,
+        *,
+        op_type: str,
+        src: str | None,
+        dst: str | None,
+        size: int | None,
+        mtime: int | None,
+        created_object: bool,
+        status: str = "succeeded",
+        error_message: str | None = None,
+    ) -> None:
+        library = self._libraries.get(plan.library_id)
+        if library is None:
+            raise NotFound("媒体库不存在")
+        self._operations.append(
+            plan_id=plan.id,
+            plan_item_id=item.id,
+            endpoint_id=library.endpoint_id,
+            seq=self._operations.next_seq(item.id),
+            op_type=op_type,
+            src_path=src,
+            dst_path=dst,
+            size_bytes=size,
+            mtime_ms=mtime,
+            created_object=created_object,
+            status=status,
+            error_message=error_message,
+            now_ms=self._clock(),
+        )
+
+    def _storage_for(self, library_id: int) -> tuple[Library, LocalStorage]:
+        library = self._libraries.get(library_id)
+        if library is None:
+            raise NotFound("媒体库不存在")
+        source = self._sources.get(library.endpoint_id)
+        if source is None:
+            raise NotFound("媒体源端点不存在")
+        if source.type != "local":
+            raise StorageError("当前版本仅支持本地媒体源的执行")
+        if not library.writable:
+            raise PermissionDenied("媒体库为只读，不能执行写入")
+        return library, LocalStorage(source.base_path or "")

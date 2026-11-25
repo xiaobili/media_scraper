@@ -6,11 +6,14 @@ from typing import Annotated, cast
 from fastapi import Depends, Request
 
 from app.application.auth_service import AuthService, AuthSession
+from app.application.execute_service import ExecuteService
 from app.application.library_service import LibraryService
 from app.application.match_service import MatchService
+from app.application.plan_service import PlanService
 from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
+from app.application.undo_service import UndoService
 from app.config import Settings
 from app.domain.models.session import SessionRecord
 from app.domain.models.user import User
@@ -39,6 +42,18 @@ def get_scrape_service(request: Request) -> ScrapeService:
 
 def get_series_query_service(request: Request) -> SeriesQueryService:
     return cast(SeriesQueryService, request.app.state.series_query_service)
+
+
+def get_plan_service(request: Request) -> PlanService:
+    return cast(PlanService, request.app.state.plan_service)
+
+
+def get_execute_service(request: Request) -> ExecuteService:
+    return cast(ExecuteService, request.app.state.execute_service)
+
+
+def get_undo_service(request: Request) -> UndoService:
+    return cast(UndoService, request.app.state.undo_service)
 
 
 def get_session(

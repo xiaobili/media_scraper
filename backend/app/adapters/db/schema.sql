@@ -123,6 +123,7 @@ CREATE TABLE series (
     votes                   INTEGER CHECK (votes IS NULL OR votes >= 0),
     genres_json             TEXT    NOT NULL DEFAULT '[]' CHECK (json_valid(genres_json)),
     studios_json            TEXT    NOT NULL DEFAULT '[]' CHECK (json_valid(studios_json)),
+    actors_json              TEXT    NOT NULL DEFAULT '[]' CHECK (json_valid(actors_json)),
     external_ids_json       TEXT    NOT NULL DEFAULT '{}' CHECK (json_valid(external_ids_json)),
     poster_url              TEXT,
     fanart_url              TEXT,

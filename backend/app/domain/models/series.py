@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.domain.values.media_type import MediaType
+from app.domain.values.metadata import Actor
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +27,7 @@ class Series:
     votes: int | None
     genres: list[str]
     studios: list[str]
+    actors: list[Actor]
     external_ids: dict[str, object]
     poster_url: str | None
     fanart_url: str | None

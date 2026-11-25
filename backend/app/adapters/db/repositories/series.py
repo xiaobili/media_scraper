@@ -9,15 +9,15 @@ from sqlalchemy.engine import Connection, RowMapping
 from app.adapters.db.engine import Database
 from app.domain.models.series import Series
 from app.domain.values.media_type import MediaType
-from app.domain.values.metadata import SeriesMetadata
+from app.domain.values.metadata import Actor, SeriesMetadata
 from app.domain.values.paths import path_key, title_key
 
 _COLUMNS = (
     "id, library_id, folder_path, parsed_title, parsed_year, media_type, "
     "provider, provider_subject_id, match_state, confidence, title, original_title, "
     "overview, premiered_date, status, rating, votes, genres_json, studios_json, "
-    "external_ids_json, poster_url, fanart_url, total_seasons, total_episodes, "
-    "last_scraped_at_ms, created_at_ms, updated_at_ms"
+    "actors_json, external_ids_json, poster_url, fanart_url, total_seasons, "
+    "total_episodes, last_scraped_at_ms, created_at_ms, updated_at_ms"
 )
 _SELECT = f"SELECT {_COLUMNS} FROM series"
 
@@ -51,6 +51,18 @@ def _to_series(row: RowMapping) -> Series:
         votes=int(row["votes"]) if row["votes"] is not None else None,
         genres=list(json.loads(row["genres_json"])),
         studios=list(json.loads(row["studios_json"])),
+        actors=[
+            Actor(
+                name=str(item.get("name", "")),
+                role=str(item["role"]) if item.get("role") is not None else None,
+                thumb_url=(
+                    str(item["thumb_url"]) if item.get("thumb_url") is not None else None
+                ),
+                order=int(item["order"]) if item.get("order") is not None else None,
+            )
+            for item in json.loads(row["actors_json"])
+            if isinstance(item, dict)
+        ],
         external_ids=dict(json.loads(row["external_ids_json"])),
         poster_url=str(row["poster_url"]) if row["poster_url"] is not None else None,
         fanart_url=str(row["fanart_url"]) if row["fanart_url"] is not None else None,
@@ -149,7 +161,8 @@ class SeriesRepository:
                     "RETURNING id, library_id, folder_path, parsed_title, parsed_year, "
                     "media_type, provider, provider_subject_id, match_state, confidence, "
                     "title, original_title, overview, premiered_date, status, rating, "
-                    "votes, genres_json, studios_json, external_ids_json, poster_url, "
+                    "votes, genres_json, studios_json, actors_json, external_ids_json, "
+                    "poster_url, "
                     "fanart_url, total_seasons, total_episodes, last_scraped_at_ms, "
                     "created_at_ms, updated_at_ms"
                 ),
@@ -235,7 +248,7 @@ class SeriesRepository:
                     "original_title = :original_title, overview = :overview, "
                     "premiered_date = :premiered_date, status = :status, "
                     "rating = :rating, votes = :votes, genres_json = :genres_json, "
-                    "studios_json = :studios_json, "
+                    "studios_json = :studios_json, actors_json = :actors_json, "
                     "external_ids_json = :external_ids_json, poster_url = :poster_url, "
                     "fanart_url = :fanart_url, total_seasons = :total_seasons, "
                     "total_episodes = :total_episodes, last_scraped_at_ms = :now_ms, "
@@ -257,6 +270,18 @@ class SeriesRepository:
                     "votes": metadata.votes,
                     "genres_json": json.dumps(list(metadata.genres), ensure_ascii=False),
                     "studios_json": json.dumps(list(metadata.studios), ensure_ascii=False),
+                    "actors_json": json.dumps(
+                        [
+                            {
+                                "name": actor.name,
+                                "role": actor.role,
+                                "thumb_url": actor.thumb_url,
+                                "order": actor.order,
+                            }
+                            for actor in metadata.actors
+                        ],
+                        ensure_ascii=False,
+                    ),
                     "external_ids_json": json.dumps(
                         metadata.external_ids, ensure_ascii=False
                     ),

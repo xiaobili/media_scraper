@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
@@ -13,11 +14,14 @@ from app.adapters.db.engine import Database
 from app.adapters.db.repositories.episodes import EpisodeRepository
 from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.media_files import MediaFileRepository
+from app.adapters.db.repositories.operations import OperationRepository
+from app.adapters.db.repositories.plans import PlanRepository
 from app.adapters.db.repositories.seasons import SeasonRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.sessions import SessionRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.db.repositories.users import UserRepository
+from app.adapters.images import HttpImageFetcher
 from app.adapters.parsing.guessit_parser import GuessitParser
 from app.adapters.providers.bangumi import BangumiProvider
 from app.adapters.providers.base import IntervalRateLimiter
@@ -27,16 +31,20 @@ from app.adapters.security import PasswordService
 from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.libraries import router as libraries_router
+from app.api.v1.plans import router as plans_router
 from app.api.v1.series import router as series_router
 from app.api.v1.sources import router as sources_router
 from app.application.auth_service import AuthService, LoginRateLimiter
+from app.application.execute_service import ExecuteService
 from app.application.library_service import LibraryService
 from app.application.match_service import MatchService
+from app.application.plan_service import PlanService
 from app.application.provider_registry import ProviderRegistry
 from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
+from app.application.undo_service import UndoService
 from app.config import Settings
 
 
@@ -44,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     resolved = settings or Settings()
     resolved.ensure_data_dir()
     database = Database(resolved.resolved_database_url)
+    image_client = httpx.Client(timeout=resolved.provider_timeout_seconds)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -54,6 +63,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             yield
         finally:
             database.close()
+            image_client.close()
 
     app = FastAPI(
         title="Media Scraper API",
@@ -137,6 +147,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         season_repository,
         episode_repository,
     )
+    plan_repository = PlanRepository(database)
+    operation_repository = OperationRepository(database)
+    image_fetcher = HttpImageFetcher(image_client, resolved.data_dir / "tmp")
+    plan_service = PlanService(
+        library_repository,
+        media_file_repository,
+        series_repository,
+        season_repository,
+        episode_repository,
+        plan_repository,
+    )
+    execute_service = ExecuteService(
+        plan_repository,
+        operation_repository,
+        media_file_repository,
+        series_repository,
+        season_repository,
+        episode_repository,
+        source_repository,
+        library_repository,
+        image_fetcher=image_fetcher,
+    )
+    undo_service = UndoService(
+        plan_repository,
+        operation_repository,
+        source_repository,
+        library_repository,
+    )
 
     app.state.database = database
     app.state.settings = resolved
@@ -152,6 +190,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.match_service = match_service
     app.state.scrape_service = scrape_service
     app.state.series_query_service = series_query_service
+    app.state.plan_repository = plan_repository
+    app.state.operation_repository = operation_repository
+    app.state.plan_service = plan_service
+    app.state.execute_service = execute_service
+    app.state.undo_service = undo_service
+    app.state.image_fetcher = image_fetcher
     app.state.cipher = cipher
 
     register_exception_handlers(app)
@@ -159,6 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(sources_router)
     app.include_router(libraries_router)
     app.include_router(series_router)
+    app.include_router(plans_router)
 
     @app.get("/healthz", tags=["system"], response_model=None)
     def healthz(request: Request) -> JSONResponse:

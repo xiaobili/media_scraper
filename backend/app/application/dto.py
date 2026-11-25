@@ -39,3 +39,12 @@ class ScrapeSummary:
     subject_id: str
     seasons: int
     episodes: int
+
+
+@dataclass(frozen=True, slots=True)
+class ExecutionSummary:
+    plan_id: int
+    status: str
+    succeeded: int
+    skipped: int
+    failed: int

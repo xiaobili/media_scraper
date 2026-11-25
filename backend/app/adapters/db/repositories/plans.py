@@ -1,0 +1,259 @@
+from __future__ import annotations
+
+import json
+from collections.abc import Sequence
+
+from sqlalchemy import text
+from sqlalchemy.engine import RowMapping
+
+from app.adapters.db.engine import Database
+from app.domain.models.plan import NewPlanItem, Plan, PlanItem
+
+_PLAN_COLUMNS = (
+    "id, library_id, kind, mode, status, undo_of_plan_id, summary_json, "
+    "created_at_ms, confirmed_at_ms, executed_at_ms, undone_at_ms, updated_at_ms"
+)
+_ITEM_COLUMNS = (
+    "id, plan_id, media_file_id, action, src_path, dst_path, sidecar_json, "
+    "expected_size_bytes, expected_mtime_ms, status, error_message, "
+    "created_at_ms, updated_at_ms"
+)
+
+
+def _to_item(row: RowMapping) -> PlanItem:
+    return PlanItem(
+        id=int(row["id"]),
+        plan_id=int(row["plan_id"]),
+        media_file_id=int(row["media_file_id"]),
+        action=str(row["action"]),
+        src_path=str(row["src_path"]) if row["src_path"] is not None else None,
+        dst_path=str(row["dst_path"]) if row["dst_path"] is not None else None,
+        sidecars=dict(json.loads(row["sidecar_json"])),
+        expected_size_bytes=(
+            int(row["expected_size_bytes"])
+            if row["expected_size_bytes"] is not None
+            else None
+        ),
+        expected_mtime_ms=(
+            int(row["expected_mtime_ms"])
+            if row["expected_mtime_ms"] is not None
+            else None
+        ),
+        status=str(row["status"]),
+        error_message=(
+            str(row["error_message"]) if row["error_message"] is not None else None
+        ),
+        created_at_ms=int(row["created_at_ms"]),
+        updated_at_ms=int(row["updated_at_ms"]),
+    )
+
+
+class PlanRepository:
+    def __init__(self, database: Database) -> None:
+        self._db = database
+
+    def create(
+        self,
+        *,
+        library_id: int,
+        kind: str,
+        mode: str,
+        undo_of_plan_id: int | None,
+        summary: dict[str, object],
+        items: Sequence[NewPlanItem],
+        now_ms: int,
+    ) -> Plan:
+        with self._db.write() as connection:
+            row = (
+                connection.execute(
+                    text(
+                        "INSERT INTO plans "
+                        "(library_id, kind, mode, status, undo_of_plan_id, summary_json, "
+                        "created_at_ms, updated_at_ms) "
+                        "VALUES (:library_id, :kind, :mode, 'draft', :undo_of_plan_id, "
+                        ":summary_json, :now_ms, :now_ms) "
+                        f"RETURNING {_PLAN_COLUMNS}"
+                    ),
+                    {
+                        "library_id": library_id,
+                        "kind": kind,
+                        "mode": mode,
+                        "undo_of_plan_id": undo_of_plan_id,
+                        "summary_json": json.dumps(summary, ensure_ascii=False),
+                        "now_ms": now_ms,
+                    },
+                )
+                .mappings()
+                .one()
+            )
+            plan_id = int(row["id"])
+            for item in items:
+                connection.execute(
+                    text(
+                        "INSERT INTO plan_items "
+                        "(plan_id, media_file_id, action, src_path, dst_path, "
+                        "sidecar_json, expected_size_bytes, expected_mtime_ms, "
+                        "status, created_at_ms, updated_at_ms) "
+                        "VALUES (:plan_id, :media_file_id, :action, :src_path, "
+                        ":dst_path, :sidecar_json, :expected_size_bytes, "
+                        ":expected_mtime_ms, 'pending', :now_ms, :now_ms)"
+                    ),
+                    {
+                        "plan_id": plan_id,
+                        "media_file_id": item.media_file_id,
+                        "action": item.action,
+                        "src_path": item.src_path,
+                        "dst_path": item.dst_path,
+                        "sidecar_json": json.dumps(item.sidecars, ensure_ascii=False),
+                        "expected_size_bytes": item.expected_size_bytes,
+                        "expected_mtime_ms": item.expected_mtime_ms,
+                        "now_ms": now_ms,
+                    },
+                )
+            rows = (
+                connection.execute(
+                    text(f"SELECT {_ITEM_COLUMNS} FROM plan_items WHERE plan_id = :plan_id"),
+                    {"plan_id": plan_id},
+                )
+                .mappings()
+                .all()
+            )
+        items_out = tuple(_to_item(item) for item in rows)
+        return Plan(
+            id=plan_id,
+            library_id=int(row["library_id"]),
+            kind=str(row["kind"]),
+            mode=str(row["mode"]),
+            status=str(row["status"]),
+            undo_of_plan_id=(
+                int(row["undo_of_plan_id"]) if row["undo_of_plan_id"] is not None else None
+            ),
+            summary=dict(json.loads(row["summary_json"])),
+            created_at_ms=int(row["created_at_ms"]),
+            confirmed_at_ms=None,
+            executed_at_ms=None,
+            undone_at_ms=None,
+            updated_at_ms=int(row["updated_at_ms"]),
+            items=items_out,
+        )
+
+    def get(self, plan_id: int) -> Plan | None:
+        with self._db.read() as connection:
+            row = (
+                connection.execute(
+                    text(f"SELECT {_PLAN_COLUMNS} FROM plans WHERE id = :plan_id"),
+                    {"plan_id": plan_id},
+                )
+                .mappings()
+                .first()
+            )
+            if row is None:
+                return None
+            items = (
+                connection.execute(
+                    text(
+                        f"SELECT {_ITEM_COLUMNS} FROM plan_items "
+                        "WHERE plan_id = :plan_id ORDER BY id"
+                    ),
+                    {"plan_id": plan_id},
+                )
+                .mappings()
+                .all()
+            )
+        return _to_plan(row, items)
+
+    def list_by_library(self, library_id: int) -> list[Plan]:
+        with self._db.read() as connection:
+            rows = (
+                connection.execute(
+                    text(
+                        f"SELECT {_PLAN_COLUMNS} FROM plans "
+                        "WHERE library_id = :library_id ORDER BY id DESC"
+                    ),
+                    {"library_id": library_id},
+                )
+                .mappings()
+                .all()
+            )
+        return [_to_plan(row, []) for row in rows]
+
+    def update_status(
+        self,
+        plan_id: int,
+        status: str,
+        now_ms: int,
+        *,
+        confirmed: bool = False,
+        executed: bool = False,
+        undone: bool = False,
+    ) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE plans SET status = :status, "
+                    "confirmed_at_ms = CASE WHEN :confirmed = 1 THEN :now_ms "
+                    "ELSE confirmed_at_ms END, "
+                    "executed_at_ms = CASE WHEN :executed = 1 THEN :now_ms "
+                    "ELSE executed_at_ms END, "
+                    "undone_at_ms = CASE WHEN :undone = 1 THEN :now_ms "
+                    "ELSE undone_at_ms END, "
+                    "updated_at_ms = :now_ms, row_version = row_version + 1 "
+                    "WHERE id = :plan_id"
+                ),
+                {
+                    "plan_id": plan_id,
+                    "status": status,
+                    "now_ms": now_ms,
+                    "confirmed": int(confirmed),
+                    "executed": int(executed),
+                    "undone": int(undone),
+                },
+            )
+
+    def update_item_status(
+        self,
+        item_id: int,
+        status: str,
+        error_message: str | None,
+        now_ms: int,
+    ) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE plan_items SET status = :status, "
+                    "error_message = :error_message, updated_at_ms = :now_ms "
+                    "WHERE id = :item_id"
+                ),
+                {
+                    "item_id": item_id,
+                    "status": status,
+                    "error_message": error_message,
+                    "now_ms": now_ms,
+                },
+            )
+
+
+def _to_plan(row: RowMapping, items: Sequence[RowMapping]) -> Plan:
+    return Plan(
+        id=int(row["id"]),
+        library_id=int(row["library_id"]),
+        kind=str(row["kind"]),
+        mode=str(row["mode"]),
+        status=str(row["status"]),
+        undo_of_plan_id=(
+            int(row["undo_of_plan_id"]) if row["undo_of_plan_id"] is not None else None
+        ),
+        summary=dict(json.loads(row["summary_json"])),
+        created_at_ms=int(row["created_at_ms"]),
+        confirmed_at_ms=(
+            int(row["confirmed_at_ms"]) if row["confirmed_at_ms"] is not None else None
+        ),
+        executed_at_ms=(
+            int(row["executed_at_ms"]) if row["executed_at_ms"] is not None else None
+        ),
+        undone_at_ms=(
+            int(row["undone_at_ms"]) if row["undone_at_ms"] is not None else None
+        ),
+        updated_at_ms=int(row["updated_at_ms"]),
+        items=tuple(_to_item(item) for item in items),
+    )
