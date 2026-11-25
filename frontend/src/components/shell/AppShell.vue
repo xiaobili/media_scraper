@@ -2,6 +2,7 @@
 import { useI18n } from "vue-i18n";
 import { RouterView } from "vue-router";
 import { useUiStore } from "@/stores/ui";
+import ToastHost from "@/components/base/ToastHost.vue";
 import SidebarNav from "./SidebarNav.vue";
 import TopStrip from "./TopStrip.vue";
 
@@ -19,6 +20,7 @@ const ui = useUiStore();
         <RouterView />
       </main>
     </div>
+    <ToastHost />
   </div>
 </template>
 

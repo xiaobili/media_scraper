@@ -1,0 +1,51 @@
+import { mount } from "@vue/test-utils";
+import { nextTick } from "vue";
+import { describe, expect, it } from "vitest";
+import Drawer from "@/components/base/Drawer.vue";
+import { i18n } from "@/i18n";
+
+async function mountDrawer() {
+  const wrapper = mount(Drawer, {
+    props: {
+      open: true,
+      title: "编辑媒体源端点",
+      description: "修改连接信息后保存。",
+    },
+    slots: { default: "<p>抽屉内容</p>" },
+    global: { plugins: [i18n] },
+    attachTo: document.body,
+  });
+  await nextTick();
+  return wrapper;
+}
+
+describe("Drawer", () => {
+  it("renders a labelled dialog", async () => {
+    const wrapper = await mountDrawer();
+    const dialog = document.querySelector('[role="dialog"]');
+    expect(dialog).not.toBeNull();
+    expect(dialog?.textContent).toContain("编辑媒体源端点");
+    expect(dialog?.textContent).toContain("抽屉内容");
+    expect(dialog?.textContent).toContain("修改连接信息后保存。");
+    expect(dialog?.getAttribute("aria-modal")).toBe("true");
+    wrapper.unmount();
+  });
+
+  it("closes through the close button", async () => {
+    const wrapper = await mountDrawer();
+    const close = document.querySelector('[aria-label="关闭"]');
+    expect(close).not.toBeNull();
+    (close as HTMLElement).click();
+    await nextTick();
+    expect(wrapper.emitted("update:open")).toContainEqual([false]);
+    wrapper.unmount();
+  });
+
+  it("closes on Escape", async () => {
+    const wrapper = await mountDrawer();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+    expect(wrapper.emitted("update:open")).toContainEqual([false]);
+    wrapper.unmount();
+  });
+});
