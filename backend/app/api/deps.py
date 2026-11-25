@@ -5,6 +5,7 @@ from typing import Annotated, cast
 
 from fastapi import Depends, Request
 
+from app.adapters.events import EventBroker
 from app.application.auth_service import AuthService, AuthSession
 from app.application.execute_service import ExecuteService
 from app.application.library_service import LibraryService
@@ -13,6 +14,7 @@ from app.application.plan_service import PlanService
 from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
+from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
 from app.config import Settings
 from app.domain.models.session import SessionRecord
@@ -54,6 +56,14 @@ def get_execute_service(request: Request) -> ExecuteService:
 
 def get_undo_service(request: Request) -> UndoService:
     return cast(UndoService, request.app.state.undo_service)
+
+
+def get_task_service(request: Request) -> TaskService:
+    return cast(TaskService, request.app.state.task_service)
+
+
+def get_event_broker(request: Request) -> EventBroker:
+    return cast(EventBroker, request.app.state.event_broker)
 
 
 def get_session(

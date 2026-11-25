@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
@@ -20,7 +21,9 @@ from app.adapters.db.repositories.seasons import SeasonRepository
 from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.sessions import SessionRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
+from app.adapters.db.repositories.tasks import TaskRepository
 from app.adapters.db.repositories.users import UserRepository
+from app.adapters.events import EventBroker
 from app.adapters.images import HttpImageFetcher
 from app.adapters.parsing.guessit_parser import GuessitParser
 from app.adapters.providers.bangumi import BangumiProvider
@@ -31,10 +34,12 @@ from app.adapters.security import PasswordService
 from app.adapters.storage.factory import StorageFactory
 from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
+from app.api.v1.events import router as events_router
 from app.api.v1.libraries import router as libraries_router
 from app.api.v1.plans import router as plans_router
 from app.api.v1.series import router as series_router
 from app.api.v1.sources import router as sources_router
+from app.api.v1.tasks import router as tasks_router
 from app.application.auth_service import AuthService, LoginRateLimiter
 from app.application.execute_service import ExecuteService
 from app.application.library_service import LibraryService
@@ -45,8 +50,10 @@ from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
 from app.application.source_service import SourceService
+from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
 from app.config import Settings
+from app.workers.runner import TaskRunner
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -63,9 +70,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         database.initialize()
         app.state.database = database
         app.state.settings = resolved
+        task_runner.start(asyncio.get_running_loop())
         try:
             yield
         finally:
+            task_runner.stop()
             database.close()
             image_client.close()
             storage_client.close()
@@ -188,6 +197,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         library_repository,
         storage_factory,
     )
+    task_repository = TaskRepository(database)
+    event_broker = EventBroker()
+    task_service = TaskService(task_repository, library_repository)
+    task_runner = TaskRunner(task_repository, scan_service, event_broker)
 
     app.state.database = database
     app.state.settings = resolved
@@ -210,6 +223,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.execute_service = execute_service
     app.state.undo_service = undo_service
     app.state.image_fetcher = image_fetcher
+    app.state.task_repository = task_repository
+    app.state.task_service = task_service
+    app.state.task_runner = task_runner
+    app.state.event_broker = event_broker
     app.state.cipher = cipher
 
     register_exception_handlers(app)
@@ -218,6 +235,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(libraries_router)
     app.include_router(series_router)
     app.include_router(plans_router)
+    app.include_router(tasks_router)
+    app.include_router(events_router)
 
     @app.get("/healthz", tags=["system"], response_model=None)
     def healthz(request: Request) -> JSONResponse:
