@@ -1,0 +1,145 @@
+import { z } from "zod";
+import type { components } from "@/api/schema";
+import { pathOverlaps } from "@/lib/paths";
+
+export type LibraryCreate = components["schemas"]["LibraryCreate"];
+
+export const mediaTypeSchema = z.enum(["tv", "anime", "movie"]);
+export const providerSchema = z.enum(["tmdb", "bangumi"]);
+export const fallbackChoiceSchema = z.enum(["none", "tmdb", "bangumi", "bangumi_tmdb"]);
+
+export type MediaType = z.infer<typeof mediaTypeSchema>;
+export type Provider = z.infer<typeof providerSchema>;
+export type FallbackChoice = z.infer<typeof fallbackChoiceSchema>;
+
+export const exclusionsSchema = z.looseObject({
+  extensions: z.array(z.string()).optional(),
+  dirs: z.array(z.string()).optional(),
+  keywords: z.array(z.string()).optional(),
+  globs: z.array(z.string()).optional(),
+  min_size_bytes: z.number().int().nonnegative().optional(),
+});
+
+export const templatesSchema = z.looseObject({
+  rename_in_place: z.record(z.string(), z.string()).optional(),
+  archive: z.record(z.string(), z.string()).optional(),
+});
+
+const EMPTY_STATS = {
+  series: 0,
+  episodes: 0,
+  unrecognized: 0,
+  review_pending: 0,
+  missing_files: 0,
+};
+
+export const libraryStatsSchema = z.looseObject({
+  series: z.number().int().default(0),
+  episodes: z.number().int().default(0),
+  unrecognized: z.number().int().default(0),
+  review_pending: z.number().int().default(0),
+  missing_files: z.number().int().default(0),
+});
+
+export const librarySchema = z.looseObject({
+  id: z.number().int(),
+  name: z.string(),
+  endpoint_id: z.number().int(),
+  root_path: z.string(),
+  media_type: mediaTypeSchema,
+  default_provider: providerSchema.nullable(),
+  provider_fallback: z.array(providerSchema),
+  language: z.string(),
+  exclusions: exclusionsSchema,
+  templates: templatesSchema,
+  scan_schedule: z.string().nullable(),
+  auto_execute: z.boolean(),
+  writable: z.boolean(),
+  effective_writable: z.boolean().default(false),
+  read_only_reason: z.string().nullable().default(null),
+  stats: libraryStatsSchema.default(EMPTY_STATS),
+  last_scan_at_ms: z.number().int().nullable(),
+  created_at_ms: z.number().int(),
+  updated_at_ms: z.number().int(),
+});
+
+export type Library = z.infer<typeof librarySchema>;
+export type LibraryStats = z.infer<typeof libraryStatsSchema>;
+
+function hasIllegalPathCharacters(value: string): boolean {
+  return value.includes("..") || value.includes("\\") || value.includes("\0");
+}
+
+export const libraryFormSchema = z.object({
+  name: z.string().trim().min(1, "validation.nameRequired").max(128, "validation.nameTooLong"),
+  media_type: mediaTypeSchema,
+  endpoint_id: z.coerce.number().int().positive("validation.endpointRequired"),
+  root_path: z
+    .string()
+    .min(1, "validation.pathRequired")
+    .refine((value) => value.startsWith("/"), "validation.pathAbsolute")
+    .refine((value) => !hasIllegalPathCharacters(value), "validation.pathIllegal"),
+  default_provider: providerSchema.nullable(),
+  provider_fallback: z.array(providerSchema),
+  language: z.string().trim().min(1, "validation.languageRequired"),
+  auto_execute: z.boolean(),
+});
+
+export type LibraryForm = z.infer<typeof libraryFormSchema>;
+
+export function defaultProviderFor(mediaType: MediaType): Provider {
+  return mediaType === "anime" ? "bangumi" : "tmdb";
+}
+
+export function defaultFallbackFor(mediaType: MediaType): Provider[] {
+  return mediaType === "anime" ? ["bangumi", "tmdb"] : [];
+}
+
+export function fallbackFromChoice(choice: FallbackChoice): Provider[] {
+  switch (choice) {
+    case "none":
+      return [];
+    case "tmdb":
+      return ["tmdb"];
+    case "bangumi":
+      return ["bangumi"];
+    case "bangumi_tmdb":
+      return ["bangumi", "tmdb"];
+  }
+}
+
+export function choiceFromFallback(fallback: Provider[]): FallbackChoice {
+  const hasBangumi = fallback.includes("bangumi");
+  const hasTmdb = fallback.includes("tmdb");
+  if (hasBangumi && hasTmdb) return "bangumi_tmdb";
+  if (hasBangumi) return "bangumi";
+  if (hasTmdb) return "tmdb";
+  return "none";
+}
+
+export function toLibraryCreate(values: LibraryForm): LibraryCreate {
+  return {
+    name: values.name.trim(),
+    endpoint_id: values.endpoint_id,
+    root_path: values.root_path,
+    media_type: values.media_type,
+    default_provider: values.default_provider,
+    provider_fallback: values.provider_fallback,
+    language: values.language,
+    auto_execute: values.auto_execute,
+  };
+}
+
+export function findRootConflicts(
+  rootPath: string,
+  endpointId: number,
+  libraries: Library[],
+  excludeId?: number,
+): Library[] {
+  return libraries.filter(
+    (library) =>
+      library.endpoint_id === endpointId &&
+      library.id !== excludeId &&
+      pathOverlaps(library.root_path, rootPath),
+  );
+}
