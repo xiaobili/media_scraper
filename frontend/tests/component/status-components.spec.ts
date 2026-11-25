@@ -111,7 +111,14 @@ describe("SourceStatus", () => {
     expect(untested.text()).toContain("未检测");
 
     const failed = mount(SourceStatus, {
-      props: { source: { ...source, writable: false, last_error: "连接超时" } },
+      props: {
+        source: {
+          ...source,
+          writable: false,
+          last_error: "连接超时",
+          capabilities: { ...source.capabilities, can_list: false },
+        },
+      },
       global: { plugins: [i18n] },
     });
     expect(failed.text()).toContain("连接失败");

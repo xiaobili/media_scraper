@@ -15,7 +15,7 @@ const baseSource: SourceLike = {
   writable: true,
   last_checked_at_ms: 1,
   last_error: null,
-  capabilities: { reason: null },
+  capabilities: { can_list: true, reason: null },
 };
 
 describe("label keys", () => {
@@ -50,11 +50,33 @@ describe("tone mapping", () => {
 });
 
 describe("sourceStatus", () => {
-  it("prioritizes last_error", () => {
-    expect(sourceStatus({ ...baseSource, last_error: "boom", writable: false })).toEqual({
+  it("reports a connection error when listing is unavailable", () => {
+    expect(
+      sourceStatus({
+        ...baseSource,
+        last_error: "boom",
+        writable: false,
+        capabilities: { can_list: false, reason: null },
+      }),
+    ).toEqual({
       state: "error",
       labelKey: "source.status.error",
       detail: "boom",
+    });
+  });
+
+  it("keeps a readable source read-only when only the preflight failed", () => {
+    expect(
+      sourceStatus({
+        ...baseSource,
+        writable: false,
+        last_error: "read-only",
+        capabilities: { can_list: true, reason: "read-only" },
+      }),
+    ).toEqual({
+      state: "readOnly",
+      labelKey: "source.status.readOnly",
+      detail: "read-only",
     });
   });
 
@@ -77,7 +99,7 @@ describe("sourceStatus", () => {
       sourceStatus({
         ...baseSource,
         writable: false,
-        capabilities: { reason: "read-only" },
+        capabilities: { can_list: true, reason: "read-only" },
       }),
     ).toEqual({ state: "readOnly", labelKey: "source.status.readOnly", detail: "read-only" });
   });

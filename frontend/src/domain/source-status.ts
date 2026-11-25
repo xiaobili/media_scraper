@@ -2,7 +2,7 @@ export interface SourceLike {
   writable: boolean;
   last_checked_at_ms: number | null;
   last_error: string | null;
-  capabilities: { reason: string | null };
+  capabilities: { can_list: boolean; reason: string | null };
 }
 
 export type SourceState = "writable" | "readOnly" | "untested" | "error";
@@ -14,7 +14,7 @@ export interface SourceStatusResult {
 }
 
 export function sourceStatus(source: SourceLike): SourceStatusResult {
-  if (source.last_error) {
+  if (!source.capabilities.can_list && source.last_error) {
     return {
       state: "error",
       labelKey: "source.status.error",
@@ -27,7 +27,7 @@ export function sourceStatus(source: SourceLike): SourceStatusResult {
   if (source.last_checked_at_ms === null) {
     return { state: "untested", labelKey: "source.status.untested" };
   }
-  const reason = source.capabilities.reason;
+  const reason = source.capabilities.reason ?? source.last_error;
   return reason
     ? { state: "readOnly", labelKey: "source.status.readOnly", detail: reason }
     : { state: "readOnly", labelKey: "source.status.readOnly" };

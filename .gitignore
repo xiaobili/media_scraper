@@ -21,6 +21,9 @@ build/
 node_modules/
 frontend/dist/
 frontend/coverage/
+frontend/tests/e2e/.tmp/
+frontend/test-results/
+frontend/playwright-report/
 
 # Runtime data and secrets
 data/

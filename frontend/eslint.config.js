@@ -10,7 +10,7 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   ...pluginVue.configs["flat/recommended"],
   {
-    files: ["scripts/**/*.mjs"],
+    files: ["scripts/**/*.mjs", "tests/e2e/**/*.mjs"],
     languageOptions: {
       globals: { console: "readonly", process: "readonly" },
     },
