@@ -1,0 +1,106 @@
+import { createMemoryHistory, createRouter } from "vue-router";
+import { describe, expect, it, vi } from "vitest";
+import { createUnauthorizedRedirect, installGuards, type SessionBoot } from "@/router/guards";
+import { createAppRouter, routes } from "@/router";
+import type { SessionMode } from "@/stores/session";
+
+function fakeSession(mode: SessionMode, authenticated = mode === "authenticated"): SessionBoot {
+  return {
+    mode,
+    isAuthenticated: authenticated,
+    load: vi.fn<() => Promise<void>>(async () => {}),
+    clear: vi.fn<() => void>(),
+  };
+}
+
+function makeRouter() {
+  return createRouter({ history: createMemoryHistory(), routes });
+}
+
+describe("router guards", () => {
+  it("sends unauthenticated users to login with returnTo", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("login"));
+    await router.push("/");
+    expect(router.currentRoute.value.name).toBe("login");
+    expect(router.currentRoute.value.query.returnTo).toBe("/");
+  });
+
+  it("sends setup-required users to setup", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("setup"));
+    await router.push("/");
+    expect(router.currentRoute.value.name).toBe("setup");
+  });
+
+  it("sends boot errors to the unavailable page", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("error"));
+    await router.push("/");
+    expect(router.currentRoute.value.name).toBe("unavailable");
+  });
+
+  it("allows authenticated users into the dashboard", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("authenticated"));
+    await router.push("/");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("redirects authenticated users away from login and setup", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("authenticated"));
+    await router.push("/login");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+
+    await router.push("/setup");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
+  it("keeps an authenticated returnTo and rejects an external one", async () => {
+    const router = makeRouter();
+    installGuards(router, fakeSession("authenticated"));
+    await router.push({ name: "login", query: { returnTo: "/?tab=x" } });
+    expect(router.currentRoute.value.fullPath).toBe("/?tab=x");
+
+    await router.push({ name: "login", query: { returnTo: "https://evil.example" } });
+    expect(router.currentRoute.value.fullPath).toBe("/");
+  });
+
+  it("creates an app router with the public and private routes", () => {
+    const router = createAppRouter();
+    expect(router.getRoutes().some((route) => route.name === "login")).toBe(true);
+    expect(router.getRoutes().some((route) => route.name === "dashboard")).toBe(true);
+  });
+
+  it("sends login to setup when setup is required and setup to login when initialized", async () => {
+    const setupRouter = makeRouter();
+    installGuards(setupRouter, fakeSession("setup"));
+    await setupRouter.push("/login");
+    expect(setupRouter.currentRoute.value.name).toBe("setup");
+
+    const loginRouter = makeRouter();
+    installGuards(loginRouter, fakeSession("login"));
+    await loginRouter.push("/setup");
+    expect(loginRouter.currentRoute.value.name).toBe("login");
+    expect(loginRouter.currentRoute.value.query.initialized).toBe("1");
+  });
+});
+
+describe("unauthorized redirect", () => {
+  it("clears the session and redirects once for concurrent 401s", async () => {
+    const router = makeRouter();
+    await router.push("/");
+    const session = fakeSession("authenticated");
+    const redirect = createUnauthorizedRedirect(router, session);
+    const push = vi.spyOn(router, "push");
+
+    redirect();
+    redirect();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(session.clear).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.name).toBe("login");
+  });
+});

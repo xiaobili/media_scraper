@@ -1,0 +1,44 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
+
+declare module "vue-router" {
+  interface RouteMeta {
+    public?: boolean;
+    titleKey?: string;
+  }
+}
+
+export const routes: RouteRecordRaw[] = [
+  {
+    path: "/setup",
+    name: "setup",
+    component: () => import("@/pages/SetupPage.vue"),
+    meta: { public: true, titleKey: "auth.setupTitle" },
+  },
+  {
+    path: "/login",
+    name: "login",
+    component: () => import("@/pages/LoginPage.vue"),
+    meta: { public: true, titleKey: "auth.loginTitle" },
+  },
+  {
+    path: "/unavailable",
+    name: "unavailable",
+    component: () => import("@/pages/UnavailablePage.vue"),
+    meta: { public: true, titleKey: "auth.offlineTitle" },
+  },
+  {
+    path: "/",
+    name: "dashboard",
+    component: () => import("@/pages/DashboardPage.vue"),
+    meta: { titleKey: "nav.dashboard" },
+  },
+  { path: "/:pathMatch(.*)*", redirect: "/" },
+];
+
+export function createAppRouter() {
+  return createRouter({
+    history: createWebHistory(import.meta.env.BASE_URL),
+    routes,
+    scrollBehavior: () => ({ top: 0 }),
+  });
+}
