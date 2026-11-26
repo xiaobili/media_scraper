@@ -387,3 +387,22 @@ describe("ReviewPage batch and auto-match", () => {
     expect(seriesApi.matchLibrary).toHaveBeenCalledWith(3);
   });
 });
+
+describe("ReviewPage cross-series candidate isolation", () => {
+  it("does not carry candidates to a newly selected series", async () => {
+    const { wrapper } = await mountPage("/libraries/3/review?series=2");
+    vi.mocked(seriesApi.listCandidates).mockResolvedValue([candidate]);
+    await wrapper.get("[data-testid='candidate-query'] input").setValue("Show");
+    await wrapper.get("[data-testid='candidate-search']").trigger("click");
+    await flushPromises();
+    expect(wrapper.findAll("[data-testid^='candidate-card-']")).toHaveLength(1);
+
+    await wrapper.get("[data-testid='series-row-1']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.findAll("[data-testid^='candidate-card-']")).toHaveLength(0);
+    pressKey("l");
+    await flushPromises();
+    expect(seriesApi.matchSeries).not.toHaveBeenCalled();
+  });
+});

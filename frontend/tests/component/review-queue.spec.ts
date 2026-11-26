@@ -66,3 +66,14 @@ describe("ReviewQueue", () => {
     expect(wrapper.emitted("change")).toContainEqual([{ page: 2 }]);
   });
 });
+
+describe("ReviewQueue URL restoration", () => {
+  it("does not re-emit a query restored from the URL", async () => {
+    const wrapper = mountQueue();
+    await wrapper.setProps({
+      filters: { state: "unmatched", q: "show", page: 2, page_size: 50 },
+    });
+    vi.advanceTimersByTime(300);
+    expect(wrapper.emitted("change")).toBeUndefined();
+  });
+});

@@ -53,7 +53,9 @@ watch(search, (value) => {
   if (searchTimer !== null) clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     searchTimer = null;
-    emit("change", { q: value.trim() });
+    const trimmed = value.trim();
+    if (trimmed === (props.filters.q ?? "")) return;
+    emit("change", { q: trimmed });
   }, 300);
 });
 

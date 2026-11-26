@@ -60,6 +60,7 @@ const mobileDetail = ref(Boolean(filters.value.series));
 const clearOpen = ref(false);
 const candidateOpen = ref(false);
 const candidateSearched = ref(false);
+const candidateSeriesId = ref<number | null>(null);
 const submittedQuery = ref("");
 const submittedProvider = ref<Provider | null>(null);
 const candidateActionError = ref<AppError | null>(null);
@@ -138,11 +139,17 @@ const candidateParams = computed<CandidateParams>(() => {
 });
 
 const candidateQuery = useQuery({
-  queryKey: computed(() => queryKeys.candidates(selectedId.value ?? 0, candidateParams.value)),
+  queryKey: computed(() =>
+    queryKeys.candidates(candidateSeriesId.value ?? 0, candidateParams.value),
+  ),
   queryFn: ({ signal }) =>
-    listCandidates(selectedId.value as number, candidateParams.value, { signal }),
-  enabled: computed(() => candidateSearched.value && selectedId.value !== null),
-  placeholderData: keepPreviousData,
+    listCandidates(candidateSeriesId.value as number, candidateParams.value, { signal }),
+  enabled: computed(
+    () =>
+      candidateSearched.value &&
+      selectedId.value !== null &&
+      candidateSeriesId.value === selectedId.value,
+  ),
   staleTime: 30_000,
   retry: 1,
 });
@@ -156,7 +163,11 @@ const selectedBatchSeries = computed(() =>
 const batchSelectedIds = computed(() => [...batchIds.value]);
 const selectedSeries = computed<Series | null>(() => detailQuery.data.value ?? null);
 const files = computed(() => filesQuery.data.value ?? []);
-const candidates = computed(() => candidateQuery.data.value ?? []);
+const candidates = computed(() =>
+  candidateSearched.value && candidateSeriesId.value === selectedId.value
+    ? (candidateQuery.data.value ?? [])
+    : [],
+);
 const candidateError = computed<AppError | null>(() => {
   if (candidateActionError.value) return candidateActionError.value;
   return candidateQuery.error.value ? normalizeError(candidateQuery.error.value) : null;
@@ -187,6 +198,7 @@ const filesError = computed(() =>
 watch(selectedId, (id) => {
   mobileDetail.value = id !== null;
   candidateSearched.value = false;
+  candidateSeriesId.value = null;
   submittedQuery.value = "";
   submittedProvider.value = null;
   candidateOpen.value = false;
@@ -335,6 +347,7 @@ function handleUnignore(): void {
 }
 
 function onSearch(payload: { query: string; provider: Provider | null }): void {
+  candidateSeriesId.value = selectedId.value;
   submittedQuery.value = payload.query;
   submittedProvider.value = payload.provider;
   candidateSearched.value = true;
