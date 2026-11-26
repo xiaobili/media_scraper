@@ -80,7 +80,6 @@
   },
   "dashboard": {
     "title": "仪表盘",
-    "stageNote": "当前构建为阶段 0：应用骨架、登录与初始化已完成。仪表盘将在阶段 2 实现。",
     "workQueue": "工作队列",
     "queueEmpty": "当前没有需要处理的工作。",
     "reviewPending": "待审核",
