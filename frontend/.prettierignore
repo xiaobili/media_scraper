@@ -1,5 +1,7 @@
 pnpm-lock.yaml
 dist/
 coverage/
+test-results/
+playwright-report/
 openapi.json
 src/api/schema.d.ts

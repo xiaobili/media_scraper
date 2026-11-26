@@ -163,7 +163,37 @@ test("asset flow", async ({ page }) => {
   await deleteDialog.getByRole("button", { name: "取消" }).click();
   await expect(deleteDialog).toBeHidden();
 
-  // 9. Mobile: both asset pages fit 375px and row actions stay reachable.
+  // 9. Scan the library from its detail page; the task ends in the task center.
+  await page.goto("/libraries");
+  await libraryRow(page, "E2E 剧集库").getByRole("button", { name: "概览" }).click();
+  await page.waitForURL(/\/libraries\/\d+$/);
+  await page.getByTestId("library-scan").click();
+  const scanDialog = page.getByRole("dialog");
+  await expect(scanDialog.getByText("增量扫描")).toBeVisible();
+  await scanDialog.getByRole("button", { name: "开始扫描" }).click();
+  await expect(page.getByText("扫描任务已创建")).toBeVisible();
+
+  await page.goto("/tasks");
+  const scanRow = page.locator('[data-testid^="task-row-"]').filter({ hasText: "扫描" }).first();
+  await expect(scanRow).toBeVisible();
+  await expect(scanRow.getByText("已完成")).toBeVisible({ timeout: 30_000 });
+  await scanRow.getByRole("button", { name: "详情" }).click();
+  const taskDrawer = page.getByRole("dialog");
+  await expect(taskDrawer.getByRole("heading", { name: "操作记录" })).toBeVisible();
+  await expect(taskDrawer.getByText("任务结束: succeeded")).toBeVisible();
+  await taskDrawer.getByLabel("关闭").click();
+  await expect(taskDrawer).toBeHidden();
+
+  // 10. SSE failure shows the offline pill; reconnect returns to idle.
+  await page.route("**/api/v1/events", (route) => route.abort());
+  await page.reload();
+  await expect(page.getByTestId("activity-pill")).toContainText("离线，正在重连", {
+    timeout: 15_000,
+  });
+  await page.unroute("**/api/v1/events");
+  await expect(page.getByTestId("activity-pill")).toContainText("空闲", { timeout: 30_000 });
+
+  // 11. Mobile: both asset pages and the task page fit 375px.
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/sources");
   expect(
@@ -180,4 +210,14 @@ test("asset flow", async ({ page }) => {
     ),
   ).toBe(true);
   await expect(libraryRow(page, "E2E 剧集库").getByRole("button", { name: "概览" })).toBeVisible();
+
+  await page.goto("/tasks");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await expect(
+    page.locator('[data-testid^="task-row-"]').first().getByRole("button", { name: "详情" }),
+  ).toBeVisible();
 });
