@@ -15,6 +15,7 @@ from app.adapters.storage.base import StorageEntry
 from app.errors import StorageError
 
 _LIST_PAGE_SIZE = 200
+_DIRECT_UPLOAD_PROVIDER_PREFIXES = ("quark",)
 
 
 class OpenListStorage:
@@ -31,6 +32,7 @@ class OpenListStorage:
         self._client = client or httpx.Client(
             timeout=httpx.Timeout(timeout_seconds, connect=10.0)
         )
+        self._provider_cache: dict[str, str] = {}
 
     def list_files(self, start: str | None = None) -> Iterator[StorageEntry]:
         root = start or "/"
@@ -166,23 +168,59 @@ class OpenListStorage:
     def upload(self, local_path: str, dst: str, overwrite: bool = False) -> bool:
         if self.exists(dst) and not overwrite:
             raise FileExistsError(dst)
+        if self._uploads_directly(dst):
+            self._put_file(local_path, dst, overwrite=overwrite)
+            return True
         temp = f"{dst}.tmp-{uuid.uuid4().hex}"
         try:
             self._put_file(local_path, temp)
-            self._request(
-                "POST",
-                "/api/fs/rename",
-                json_body={
-                    "path": temp,
-                    "name": PurePosixPath(dst).name,
-                    "overwrite": overwrite,
-                },
-            )
+            try:
+                self._request(
+                    "POST",
+                    "/api/fs/rename",
+                    json_body={
+                        "path": temp,
+                        "name": PurePosixPath(dst).name,
+                        "overwrite": overwrite,
+                    },
+                )
+            except FileNotFoundError:
+                # Quark-style providers lag their directory listing behind
+                # upload_finish, so rename cannot resolve the temp path yet.
+                # Write the final name directly; the provider commits the
+                # object atomically when the upload finishes.
+                self._put_file(local_path, dst, overwrite=overwrite)
+                with contextlib.suppress(Exception):
+                    self.delete(temp)
+                return True
         except Exception:
             with contextlib.suppress(Exception):
                 self.delete(temp)
             raise
         return True
+
+    def _provider_for(self, directory: str) -> str:
+        cached = self._provider_cache.get(directory)
+        if cached is not None:
+            return cached
+        try:
+            data = self._request(
+                "POST", "/api/fs/get", json_body={"path": directory}
+            )
+        except (FileNotFoundError, StorageError):
+            provider = ""
+        else:
+            value = data.get("provider")
+            provider = value if isinstance(value, str) else ""
+        self._provider_cache[directory] = provider
+        return provider
+
+    def _uploads_directly(self, dst: str) -> bool:
+        provider = self._provider_for(str(PurePosixPath(dst).parent)).casefold()
+        return any(
+            provider.startswith(prefix)
+            for prefix in _DIRECT_UPLOAD_PROVIDER_PREFIXES
+        )
 
     def delete(self, path: str) -> None:
         target = PurePosixPath(path)
@@ -206,11 +244,13 @@ class OpenListStorage:
         content = data.get("content") if isinstance(data, dict) else None
         return not isinstance(content, list) or len(content) == 0
 
-    def _put_file(self, local_path: str, dst: str) -> None:
+    def _put_file(
+        self, local_path: str, dst: str, *, overwrite: bool = True
+    ) -> None:
         headers = {
             "Authorization": self._token,
             "File-Path": quote(dst, safe="/"),
-            "Overwrite": "true",
+            "Overwrite": "true" if overwrite else "false",
             "Content-Type": "application/octet-stream",
         }
         with open(local_path, "rb") as handle:
@@ -228,7 +268,10 @@ class OpenListStorage:
         except ValueError:
             return
         if isinstance(payload, dict) and payload.get("code") not in (None, 200):
-            raise StorageError(str(payload.get("message") or "OpenList 上传失败"))
+            message = str(payload.get("message") or "OpenList 上传失败")
+            if _is_exists(message):
+                raise FileExistsError(dst)
+            raise StorageError(message)
 
     def _request(
         self,
@@ -298,6 +341,14 @@ def _is_not_found(message: str) -> bool:
     return any(
         marker in lowered
         for marker in ("not found", "no such file", "object not found", "不存在")
+    )
+
+
+def _is_exists(message: str) -> bool:
+    lowered = message.casefold()
+    return any(
+        marker in lowered
+        for marker in ("file exists", "already exists", "已存在", "同名文件")
     )
 
 

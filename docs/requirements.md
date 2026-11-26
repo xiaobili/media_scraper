@@ -255,7 +255,7 @@ erDiagram
 | --- | --- | --- | --- |
 | FR-W01 | 本地端点：目录创建、原子重命名、同库内移动 | M1 | 同一文件系统内使用原子操作；失败不改动原文件 |
 | FR-W02 | OpenList：通过服务端 API 执行 mkdir / rename / move / upload / remove | M1 | 不下载视频文件；所有请求使用正确鉴权头 |
-| FR-W03 | OpenList 上传采用“临时名上传 + 重命名到最终名” | M1 | 媒体服务器不会读到半写 NFO / 图片 |
+| FR-W03 | OpenList 上传采用“临时名上传 + 重命名到最终名”；目录列表滞后的夸克系驱动直接上传最终名 | M1 | 媒体服务器不会读到半写 NFO / 图片；见 ADR-0010 |
 | FR-W04 | 写入 NFO：`tvshow.nfo`、分集 NFO、可选 `season.nfo`、M3 `movie.nfo` | M1 | 字段映射见 6.5；单块 NFO 为合法 XML，UTF-8；多集 NFO 遵循 Kodi 多块约定 |
 | FR-W05 | 写入图片：`poster.jpg`、`fanart.jpg`、`seasonNN-poster.jpg`、`<视频名>-thumb.jpg` | M1 | 图片内容校验通过后才上传 |
 | FR-W06 | 多集单元写入一个含多个 `<episodedetails>` 块的 NFO | M1 | 命名与块结构见 6.5 |
