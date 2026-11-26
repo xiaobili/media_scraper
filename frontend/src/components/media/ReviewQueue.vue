@@ -250,12 +250,10 @@ defineExpose({ focusSearch });
 
 @keyframes review-row-reveal {
   from {
-    opacity: 0.6;
     transform: translateY(8px);
   }
 
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }

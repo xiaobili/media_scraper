@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
+import { expectNoSeriousViolations } from "./a11y";
 
 test.setTimeout(180_000);
 
@@ -91,12 +92,14 @@ test("asset flow", async ({ page }) => {
   // 1. First boot redirects to setup; creating the admin lands on the dashboard.
   await page.goto("/");
   await page.waitForURL((url) => url.pathname === "/setup");
+  await expectNoSeriousViolations(page, "setup");
   await page.locator("#username").fill("admin");
   await page.locator("#password").fill("password123");
   await page.locator("#confirmPassword").fill("password123");
   await page.getByRole("button", { name: "创建管理员" }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await expect(page.getByText("空闲")).toBeVisible();
+  await expectNoSeriousViolations(page, "dashboard");
 
   // 2. Local source: save auto-tests the connection, preflight proves it writable.
   await addSource(page, { name: "E2E 本地", kind: "local", path: mediaDir });
@@ -142,6 +145,7 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "E2E 剧集库" })).toBeVisible();
   await expect(page.getByTestId("library-stats")).toContainText("0");
   await expect(page.getByText("可写", { exact: true }).first()).toBeVisible();
+  await expectNoSeriousViolations(page, "library overview");
 
   // 6. Anime library on the read-only source shows the read-only banner.
   await page.goto("/libraries/new");
@@ -178,6 +182,8 @@ test("asset flow", async ({ page }) => {
 
   // 9. Scan the library from its detail page; the task ends in the task center.
   await page.goto("/libraries");
+  await expect(libraryRow(page, "E2E 剧集库")).toBeVisible();
+  await expectNoSeriousViolations(page, "libraries list");
   await libraryRow(page, "E2E 剧集库").getByRole("button", { name: "概览" }).click();
   await page.waitForURL(/\/libraries\/\d+$/);
   await page.getByTestId("library-scan").click();
@@ -206,6 +212,7 @@ test("asset flow", async ({ page }) => {
 
   const reviewRows = page.locator('[data-testid^="series-row-"]');
   await expect(reviewRows).toHaveCount(2, { timeout: 30_000 });
+  await expectNoSeriousViolations(page, "review workbench");
 
   await page.getByTestId("review-auto-match").click();
   await expect(page.getByRole("alertdialog")).toContainText("已锁定的不会被覆盖");
@@ -248,8 +255,22 @@ test("asset flow", async ({ page }) => {
   const scrapeRows = page.locator('[data-testid^="task-row-"]').filter({ hasText: "刮削" });
   await expect(scrapeRows.first()).toBeVisible();
   await expect(scrapeRows.filter({ hasText: "已完成" })).toHaveCount(3, { timeout: 30_000 });
+  await expectNoSeriousViolations(page, "tasks");
 
   const libraryId = new URL(reviewUrl).pathname.split("/")[2];
+
+  await page.goto(`/libraries/${libraryId}?tab=series`);
+  await expect(page.getByTestId("series-table")).toBeVisible();
+  await expectNoSeriousViolations(page, "library series");
+
+  await page.goto(`/libraries/${libraryId}?tab=exclusions`);
+  await expect(page.getByTestId("exclusions-editor")).toBeVisible();
+  await expectNoSeriousViolations(page, "library exclusions");
+
+  await page.goto(`/libraries/${libraryId}?tab=templates`);
+  await expect(page.getByTestId("template-editor")).toBeVisible();
+  await expectNoSeriousViolations(page, "library templates");
+
   await page.goto(`/libraries/${libraryId}`);
   await page.getByTestId("library-generate-plan").click();
   const planDialog = page.getByRole("dialog");
@@ -261,6 +282,7 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByTestId("plan-status")).toContainText("草稿");
   await expect(page.getByTestId("plan-summary")).toContainText("条目 3");
   await expect(page.locator('[data-testid^="plan-row-"]')).toHaveCount(3);
+  await expectNoSeriousViolations(page, "plan detail");
 
   await page.getByTestId("plan-action-confirm").click();
   await expect(page.getByTestId("confirm-arm")).toBeVisible();
@@ -282,6 +304,14 @@ test("asset flow", async ({ page }) => {
   await page.getByTestId("plan-undo-confirm").click();
   await expect(page.getByTestId("plan-status")).toContainText("已撤销", { timeout: 30_000 });
   await expect(page.getByTestId("plan-action-undo")).toHaveCount(0);
+
+  await page.goto("/plans");
+  await expect(page.locator('[data-testid^="plan-row-"]').first()).toBeVisible();
+  await expectNoSeriousViolations(page, "plans list");
+
+  await page.goto("/settings");
+  await expect(page.getByTestId("settings-page")).toBeVisible();
+  await expectNoSeriousViolations(page, "settings");
 
   // 10. SSE failure shows the offline pill; reconnect returns to idle.
   await page.route("**/api/v1/events", (route) => route.abort());
@@ -345,4 +375,11 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByTestId("plan-ledger")).toBeVisible();
   await expect(page.getByTestId("plan-ledger")).toContainText("执行前");
   await expect(page.getByTestId("plan-ledger")).toContainText("执行后");
+
+  // 14. Login page axe scan (session cleared).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await expect(page.locator("#username")).toBeVisible();
+  await expectNoSeriousViolations(page, "login");
 });
