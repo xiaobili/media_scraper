@@ -25,8 +25,13 @@ vi.mock("@/api/tasks", () => ({
   retryTask: vi.fn(),
 }));
 
+vi.mock("@/api/libraries", () => ({
+  listLibraries: vi.fn(),
+}));
+
 const authApi = await import("@/api/auth");
 const tasksApi = await import("@/api/tasks");
+const librariesApi = await import("@/api/libraries");
 
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
@@ -66,6 +71,8 @@ function makeRouter() {
       { path: "/libraries", name: "libraries", component: { template: "<div />" } },
       { path: "/libraries/new", name: "libraryNew", component: { template: "<div />" } },
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
+      { path: "/libraries/:id/review", name: "review", component: { template: "<div />" } },
+      { path: "/review", name: "reviewEntry", component: { template: "<div />" } },
       { path: "/tasks", name: "tasks", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
@@ -109,6 +116,13 @@ describe("AppShell", () => {
       csrf_token: "csrf",
       auth_disabled: false,
     });
+    vi.mocked(librariesApi.listLibraries).mockResolvedValue([
+      {
+        id: 3,
+        name: "剧集库",
+        stats: { review_pending: 4 },
+      } as never,
+    ]);
   });
 
   it("renders the skip link, navigation and main landmark", async () => {
@@ -136,9 +150,21 @@ describe("AppShell", () => {
     });
     const { wrapper } = await mountShell();
 
-    const badge = wrapper.get(".sidebar__badge");
+    const badge = wrapper.get("[data-testid='task-badge']");
     expect(badge.text()).toBe("3");
     expect(badge.attributes("data-tone")).toBe("info");
+  });
+
+  it("shows the pending review count on the review nav badge", async () => {
+    vi.mocked(librariesApi.listLibraries).mockResolvedValue([
+      { id: 3, name: "剧集库", stats: { review_pending: 4 } } as never,
+      { id: 4, name: "动漫库", stats: { review_pending: 2 } } as never,
+    ]);
+    const { wrapper } = await mountShell();
+
+    const badge = wrapper.get("[data-testid='review-badge']");
+    expect(badge.text()).toBe("6");
+    expect(badge.attributes("data-tone")).toBe("warning");
   });
 
   it("prioritizes the failed count on the task nav badge", async () => {
@@ -150,9 +176,17 @@ describe("AppShell", () => {
     });
     const { wrapper } = await mountShell();
 
-    const badge = wrapper.get(".sidebar__badge");
+    const badge = wrapper.get("[data-testid='task-badge']");
     expect(badge.text()).toBe("2");
     expect(badge.attributes("data-tone")).toBe("danger");
+  });
+
+  it("highlights review and not libraries on the review route", async () => {
+    const { wrapper } = await mountShell("/libraries/3/review");
+    const active = wrapper.findAll('a[aria-current="page"]');
+    expect(active).toHaveLength(1);
+    expect(active[0]!.text()).toContain("审核");
+    expect(active[0]!.text()).not.toContain("媒体库");
   });
 
   it("opens the SSE stream and closes it on unmount", async () => {

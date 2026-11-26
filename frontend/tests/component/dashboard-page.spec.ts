@@ -158,6 +158,7 @@ async function mountPage() {
       { path: "/libraries", name: "libraries", component: { template: "<div />" } },
       { path: "/libraries/new", name: "libraryNew", component: { template: "<div />" } },
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
+      { path: "/libraries/:id/review", name: "review", component: { template: "<div />" } },
       { path: "/sources", name: "sources", component: { template: "<div />" } },
     ],
   });
@@ -236,12 +237,12 @@ describe("DashboardPage", () => {
     expect(wrapper.findComponent(TaskDrawer).props("taskId")).toBe(7);
   });
 
-  it("routes review and draft plan rows to the library", async () => {
+  it("routes review rows to the workbench and draft plan rows to the library", async () => {
     const { wrapper, router } = await mountPage();
 
     await wrapper.get('[data-testid="dashboard-queue-review-1"]').get("button").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe("/libraries/1");
+    expect(router.currentRoute.value.fullPath).toBe("/libraries/1/review");
 
     await router.push("/");
     await flushPromises();
@@ -267,6 +268,14 @@ describe("DashboardPage", () => {
     expect(
       readOnlyRow.get('[data-testid="dashboard-scan-2"]').attributes("disabled"),
     ).toBeUndefined();
+    expect(wrapper.get('[data-testid="dashboard-shelf-review-1"]').text()).toBe("审核");
+  });
+
+  it("routes the shelf review button to the workbench", async () => {
+    const { wrapper, router } = await mountPage();
+    await wrapper.get('[data-testid="dashboard-shelf-review-1"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/libraries/1/review");
   });
 
   it("opens the scan dialog and invalidates after a scan starts", async () => {

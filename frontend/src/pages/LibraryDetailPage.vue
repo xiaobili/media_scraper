@@ -106,6 +106,10 @@ function openSettings(): void {
   settingsOpen.value = true;
 }
 
+function goReview(): void {
+  void router.push({ name: "review", params: { id: libraryId } });
+}
+
 function openDelete(): void {
   deleteError.value = "";
   deleteOpen.value = true;
@@ -220,6 +224,9 @@ async function confirmDelete(): Promise<void> {
         <div class="library-detail__actions">
           <AppButton data-testid="library-scan" variant="primary" @click="scanOpen = true">
             {{ t("library.scan") }}
+          </AppButton>
+          <AppButton data-testid="library-review" @click="goReview">
+            {{ t("library.review") }}
           </AppButton>
           <AppButton data-testid="library-edit" @click="openSettings">
             {{ t("common.edit") }}

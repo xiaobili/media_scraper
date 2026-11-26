@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { useQuery } from "@tanstack/vue-query";
 import { computed } from "vue";
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { listLibraries } from "@/api/libraries";
+import { queryKeys } from "@/api/query-keys";
 import { useTaskActivity } from "@/composables/useTaskActivity";
 import { navSections, type NavItem } from "@/navigation";
 import { useUiStore } from "@/stores/ui";
@@ -12,13 +15,29 @@ const route = useRoute();
 const ui = useUiStore();
 const { runningCount, failedCount } = useTaskActivity();
 
+const librariesQuery = useQuery({
+  queryKey: queryKeys.libraries,
+  queryFn: listLibraries,
+  staleTime: 60_000,
+});
+
 const taskBadge = computed<{ count: number; tone: "danger" | "info" } | null>(() => {
   if (failedCount.value > 0) return { count: failedCount.value, tone: "danger" };
   if (runningCount.value > 0) return { count: runningCount.value, tone: "info" };
   return null;
 });
 
+const reviewBadge = computed<{ count: number; tone: "warning" } | null>(() => {
+  const libraries = librariesQuery.data.value;
+  if (!libraries) return null;
+  const count = libraries.reduce((sum, library) => sum + library.stats.review_pending, 0);
+  return count > 0 ? { count, tone: "warning" } : null;
+});
+
 function isActive(item: NavItem): boolean {
+  const name = typeof route.name === "string" ? route.name : "";
+  if (item.excludeNames?.includes(name)) return false;
+  if (item.matchNames?.includes(name)) return true;
   const path = route.path;
   if (item.matchPrefix) {
     return path === item.matchPrefix || path.startsWith(`${item.matchPrefix}/`);
@@ -53,10 +72,20 @@ function isActive(item: NavItem): boolean {
             <span
               v-if="item.badge === 'tasks' && taskBadge"
               class="sidebar__badge"
+              data-testid="task-badge"
               :data-tone="taskBadge.tone"
               :aria-label="t('activity.badge', { count: taskBadge.count })"
             >
               {{ taskBadge.count > 99 ? "99+" : taskBadge.count }}
+            </span>
+            <span
+              v-if="item.badge === 'review' && reviewBadge"
+              class="sidebar__badge"
+              data-testid="review-badge"
+              :data-tone="reviewBadge.tone"
+              :aria-label="t('review.badge', { count: reviewBadge.count })"
+            >
+              {{ reviewBadge.count > 99 ? "99+" : reviewBadge.count }}
             </span>
           </a>
         </RouterLink>
@@ -160,6 +189,11 @@ function isActive(item: NavItem): boolean {
 
 .sidebar__badge[data-tone="danger"] {
   background: var(--danger);
+  color: var(--accent-ink);
+}
+
+.sidebar__badge[data-tone="warning"] {
+  background: var(--warning);
   color: var(--accent-ink);
 }
 

@@ -122,6 +122,10 @@ function viewLibrary(id: number): void {
   void router.push({ name: "libraryDetail", params: { id } });
 }
 
+function goReview(id: number): void {
+  void router.push({ name: "review", params: { id } });
+}
+
 function openTask(id: number): void {
   drawerTaskId.value = id;
 }
@@ -234,8 +238,11 @@ function onDrawerOpen(open: boolean): void {
                   }}
                 </p>
               </div>
-              <AppButton @click="viewLibrary(row.library.id)">
-                {{ t("dashboard.viewLibrary") }}
+              <AppButton
+                :data-testid="`dashboard-review-${row.library.id}`"
+                @click="goReview(row.library.id)"
+              >
+                {{ t("dashboard.goReview") }}
               </AppButton>
             </template>
 
@@ -350,6 +357,12 @@ function onDrawerOpen(open: boolean): void {
               </AppButton>
               <AppButton @click="viewLibrary(library.id)">
                 {{ t("dashboard.viewLibrary") }}
+              </AppButton>
+              <AppButton
+                :data-testid="`dashboard-shelf-review-${library.id}`"
+                @click="goReview(library.id)"
+              >
+                {{ t("dashboard.review") }}
               </AppButton>
             </div>
           </li>

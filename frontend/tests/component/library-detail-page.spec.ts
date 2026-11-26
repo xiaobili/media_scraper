@@ -132,6 +132,7 @@ async function mountPage() {
     history: createMemoryHistory(),
     routes: [
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
+      { path: "/libraries/:id/review", name: "review", component: { template: "<div />" } },
       { path: "/libraries", name: "libraries", component: { template: "<div />" } },
     ],
   });
@@ -266,8 +267,14 @@ describe("LibraryDetailPage", () => {
     expect(wrapper.text()).toContain("本库还没有执行计划");
   });
 
-  it("opens the scan dialog and invalidates task and library queries", async () => {
-    const { wrapper, queryClient } = await mountPage();
+  it("opens the review workbench from the header", async () => {
+    const { wrapper, router } = await mountPage();
+    await wrapper.get('[data-testid="library-review"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/libraries/10/review");
+  });
+
+  it("opens the scan dialog and invalidates task and library queries", async () => {    const { wrapper, queryClient } = await mountPage();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
     await wrapper.get('[data-testid="library-scan"]').trigger("click");
