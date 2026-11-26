@@ -392,6 +392,8 @@ classDiagram
 | `providers` | `ProviderConfig` | 默认源 + 回退链 + 语言 |
 | `exclusions` | `ExclusionRules` | 扩展名、目录、关键字、大小阈值、通配符 |
 | `templates` | `TemplateSet` | 原地重命名 / 整理归档模板 |
+| `execution_concurrency` | int | 执行条目并发，1–16，默认 4；OpenList 实际 `min(值, 4)` |
+| `write_options` | `WriteOptions` | NFO 写入 / 图片写入开关（图片含四个子开关） |
 | `scan_schedule` | str? | cron，M4 生效 |
 | `auto_execute` | bool | 默认 false |
 | `writable` | bool | 来自端点能力预检 |
@@ -401,6 +403,8 @@ classDiagram
 - 同一端点上的库根路径不得重叠（祖先/后代关系）；默认拒绝，强制创建需记录审计。
 - 排除规则不得为空导致扫描根目录；至少保留默认排除。
 - 模板必须可渲染，且包含 `{ext}` 或等价扩展名占位。
+- 写入开关在生成计划时快照进计划产物；执行阶段不再读取库级开关。
+- 执行并发为库级 1–16，默认 4；OpenList 实际取 `min(值, 4)`。
 
 #### Series
 
@@ -958,7 +962,8 @@ sequenceDiagram
 | --- | --- | --- |
 | Uvicorn | 1 worker | HTTP/SSE，禁止多 worker |
 | API 线程池 | 16 | 同步路由中的数据库与轻量逻辑 |
-| 任务线程池 | 4 | 扫描、匹配、刮削、计划、执行、撤销 |
+| 任务线程池 | 1（当前实现） | 扫描、匹配、刮削、计划、执行、撤销逐任务串行；执行任务内部按库级 `execution_concurrency` 并行条目 |
+| 执行条目并发 | 库级 1–16，默认 4；OpenList `min(值, 4)` | 一次执行计划中同时处理的单集条目 |
 | 解析进程池 | `min(4, CPU)` | guessit 纯 CPU 解析 |
 | 数据库写锁 | 1 | 所有写事务串行化 |
 | TMDB 限速 | 8 req/s，并发 4 | 搜索/详情 |
@@ -1482,6 +1487,7 @@ SQLite 维护：
 | `source_endpoints.capabilities_json` | `{"can_list": bool, "can_write": bool, "can_upload": bool, "driver": str, "checked_at_ms": int, "reason": str?}` |
 | `libraries.exclusions_json` | `{"extensions": [...], "dirs": [...], "keywords": [...], "globs": [...], "min_size_bytes": int}` |
 | `libraries.templates_json` | `{"rename_in_place": {"tv": str, "anime": str, "movie": str}, "archive": {...}}` |
+| `libraries.write_options_json` | `{"nfo": bool, "images": {"enabled": bool, "poster": bool, "fanart": bool, "season_poster": bool, "thumb": bool}}`；空对象表示全开 |
 | `libraries.provider_fallback_json` | `["bangumi", "tmdb"]` |
 | `plans.summary_json` | `{"items": int, "rename": int, "archive": int, "skipped": int, "conflicts": int, "bytes": int}` |
 | `tasks.params_json` | 按类型：scan `{sub_path?, full?}`；match `{series_ids?}`；execute `{plan_id}` 等 |
