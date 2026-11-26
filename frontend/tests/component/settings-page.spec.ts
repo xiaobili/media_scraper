@@ -49,7 +49,10 @@ function mountPage() {
         pinia,
         i18n,
         router,
-        [VueQueryPlugin, { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) }],
+        [
+          VueQueryPlugin,
+          { queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }) },
+        ],
       ],
     },
   });
@@ -145,15 +148,11 @@ describe("settings page", () => {
     vi.mocked(settingsApi.getSettings).mockReturnValue(new Promise(() => {}));
     const wrapper = mountPage();
     await flushPromises();
-    expect(wrapper.get("[data-testid='settings-providers']").text()).toContain(
-      "正在加载设置",
-    );
+    expect(wrapper.get("[data-testid='settings-providers']").text()).toContain("正在加载设置");
   });
 
   it("shows an error state with retry when settings fail", async () => {
-    vi.mocked(settingsApi.getSettings).mockRejectedValue(
-      new AppError(49999, "设置读取失败", 500),
-    );
+    vi.mocked(settingsApi.getSettings).mockRejectedValue(new AppError(49999, "设置读取失败", 500));
     const wrapper = mountPage();
     await flushPromises();
     const providers = wrapper.get("[data-testid='settings-providers']");

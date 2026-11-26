@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  librarySeriesQuery,
-  parseLibrarySeriesFilters,
-} from "@/lib/library-series-filters";
+import { librarySeriesQuery, parseLibrarySeriesFilters } from "@/lib/library-series-filters";
 
 describe("library series filters", () => {
   it("fills safe defaults for invalid input", () => {

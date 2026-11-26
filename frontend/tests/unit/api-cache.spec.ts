@@ -13,9 +13,7 @@ afterEach(() => setCsrfToken(""));
 
 describe("cache api", () => {
   it("sends an empty body to clear all providers and returns the count", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ code: 0, data: { cleared: 12 } }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: { cleared: 12 } }));
     vi.stubGlobal("fetch", fetchMock);
     setCsrfToken("csrf");
 
@@ -26,9 +24,7 @@ describe("cache api", () => {
   });
 
   it("sends the chosen provider", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ code: 0, data: { cleared: 3 } }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: { cleared: 3 } }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(clearProviderCache("tmdb")).resolves.toBe(3);

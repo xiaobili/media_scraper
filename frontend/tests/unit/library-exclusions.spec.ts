@@ -24,9 +24,10 @@ describe("library exclusions", () => {
   it("omits defaults and empty lists from the patch", () => {
     expect(exclusionsPatch(DEFAULT_EXCLUSIONS)).toEqual({});
     expect(exclusionsPatch({ ...DEFAULT_EXCLUSIONS, dirs: [] })).toEqual({});
-    expect(
-      exclusionsPatch({ ...DEFAULT_EXCLUSIONS, globs: ["*.part"], minSizeMb: 10 }),
-    ).toEqual({ globs: ["*.part"], min_size_bytes: 10 * 1024 * 1024 });
+    expect(exclusionsPatch({ ...DEFAULT_EXCLUSIONS, globs: ["*.part"], minSizeMb: 10 })).toEqual({
+      globs: ["*.part"],
+      min_size_bytes: 10 * 1024 * 1024,
+    });
   });
 
   it("compares forms", () => {

@@ -431,9 +431,7 @@ describe("LibraryDetailPage", () => {
   });
 
   it("shows a delete error in the confirmation dialog", async () => {
-    vi.mocked(librariesApi.deleteLibrary).mockRejectedValue(
-      new AppError(49999, "删除失败", 500),
-    );
+    vi.mocked(librariesApi.deleteLibrary).mockRejectedValue(new AppError(49999, "删除失败", 500));
     const { wrapper } = await mountPage();
     await wrapper.get('[data-testid="library-delete"]').trigger("click");
     await flushPromises();
@@ -530,9 +528,7 @@ describe("LibraryDetailPage", () => {
     await wrapper.get('[data-testid="library-auto-match"]').trigger("click");
     await flushPromises();
 
-    const confirm = document.querySelector<HTMLButtonElement>(
-      "[data-testid='confirm-auto-match']",
-    );
+    const confirm = document.querySelector<HTMLButtonElement>("[data-testid='confirm-auto-match']");
     expect(confirm).not.toBeNull();
     confirm!.click();
     await flushPromises();
@@ -595,9 +591,7 @@ describe("LibraryDetailPage", () => {
   });
 
   it("resets page and closes the drawer when a filter changes", async () => {
-    const { wrapper, router } = await mountPage(
-      "/libraries/10?tab=series&page=2&series=7",
-    );
+    const { wrapper, router } = await mountPage("/libraries/10?tab=series&page=2&series=7");
     const table = wrapper.findComponent(SeriesTable);
     table.vm.$emit("change", { state: "locked" });
     await flushPromises();
@@ -620,9 +614,7 @@ describe("LibraryDetailPage", () => {
     const { wrapper } = await mountPage("/libraries/10?tab=series");
     expect(wrapper.text()).toContain("还没有剧集");
 
-    vi.mocked(seriesApi.listSeries).mockRejectedValue(
-      new AppError(50002, "媒体源操作失败", 502),
-    );
+    vi.mocked(seriesApi.listSeries).mockRejectedValue(new AppError(50002, "媒体源操作失败", 502));
     const second = await mountPage("/libraries/10?tab=series");
     expect(second.wrapper.text()).toContain("媒体源操作失败");
   });
@@ -632,9 +624,7 @@ describe("LibraryDetailPage", () => {
     await wrapper.get('[data-testid="series-table-row-7"]').trigger("click");
     await flushPromises();
 
-    const scrape = document.querySelector<HTMLButtonElement>(
-      '[data-testid="detail-scrape"]',
-    )!;
+    const scrape = document.querySelector<HTMLButtonElement>('[data-testid="detail-scrape"]')!;
     const clear = document.querySelector<HTMLButtonElement>('[data-testid="detail-clear"]')!;
     const ignore = document.querySelector<HTMLButtonElement>('[data-testid="detail-ignore"]')!;
     expect(scrape.disabled).toBe(false);
@@ -652,9 +642,7 @@ describe("LibraryDetailPage", () => {
   it("renders the template editor in its tab", async () => {
     const { wrapper } = await mountPage("/libraries/10?tab=templates");
     expect(wrapper.find('[data-testid="template-editor"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="template-input-rename_in_place-tv"]').exists()).toBe(
-      true,
-    );
+    expect(wrapper.find('[data-testid="template-input-rename_in_place-tv"]').exists()).toBe(true);
     expect(wrapper.text()).toContain("本地模拟");
   });
 });

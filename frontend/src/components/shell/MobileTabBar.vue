@@ -2,12 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import {
-  ClipboardCheck,
-  ClipboardList,
-  ListTodo,
-  MoreHorizontal,
-} from "@lucide/vue";
+import { ClipboardCheck, ClipboardList, ListTodo, MoreHorizontal } from "@lucide/vue";
 import Drawer from "@/components/base/Drawer.vue";
 import { useSessionStore } from "@/stores/session";
 

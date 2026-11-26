@@ -160,7 +160,9 @@ async function confirmDelete(): Promise<void> {
                 {{ formatCount(library.stats.series) }} {{ t("library.stats.series") }}
               </div>
             </td>
-            <td :data-label="t('library.mediaType')">{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
+            <td :data-label="t('library.mediaType')">
+              {{ t(mediaTypeLabelKey(library.media_type)) }}
+            </td>
             <td :data-label="t('library.source')">{{ sourceName(library) }}</td>
             <td :data-label="t('library.rootPath')"><PathText :path="library.root_path" /></td>
             <td :data-label="t('common.status')">
@@ -169,7 +171,9 @@ async function confirmDelete(): Promise<void> {
                 :reason="library.read_only_reason"
               />
             </td>
-            <td :data-label="t('library.lastScan')"><RelativeTime :ms="library.last_scan_at_ms" /></td>
+            <td :data-label="t('library.lastScan')">
+              <RelativeTime :ms="library.last_scan_at_ms" />
+            </td>
             <td :data-label="t('common.actions')">
               <div class="libraries-table__actions">
                 <AppButton

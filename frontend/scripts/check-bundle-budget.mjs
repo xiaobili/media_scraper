@@ -30,3 +30,23 @@ if (bytes > budget) {
   console.error("Bundle budget exceeded");
   process.exit(1);
 }
+
+const routeBudgets = [
+  ["src/pages/ReviewPage.vue", 80 * 1024, "Review"],
+  ["src/pages/PlanDetailPage.vue", 80 * 1024, "Plan detail"],
+];
+for (const [key, routeBudget, label] of routeBudgets) {
+  const chunk = manifest[key];
+  if (!chunk) {
+    console.error(`Missing manifest entry: ${key}`);
+    process.exit(1);
+  }
+  const routeBytes = gzipSync(readFileSync(resolve(dist, chunk.file))).length;
+  console.log(
+    `${label} chunk gzip: ${(routeBytes / 1024).toFixed(1)} KB / ${(routeBudget / 1024).toFixed(0)} KB`,
+  );
+  if (routeBytes > routeBudget) {
+    console.error(`${label} chunk budget exceeded`);
+    process.exit(1);
+  }
+}

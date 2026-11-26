@@ -65,9 +65,7 @@ describe("ExclusionsEditor", () => {
     expect(wrapper.findAll('[data-testid^="exclusions-chip-extensions-"]')).toHaveLength(10);
     expect(wrapper.text()).toContain(".rmvb");
 
-    await wrapper
-      .get('[data-testid="exclusions-chip-remove-extensions-.mkv"]')
-      .trigger("click");
+    await wrapper.get('[data-testid="exclusions-chip-remove-extensions-.mkv"]').trigger("click");
     expect(wrapper.findAll('[data-testid^="exclusions-chip-extensions-"]')).toHaveLength(9);
     expect(wrapper.text()).not.toContain(".mkv");
   });

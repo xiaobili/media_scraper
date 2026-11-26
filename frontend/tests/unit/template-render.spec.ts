@@ -50,9 +50,7 @@ describe("template renderer parity", () => {
   });
 
   it("replaces slash and backslash in values", () => {
-    expect(renderTemplate("{title}{ext}", { ...base, title: "A/B\\C" })).toBe(
-      "A B C.mkv",
-    );
+    expect(renderTemplate("{title}{ext}", { ...base, title: "A/B\\C" })).toBe("A B C.mkv");
   });
 
   it("replaces illegal filename characters", () => {
@@ -85,19 +83,12 @@ describe("template renderer parity", () => {
 
   it("chooses the custom template, then the media default", () => {
     expect(
-      chooseTemplate(
-        { rename_in_place: { tv: "{title}{ext}" } },
-        "rename_in_place",
-        "tv",
-        false,
-      ),
+      chooseTemplate({ rename_in_place: { tv: "{title}{ext}" } }, "rename_in_place", "tv", false),
     ).toBe("{title}{ext}");
     expect(chooseTemplate({}, "rename_in_place", "anime", false)).toBe(
       DEFAULT_TEMPLATES.rename_in_place.anime,
     );
-    expect(chooseTemplate({}, "archive", "tv", true)).toBe(
-      MULTI_EPISODE_TEMPLATES.archive,
-    );
+    expect(chooseTemplate({}, "archive", "tv", true)).toBe(MULTI_EPISODE_TEMPLATES.archive);
   });
 
   it("finds unknown variables and truncates UTF-8 safely", () => {

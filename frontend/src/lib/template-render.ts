@@ -45,8 +45,7 @@ export const DEFAULT_TEMPLATES: Record<TemplateMode, Record<MediaType, string>> 
 };
 
 export const MULTI_EPISODE_TEMPLATES: Record<TemplateMode, string> = {
-  rename_in_place:
-    "{title} - S{season:02}E{episode:02}-E{episode_end:02} - {episode_title}{ext}",
+  rename_in_place: "{title} - S{season:02}E{episode:02}-E{episode_end:02} - {episode_title}{ext}",
   archive:
     "{title} ({year})/Season {season:02}/{title} - S{season:02}E{episode:02}-E{episode_end:02} - {episode_title}{ext}",
 };

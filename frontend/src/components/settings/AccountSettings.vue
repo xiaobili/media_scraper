@@ -38,15 +38,10 @@ function resetErrors(): void {
 function validate(): boolean {
   resetErrors();
   successMessage.value = "";
-  currentError.value = currentPassword.value
-    ? ""
-    : t("settings.account.currentPasswordRequired");
-  newError.value =
-    newPassword.value.length >= 8 ? "" : t("settings.account.passwordTooShort");
+  currentError.value = currentPassword.value ? "" : t("settings.account.currentPasswordRequired");
+  newError.value = newPassword.value.length >= 8 ? "" : t("settings.account.passwordTooShort");
   confirmError.value =
-    newPassword.value === confirmPassword.value
-      ? ""
-      : t("settings.account.passwordMismatch");
+    newPassword.value === confirmPassword.value ? "" : t("settings.account.passwordMismatch");
   return !currentError.value && !newError.value && !confirmError.value;
 }
 

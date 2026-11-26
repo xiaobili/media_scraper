@@ -232,7 +232,9 @@ async function onPreflighted(): Promise<void> {
                 :path="source.type === 'local' ? (source.base_path ?? '') : (source.base_url ?? '')"
               />
             </td>
-            <td :data-label="t('source.capabilities')"><CapabilityChips :capabilities="source.capabilities" /></td>
+            <td :data-label="t('source.capabilities')">
+              <CapabilityChips :capabilities="source.capabilities" />
+            </td>
             <td class="sources-table__status" :data-label="t('common.status')">
               <SourceStatus :source="source" />
             </td>

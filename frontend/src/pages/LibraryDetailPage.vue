@@ -2,12 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/vue-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { deleteLibrary, getLibrary } from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
 import { listPlanSummaries } from "@/api/plans";
@@ -478,11 +473,7 @@ async function confirmDelete(): Promise<void> {
           <AppButton data-testid="library-auto-match" @click="matchOpen = true">
             {{ t("library.autoMatch") }}
           </AppButton>
-          <AppButton
-            data-testid="library-generate-plan"
-            variant="primary"
-            @click="planOpen = true"
-          >
+          <AppButton data-testid="library-generate-plan" variant="primary" @click="planOpen = true">
             {{ t("library.generatePlan") }}
           </AppButton>
           <AppButton data-testid="library-edit" @click="openSettings">
@@ -554,7 +545,9 @@ async function confirmDelete(): Promise<void> {
                     · {{ task.counts.done ?? 0 }} / {{ task.counts.total }}
                   </span>
                 </td>
-                <td :data-label="t('common.createdAt')"><RelativeTime :ms="task.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')">
+                  <RelativeTime :ms="task.created_at_ms" />
+                </td>
               </tr>
             </tbody>
           </table>
@@ -609,7 +602,9 @@ async function confirmDelete(): Promise<void> {
                       : t("common.notAvailable")
                   }}
                 </td>
-                <td :data-label="t('common.createdAt')"><RelativeTime :ms="plan.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')">
+                  <RelativeTime :ms="plan.created_at_ms" />
+                </td>
               </tr>
             </tbody>
           </table>
@@ -710,7 +705,9 @@ async function confirmDelete(): Promise<void> {
                       : t("common.notAvailable")
                   }}
                 </td>
-                <td :data-label="t('common.createdAt')"><RelativeTime :ms="plan.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')">
+                  <RelativeTime :ms="plan.created_at_ms" />
+                </td>
               </tr>
             </tbody>
           </table>

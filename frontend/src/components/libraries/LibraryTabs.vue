@@ -2,11 +2,7 @@
 import type { ComponentPublicInstance } from "vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import {
-  LIBRARY_TABS,
-  libraryTabLabelKey,
-  type LibraryTab,
-} from "@/lib/library-tabs";
+import { LIBRARY_TABS, libraryTabLabelKey, type LibraryTab } from "@/lib/library-tabs";
 
 const props = defineProps<{ modelValue: LibraryTab }>();
 const emit = defineEmits<{ "update:modelValue": [tab: LibraryTab] }>();

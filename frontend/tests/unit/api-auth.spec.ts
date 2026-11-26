@@ -72,9 +72,7 @@ describe("auth api", () => {
   });
 
   it("changes the password with the expected body and CSRF header", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ code: 0, data: { ok: true } }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: { ok: true } }));
     vi.stubGlobal("fetch", fetchMock);
     setCsrfToken("csrf");
 

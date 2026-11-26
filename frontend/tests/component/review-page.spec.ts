@@ -388,9 +388,7 @@ describe("ReviewPage batch and auto-match", () => {
   });
 
   it("opens auto-match from ?auto_match=1 and strips the query", async () => {
-    const { router } = await mountPage(
-      "/libraries/3/review?state=unmatched&auto_match=1",
-    );
+    const { router } = await mountPage("/libraries/3/review?state=unmatched&auto_match=1");
     expect(document.body.textContent).toContain("已锁定的不会被覆盖");
     expect(router.currentRoute.value.query.auto_match).toBeUndefined();
   });

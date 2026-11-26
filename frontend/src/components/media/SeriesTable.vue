@@ -10,10 +10,7 @@ import MatchStatePill from "@/components/media/MatchStatePill.vue";
 import PosterFrame from "@/components/media/PosterFrame.vue";
 import type { Series, SeriesState } from "@/domain/series";
 import { formatCount } from "@/lib/format";
-import {
-  LIBRARY_PAGE_SIZES,
-  type LibrarySeriesFilters,
-} from "@/lib/library-series-filters";
+import { LIBRARY_PAGE_SIZES, type LibrarySeriesFilters } from "@/lib/library-series-filters";
 import { providerLabelKey, seriesStateLabelKey } from "@/lib/labels";
 import { seriesDisplayTitle } from "@/lib/review";
 import RelativeTime from "@/components/base/RelativeTime.vue";
@@ -42,9 +39,7 @@ const stateOptions = computed(() => [
   ),
 ]);
 
-const pageCount = computed(() =>
-  Math.max(1, Math.ceil(props.total / props.filters.page_size)),
-);
+const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.filters.page_size)));
 const hasFilters = computed(() => props.filters.q !== "" || props.filters.state !== "all");
 
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
@@ -79,7 +74,9 @@ function onStateChange(event: Event): void {
 
 function onPageSizeChange(event: Event): void {
   emit("change", {
-    page_size: Number((event.target as HTMLSelectElement).value) as LibrarySeriesFilters["page_size"],
+    page_size: Number(
+      (event.target as HTMLSelectElement).value,
+    ) as LibrarySeriesFilters["page_size"],
     page: 1,
   });
 }
@@ -421,5 +418,4 @@ function titleOf(item: Series): string {
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
-
 </style>

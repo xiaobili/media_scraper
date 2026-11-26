@@ -80,26 +80,26 @@ async function save(): Promise<void> {
     <p v-if="formError" class="exclusions-editor__error" role="alert">{{ formError }}</p>
 
     <ChipListEditor
-      field="extensions"
       v-model:values="form.extensions"
+      field="extensions"
       :label="t('library.exclusions.extensions')"
       :add-label="t('library.exclusions.add')"
     />
     <ChipListEditor
-      field="dirs"
       v-model:values="form.dirs"
+      field="dirs"
       :label="t('library.exclusions.dirs')"
       :add-label="t('library.exclusions.add')"
     />
     <ChipListEditor
-      field="keywords"
       v-model:values="form.keywords"
+      field="keywords"
       :label="t('library.exclusions.keywords')"
       :add-label="t('library.exclusions.add')"
     />
     <ChipListEditor
-      field="globs"
       v-model:values="form.globs"
+      field="globs"
       :label="t('library.exclusions.globs')"
       :add-label="t('library.exclusions.add')"
     />

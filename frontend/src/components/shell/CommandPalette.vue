@@ -101,8 +101,7 @@ const libraryCommands = computed<CommandItem[]>(() =>
     label: library.name,
     group: "libraries" as const,
     hint: t(`mediaType.${library.media_type}`),
-    run: () =>
-      router.push({ name: "libraryDetail", params: { id: library.id } }),
+    run: () => router.push({ name: "libraryDetail", params: { id: library.id } }),
   })),
 );
 
@@ -114,22 +113,19 @@ const actionCommands = computed<CommandItem[]>(() => {
       id: "action-scan",
       label: t("command.items.scan"),
       group: "actions",
-      run: () =>
-        router.push({ name: "libraryDetail", params: { id }, query: { scan: "new" } }),
+      run: () => router.push({ name: "libraryDetail", params: { id }, query: { scan: "new" } }),
     },
     {
       id: "action-auto-match",
       label: t("command.items.autoMatch"),
       group: "actions",
-      run: () =>
-        router.push({ name: "review", params: { id }, query: { auto_match: "1" } }),
+      run: () => router.push({ name: "review", params: { id }, query: { auto_match: "1" } }),
     },
     {
       id: "action-generate-plan",
       label: t("command.items.generatePlan"),
       group: "actions",
-      run: () =>
-        router.push({ name: "libraryDetail", params: { id }, query: { plan: "new" } }),
+      run: () => router.push({ name: "libraryDetail", params: { id }, query: { plan: "new" } }),
     },
   ];
 });
@@ -179,9 +175,7 @@ function move(delta: number): void {
   void nextTick(() => {
     const item = activeItem.value;
     if (!item) return;
-    document
-      .getElementById(`command-item-${item.id}`)
-      ?.scrollIntoView?.({ block: "nearest" });
+    document.getElementById(`command-item-${item.id}`)?.scrollIntoView?.({ block: "nearest" });
   });
 }
 

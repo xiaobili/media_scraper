@@ -33,8 +33,6 @@ describe("LibraryTabs", () => {
       key: "ArrowRight",
     });
     expect(wrapper.emitted("update:modelValue")).toContainEqual(["series"]);
-    expect(document.activeElement).toBe(
-      wrapper.get('[data-testid="library-tab-series"]').element,
-    );
+    expect(document.activeElement).toBe(wrapper.get('[data-testid="library-tab-series"]').element);
   });
 });

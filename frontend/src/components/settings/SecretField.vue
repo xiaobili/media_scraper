@@ -21,7 +21,8 @@ const inputValue = ref(
 );
 
 const showInput = computed(
-  () => !(props.configured && props.modelValue === null && !editing.value) && props.modelValue !== "",
+  () =>
+    !(props.configured && props.modelValue === null && !editing.value) && props.modelValue !== "",
 );
 
 watch(
@@ -121,11 +122,7 @@ function undoClear(): void {
         @input="onInput"
       />
       <span class="secret-field__hint">{{ t("settings.providers.secretHint") }}</span>
-      <AppButton
-        v-if="configured"
-        :data-testid="`${id}-cancel-replace`"
-        @click="cancelReplace"
-      >
+      <AppButton v-if="configured" :data-testid="`${id}-cancel-replace`" @click="cancelReplace">
         {{ t("settings.providers.cancelReplace") }}
       </AppButton>
     </div>

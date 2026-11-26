@@ -1671,6 +1671,7 @@ COPY --from=frontend /frontend/dist ./static
 - `POST/DELETE /api/v1/series/{id}/ignore`。
 - `GET/PATCH /api/v1/settings`（秘密字段加密、Provider 即时重建）。
 - OpenAPI 类型收紧（`LibraryExclusions`、`LibraryTemplates`、`PlanSidecars`、`TaskParams`、`TaskCounts`、`TaskResult`；查询参数 Enum）。
+- 阶段 5 前端：设置页、库详情六标签（含剧集）、命令面板、移动端底部工作栏、axe 全量扫描与视觉基线。
 
 ### P0（已补齐）
 

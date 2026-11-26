@@ -294,7 +294,9 @@ function viewTaskPlan(task: TaskSummary): void {
                   </span>
                   <span v-else>{{ t("common.notAvailable") }}</span>
                 </td>
-                <td :data-label="t('common.createdAt')"><RelativeTime :ms="task.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')">
+                  <RelativeTime :ms="task.created_at_ms" />
+                </td>
                 <td :data-label="t('common.actions')">
                   <div class="tasks-page__actions">
                     <AppButton

@@ -29,18 +29,13 @@ afterEach(() => setCsrfToken(""));
 
 describe("settings api", () => {
   it("unwraps the settings envelope", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: settings })),
-    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: settings })));
 
     await expect(getSettings()).resolves.toEqual(settings);
   });
 
   it("patches only the provided fields with CSRF", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(jsonResponse({ code: 0, data: settings }));
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: settings }));
     vi.stubGlobal("fetch", fetchMock);
     setCsrfToken("csrf");
 
@@ -55,12 +50,14 @@ describe("settings api", () => {
   it("turns a business error into an AppError", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        jsonResponse(
-          { code: 42201, message: "TMDB Base URL 必须是 http(s) 地址", detail: null },
-          400,
+      vi
+        .fn()
+        .mockResolvedValue(
+          jsonResponse(
+            { code: 42201, message: "TMDB Base URL 必须是 http(s) 地址", detail: null },
+            400,
+          ),
         ),
-      ),
     );
 
     await expect(updateSettings({ tmdb_base_url: "ftp://bad" })).rejects.toMatchObject({

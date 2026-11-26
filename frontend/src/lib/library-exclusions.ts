@@ -38,9 +38,7 @@ function sameList(left: string[], right: string[]): boolean {
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-export function exclusionsPatch(
-  form: ExclusionsForm,
-): NonNullable<LibraryUpdate["exclusions"]> {
+export function exclusionsPatch(form: ExclusionsForm): NonNullable<LibraryUpdate["exclusions"]> {
   const patch: NonNullable<LibraryUpdate["exclusions"]> = {};
 
   if (form.extensions.length > 0 && !sameList(form.extensions, DEFAULT_EXCLUSIONS.extensions)) {

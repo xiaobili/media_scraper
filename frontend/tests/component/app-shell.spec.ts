@@ -288,14 +288,10 @@ describe("AppShell", () => {
     await mountShell();
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
     await flushPromises();
-    const input = document.querySelector<HTMLInputElement>(
-      "[data-testid='command-input']",
-    );
+    const input = document.querySelector<HTMLInputElement>("[data-testid='command-input']");
     expect(input).not.toBeNull();
 
-    input!.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-    );
+    input!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     await flushPromises();
     expect(document.querySelector("[data-testid='command-palette']")).toBeNull();
   });

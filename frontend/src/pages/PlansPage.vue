@@ -420,8 +420,12 @@ function retryPlans(): void {
                       :label="t(planStatusLabelKey(plan.status))"
                     />
                   </td>
-                  <td class="plans-page__mono" :data-label="t('library.planItems')">{{ itemCount(plan) }}</td>
-                  <td :data-label="t('common.createdAt')"><RelativeTime :ms="plan.created_at_ms" /></td>
+                  <td class="plans-page__mono" :data-label="t('library.planItems')">
+                    {{ itemCount(plan) }}
+                  </td>
+                  <td :data-label="t('common.createdAt')">
+                    <RelativeTime :ms="plan.created_at_ms" />
+                  </td>
                   <td :data-label="t('common.actions')">
                     <div class="plans-page__actions">
                       <AppButton :data-testid="`plan-view-${plan.id}`" @click="viewPlan(plan.id)">

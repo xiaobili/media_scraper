@@ -23,9 +23,7 @@ describe("health api", () => {
   it("returns degraded on 503", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn().mockResolvedValue(
-        jsonResponse({ status: "degraded", database: "unavailable" }, 503),
-      ),
+      vi.fn().mockResolvedValue(jsonResponse({ status: "degraded", database: "unavailable" }, 503)),
     );
     await expect(getHealth()).resolves.toEqual({
       status: "degraded",

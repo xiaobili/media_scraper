@@ -53,9 +53,7 @@ describe("MobileTabBar", () => {
 
   it("marks the current section", async () => {
     const { wrapper } = await mountBar("/plans");
-    expect(wrapper.get("[data-testid='mobile-tab-plans']").attributes("aria-current")).toBe(
-      "page",
-    );
+    expect(wrapper.get("[data-testid='mobile-tab-plans']").attributes("aria-current")).toBe("page");
     expect(
       wrapper.get("[data-testid='mobile-tab-tasks']").attributes("aria-current"),
     ).toBeUndefined();
@@ -71,9 +69,7 @@ describe("MobileTabBar", () => {
     });
     await wrapper.get("[data-testid='mobile-tab-more']").trigger("click");
     await flushPromises();
-    expect(wrapper.get("[data-testid='mobile-tab-more']").attributes("aria-expanded")).toBe(
-      "true",
-    );
+    expect(wrapper.get("[data-testid='mobile-tab-more']").attributes("aria-expanded")).toBe("true");
 
     moreSettings().click();
     await flushPromises();

@@ -22,8 +22,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command:
-        `node tests/e2e/prepare.mjs && cd ../backend && MS_DATA_DIR=../frontend/tests/e2e/.tmp/data MS_TMDB_API_KEY=e2e-tmdb MS_TMDB_BASE_URL=http://127.0.0.1:5246 MS_TMDB_IMAGE_BASE_URL=http://127.0.0.1:5246/img/ uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port ${backendPort}`,
+      command: `node tests/e2e/prepare.mjs && cd ../backend && MS_DATA_DIR=../frontend/tests/e2e/.tmp/data MS_TMDB_API_KEY=e2e-tmdb MS_TMDB_BASE_URL=http://127.0.0.1:5246 MS_TMDB_IMAGE_BASE_URL=http://127.0.0.1:5246/img/ uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port ${backendPort}`,
       url: `${backendUrl}/healthz`,
       reuseExistingServer: false,
       timeout: 120_000,

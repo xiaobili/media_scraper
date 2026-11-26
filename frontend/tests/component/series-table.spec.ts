@@ -100,9 +100,9 @@ describe("SeriesTable", () => {
 
   it("shows loading, error and empty states", () => {
     expect(mountTable({ loading: true }).text()).toContain("正在加载剧集");
-    expect(
-      mountTable({ error: new AppError(50002, "媒体源操作失败", 502) }).text(),
-    ).toContain("媒体源操作失败");
+    expect(mountTable({ error: new AppError(50002, "媒体源操作失败", 502) }).text()).toContain(
+      "媒体源操作失败",
+    );
     expect(mountTable({ series: [], total: 0 }).text()).toContain("还没有剧集");
   });
 

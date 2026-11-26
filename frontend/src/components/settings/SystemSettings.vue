@@ -35,7 +35,11 @@ const { t } = useI18n();
         class="system-settings__value"
         :data-tone="status?.status === 'ok' ? 'ok' : 'danger'"
       >
-        {{ status?.status === "ok" ? t("settings.system.healthOk") : t("settings.system.healthDegraded") }}
+        {{
+          status?.status === "ok"
+            ? t("settings.system.healthOk")
+            : t("settings.system.healthDegraded")
+        }}
       </p>
       <AppButton data-testid="settings-health-refresh" @click="emit('refresh')">
         {{ t("settings.system.refresh") }}

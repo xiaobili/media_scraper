@@ -17,9 +17,7 @@ function positiveInt(value: unknown): number | null {
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
 
-export function parseLibrarySeriesFilters(
-  query: Record<string, unknown>,
-): LibrarySeriesFilters {
+export function parseLibrarySeriesFilters(query: Record<string, unknown>): LibrarySeriesFilters {
   const state =
     typeof query.state === "string" && seriesStateSchema.safeParse(query.state).success
       ? (query.state as SeriesState)
@@ -36,9 +34,7 @@ export function parseLibrarySeriesFilters(
   return { state, q, page, page_size, series };
 }
 
-export function librarySeriesQuery(
-  filters: LibrarySeriesFilters,
-): Record<string, string | number> {
+export function librarySeriesQuery(filters: LibrarySeriesFilters): Record<string, string | number> {
   const query: Record<string, string | number> = {};
   if (filters.state !== "all") query.state = filters.state;
   if (filters.q !== "") query.q = filters.q;

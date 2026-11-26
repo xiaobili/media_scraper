@@ -54,25 +54,14 @@ const modeOptions = computed(() => [
 ]);
 
 const primaryType = computed(() => props.library.media_type);
-const otherTypes = computed(() =>
-  MEDIA_TYPES.filter((type) => type !== primaryType.value),
-);
+const otherTypes = computed(() => MEDIA_TYPES.filter((type) => type !== primaryType.value));
 
 function key(modeValue: TemplateMode, type: MediaType): string {
   return `${modeValue}-${type}`;
 }
 
-function resolveDefault(
-  libraryValue: Library,
-  modeValue: TemplateMode,
-  type: MediaType,
-): string {
-  return chooseTemplate(
-    libraryValue.templates as Record<string, unknown>,
-    modeValue,
-    type,
-    false,
-  );
+function resolveDefault(libraryValue: Library, modeValue: TemplateMode, type: MediaType): string {
+  return chooseTemplate(libraryValue.templates as Record<string, unknown>, modeValue, type, false);
 }
 
 function originalValue(modeValue: TemplateMode, type: MediaType): string {
@@ -164,11 +153,7 @@ const warnings = computed(() => {
   if (modeValue === "rename_in_place" && value.includes("/")) {
     list.push(t("library.templates.warningSlash"));
   }
-  if (
-    (type === "tv" || type === "anime") &&
-    isCustom.value &&
-    !value.includes("{episode_end")
-  ) {
+  if ((type === "tv" || type === "anime") && isCustom.value && !value.includes("{episode_end")) {
     list.push(t("library.templates.warningMulti"));
   }
   return [...new Set(list)];
@@ -275,11 +260,7 @@ async function save(): Promise<void> {
       <summary class="template-editor__summary">
         {{ t("library.templates.otherMediaTypes") }}
       </summary>
-      <div
-        v-for="type in otherTypes"
-        :key="type"
-        class="template-editor__field"
-      >
+      <div v-for="type in otherTypes" :key="type" class="template-editor__field">
         <label class="template-editor__label" :for="`template-${mode}-${type}`">
           {{ t(`mediaType.${type}`) }}
         </label>

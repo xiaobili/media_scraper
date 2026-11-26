@@ -67,11 +67,7 @@ function onSettingsSaved(saved: Settings): void {
     </SettingsSection>
 
     <SettingsSection id="providers" :title="t('settings.sections.providers')">
-      <ProviderSettingsForm
-        v-if="settings"
-        :settings="settings"
-        @saved="onSettingsSaved"
-      />
+      <ProviderSettingsForm v-if="settings" :settings="settings" @saved="onSettingsSaved" />
       <ErrorState
         v-else-if="settingsError"
         :code="settingsError.code"

@@ -50,7 +50,9 @@ const reviewRows = computed(() => [
           <table class="shortcuts-dialog__table">
             <tbody>
               <tr v-for="row in globalRows" :key="row.keys">
-                <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                <th scope="row">
+                  <kbd>{{ row.keys }}</kbd>
+                </th>
                 <td>{{ row.label }}</td>
               </tr>
             </tbody>
@@ -62,7 +64,9 @@ const reviewRows = computed(() => [
           <table class="shortcuts-dialog__table">
             <tbody>
               <tr v-for="row in reviewRows" :key="row.keys">
-                <th scope="row"><kbd>{{ row.keys }}</kbd></th>
+                <th scope="row">
+                  <kbd>{{ row.keys }}</kbd>
+                </th>
                 <td>{{ row.label }}</td>
               </tr>
             </tbody>
