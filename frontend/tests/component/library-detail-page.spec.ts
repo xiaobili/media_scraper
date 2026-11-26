@@ -457,6 +457,12 @@ describe("LibraryDetailPage", () => {
     expect(document.querySelector('[data-testid="plan-create-form"]')).not.toBeNull();
   });
 
+  it("opens the scan dialog from ?scan=new and strips the query", async () => {
+    const { wrapper, router } = await mountPage("/libraries/10?scan=new");
+    expect(wrapper.findComponent(ScanDialog).props("open")).toBe(true);
+    expect(router.currentRoute.value.query.scan).toBeUndefined();
+  });
+
   it("starts generation and navigates to the new plan", async () => {
     const { wrapper, router } = await mountPage();
     await wrapper.get('[data-testid="library-generate-plan"]').trigger("click");

@@ -205,6 +205,18 @@ watch(selectedId, (id) => {
   candidateActionError.value = null;
 });
 
+watch(
+  () => route.query.auto_match,
+  (value) => {
+    if (value !== "1") return;
+    autoMatchOpen.value = true;
+    const query = { ...route.query };
+    delete query.auto_match;
+    void router.replace({ query });
+  },
+  { immediate: true },
+);
+
 function updateFilters(patch: Partial<ReturnType<typeof parseReviewFilters>>): void {
   batchIds.value = new Set();
   const next = changeReviewFilters(filters.value, patch);

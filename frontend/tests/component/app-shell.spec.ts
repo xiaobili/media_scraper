@@ -105,9 +105,18 @@ async function mountShell(path = "/") {
   const wrapper = mount(AppShell, {
     global: { plugins: [i18n, router, pinia, queryPlugin] },
   });
+  mountedWrappers.push(wrapper);
   await flushPromises();
   return { wrapper, router, pinia, queryClient };
 }
+
+const mountedWrappers: { unmount: () => void }[] = [];
+
+afterEach(() => {
+  for (const wrapper of mountedWrappers) wrapper.unmount();
+  mountedWrappers.length = 0;
+  document.body.innerHTML = "";
+});
 
 describe("AppShell", () => {
   beforeEach(() => {
@@ -267,5 +276,40 @@ describe("AppShell", () => {
 
     const { wrapper } = await mountShell();
     expect(wrapper.find('[data-testid="logout"]').exists()).toBe(false);
+  });
+
+  it("opens the command palette with Ctrl+K and closes it with Escape", async () => {
+    await mountShell();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true }));
+    await flushPromises();
+    const input = document.querySelector<HTMLInputElement>(
+      "[data-testid='command-input']",
+    );
+    expect(input).not.toBeNull();
+
+    input!.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    await flushPromises();
+    expect(document.querySelector("[data-testid='command-palette']")).toBeNull();
+  });
+
+  it("opens shortcuts help with ? except while typing", async () => {
+    await mountShell();
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
+    await flushPromises();
+    expect(document.querySelector("[data-testid='shortcuts-dialog']")).not.toBeNull();
+
+    for (const wrapper of mountedWrappers) wrapper.unmount();
+    mountedWrappers.length = 0;
+    document.body.innerHTML = "";
+    await mountShell();
+
+    const field = document.createElement("input");
+    document.body.appendChild(field);
+    field.focus();
+    field.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true }));
+    await flushPromises();
+    expect(document.querySelector("[data-testid='shortcuts-dialog']")).toBeNull();
   });
 });

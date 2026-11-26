@@ -273,6 +273,18 @@ watch(
   { immediate: true },
 );
 
+watch(
+  () => route.query.scan,
+  (value) => {
+    if (value !== "new") return;
+    scanOpen.value = true;
+    const query = { ...route.query };
+    delete query.scan;
+    void router.replace({ query });
+  },
+  { immediate: true },
+);
+
 function changeTab(next: LibraryTab): void {
   void router.replace({ query: tabQuery({ ...route.query }, next) });
 }
