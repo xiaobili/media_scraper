@@ -74,7 +74,7 @@ function onDrawerOpen(open: boolean): void {
     @click="openTask"
   >
     <span class="activity-pill__dot" aria-hidden="true" />
-    <span aria-live="polite">{{ summary.text }}</span>
+    <span>{{ summary.text }}</span>
   </button>
 
   <TaskDrawer :open="drawerTaskId !== null" :task-id="drawerTaskId" @update:open="onDrawerOpen" />

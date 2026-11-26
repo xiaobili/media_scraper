@@ -127,6 +127,12 @@ describe("ActivityPill", () => {
     expect(wrapper.get('[data-testid="activity-pill"]').attributes("disabled")).toBeDefined();
   });
 
+  it("does not announce the ticking percent through a live region", async () => {
+    const { wrapper } = await mountPill({ running: [runningTask], runningTotal: 1 });
+
+    expect(wrapper.find('[data-testid="activity-pill"] [aria-live]').exists()).toBe(false);
+  });
+
   it("shows the running count and the highest progress", async () => {
     const { wrapper } = await mountPill({
       running: [runningTask, secondRunningTask],

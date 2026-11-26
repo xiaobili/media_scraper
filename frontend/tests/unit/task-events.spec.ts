@@ -148,6 +148,115 @@ describe("useTaskEvents", () => {
     expect(queryClient.getQueryData(queryKeys.task(7))).toMatchObject({ progress: 0.4 });
   });
 
+  it("does not let a superseded trailing event overwrite a newer leading write", async () => {
+    const { queryClient } = await mountHarness();
+    queryClient.setQueryData(queryKeys.task(7), {
+      id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0,
+      counts: {},
+      created_at_ms: 1,
+    });
+    const source = FakeEventSource.instances[0]!;
+
+    source.emit("task.progress", {
+      task_id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0.1,
+      counts: {},
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    source.emit("task.progress", {
+      task_id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0.3,
+      counts: {},
+    });
+    await vi.advanceTimersByTimeAsync(400);
+    source.emit("task.progress", {
+      task_id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0.5,
+      counts: {},
+    });
+    await vi.advanceTimersByTimeAsync(200);
+
+    expect(queryClient.getQueryData(queryKeys.task(7))).toMatchObject({ progress: 0.5 });
+  });
+
+  it("flushes the latest progress, not a superseded one, when the task finishes", async () => {
+    const { queryClient } = await mountHarness();
+    queryClient.setQueryData(queryKeys.task(7), {
+      id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0,
+      counts: {},
+      created_at_ms: 1,
+    });
+    const source = FakeEventSource.instances[0]!;
+
+    source.emit("task.progress", {
+      task_id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0.1,
+      counts: {},
+    });
+    await vi.advanceTimersByTimeAsync(100);
+    source.emit("task.progress", {
+      task_id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0.3,
+      counts: {},
+    });
+    await vi.advanceTimersByTimeAsync(400);
+    source.emit("task.progress", {
+      task_id: 7,
+      type: "scan",
+      status: "running",
+      progress: 0.5,
+      counts: {},
+    });
+    source.emit("task.finished", {
+      task_id: 7,
+      type: "scan",
+      status: "succeeded",
+      error: null,
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+
+    expect(queryClient.getQueryData(queryKeys.task(7))).toMatchObject({
+      progress: 0.5,
+      status: "succeeded",
+    });
+  });
+
+  it("invalidates tracked task details and logs on resync", async () => {
+    const { queryClient, store } = await mountHarness();
+    store.trackTask(7);
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    FakeEventSource.instances[0]!.emit("resync", {});
+
+    const keys = invalidate.mock.calls.map(
+      (call) => (call[0] as { queryKey?: readonly unknown[] } | undefined)?.queryKey,
+    );
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        queryKeys.task(7),
+        queryKeys.taskLogs(7),
+        queryKeys.seriesRoot,
+        queryKeys.tasksRoot,
+      ]),
+    );
+  });
+
   it("invalidates by task type 600ms after task.finished", async () => {
     const { queryClient } = await mountHarness();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
@@ -204,6 +313,52 @@ describe("useTaskEvents", () => {
 
     FakeEventSource.instances[0]!.emit("heartbeat", {});
     expect(store.connection).toBe("open");
+  });
+
+  it("stops polling when the stream reopens", async () => {
+    const { queryClient, store } = await mountHarness();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    FakeEventSource.instances[0]!.onerror?.();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tasksRoot });
+
+    FakeEventSource.instances[0]!.onopen?.();
+    expect(store.connection).toBe("open");
+    invalidate.mockClear();
+    await vi.advanceTimersByTimeAsync(5_000);
+
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: queryKeys.tasksRoot });
+  });
+
+  it("invalidates plan queries for plan events", async () => {
+    const { queryClient } = await mountHarness();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    const source = FakeEventSource.instances[0]!;
+
+    source.emit("plan.progress", {
+      plan_id: 4,
+      status: "running",
+      done: 1,
+      total: 2,
+      failed: 0,
+    });
+    source.emit("plan.finished", { plan_id: 4, status: "completed", summary: {} });
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.planRoot });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.plansRoot });
+  });
+
+  it("polls immediately when the page becomes visible while offline", async () => {
+    const { queryClient } = await mountHarness();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    FakeEventSource.instances[0]!.onerror?.();
+    invalidate.mockClear();
+
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tasksRoot });
   });
 
   it("closes the source and resets the store on unmount", async () => {

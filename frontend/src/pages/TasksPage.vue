@@ -115,7 +115,7 @@ function updateFilter(patch: TaskFilterPatch): void {
   if (type !== undefined) next.type = type;
   const libraryId = "library_id" in patch ? patch.library_id : filters.value.library_id;
   if (libraryId !== undefined) next.library_id = libraryId;
-  void router.replace({ query: taskFilterQuery(next) });
+  void router.push({ query: taskFilterQuery(next) });
 }
 
 function onStatusChange(event: Event): void {

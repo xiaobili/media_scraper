@@ -73,7 +73,10 @@ describe("progress and duration", () => {
 
 describe("task invalidation ranges", () => {
   it.each([
-    ["scan", [queryKeys.libraries, queryKeys.libraryRoot, queryKeys.tasksRoot]],
+    [
+      "scan",
+      [queryKeys.libraries, queryKeys.libraryRoot, queryKeys.seriesRoot, queryKeys.tasksRoot],
+    ],
     ["match", [queryKeys.seriesRoot, queryKeys.tasksRoot]],
     ["scrape", [queryKeys.seriesRoot, queryKeys.tasksRoot]],
     ["plan", [queryKeys.plansRoot, queryKeys.tasksRoot]],

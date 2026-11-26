@@ -286,6 +286,27 @@ describe("DashboardPage", () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.library(1) });
   });
 
+  it("shows an unavailable plan row when the library is unknown", async () => {
+    const planWithoutLibrary: PlanSummarySummary = {
+      id: draftPlan.id,
+      mode: draftPlan.mode,
+      status: draftPlan.status,
+      summary: draftPlan.summary,
+      created_at_ms: draftPlan.created_at_ms,
+    };
+    vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
+      items: [planWithoutLibrary],
+      total: 1,
+      page: 1,
+      page_size: 5,
+    });
+    const { wrapper } = await mountPage();
+
+    const planRow = wrapper.get('[data-testid="dashboard-queue-plan-42"]');
+    expect(planRow.text()).toContain("—");
+    expect(planRow.find("button").exists()).toBe(false);
+  });
+
   it("shows the no-source empty state", async () => {
     vi.mocked(librariesApi.listLibraries).mockResolvedValue([]);
     vi.mocked(sourcesApi.listSources).mockResolvedValue([]);

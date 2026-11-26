@@ -96,6 +96,11 @@ export function useTaskEvents(options: UseTaskEventsOptions = {}): { stop(): voi
     const current = now();
 
     if (previousWrite === undefined || current - previousWrite >= THROTTLE_MS) {
+      const existing = pending.get(taskId);
+      if (existing) {
+        clearTimeout(existing.timer);
+        pending.delete(taskId);
+      }
       lastWrite.set(taskId, current);
       applyProgress(event);
       return;
@@ -206,14 +211,20 @@ export function useTaskEvents(options: UseTaskEventsOptions = {}): { stop(): voi
       queryKeys.libraryRoot,
       queryKeys.tasksRoot,
       queryKeys.plansRoot,
+      queryKeys.planRoot,
       queryKeys.seriesRoot,
     ]) {
       invalidate(key);
+    }
+    for (const taskId of store.trackedTaskIds) {
+      invalidate(queryKeys.task(taskId));
+      invalidate(queryKeys.taskLogs(taskId));
     }
   }
 
   function handleOpen(): void {
     store.markOpen(now());
+    stopPolling();
     for (const key of [
       queryKeys.tasksRoot,
       queryKeys.plansRoot,

@@ -189,4 +189,34 @@ describe("ScanDialog", () => {
     await submit(wrapper);
     expect(tasksApi.scanLibrary).toHaveBeenCalledWith(10, { full: false });
   });
+
+  it("resets the mode and path when reopened or the library changes", async () => {
+    const { wrapper } = await mountDialog();
+
+    await chooseMode(wrapper, "subpath");
+    pathInput().value = "/srv/media/tv/sub";
+    pathInput().dispatchEvent(new Event("input", { bubbles: true }));
+
+    await wrapper.setProps({ open: false });
+    await flushPromises();
+    await wrapper.setProps({ open: true });
+    await flushPromises();
+
+    expect(document.querySelector<HTMLInputElement>('input[value="incremental"]')!.checked).toBe(
+      true,
+    );
+    expect(document.querySelector('[data-testid="scan-path"]')).toBeNull();
+
+    await chooseMode(wrapper, "subpath");
+    pathInput().value = "/srv/media/tv/other";
+    pathInput().dispatchEvent(new Event("input", { bubbles: true }));
+
+    await wrapper.setProps({ library: { ...library, id: 11 } });
+    await flushPromises();
+
+    expect(document.querySelector<HTMLInputElement>('input[value="incremental"]')!.checked).toBe(
+      true,
+    );
+    expect(document.querySelector('[data-testid="scan-path"]')).toBeNull();
+  });
 });

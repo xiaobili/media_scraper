@@ -54,7 +54,7 @@ export function activeDurationMs(
 }
 
 const INVALIDATIONS: Record<TaskType, readonly (readonly string[])[]> = {
-  scan: [queryKeys.libraries, queryKeys.libraryRoot, queryKeys.tasksRoot],
+  scan: [queryKeys.libraries, queryKeys.libraryRoot, queryKeys.seriesRoot, queryKeys.tasksRoot],
   match: [queryKeys.seriesRoot, queryKeys.tasksRoot],
   scrape: [queryKeys.seriesRoot, queryKeys.tasksRoot],
   plan: [queryKeys.plansRoot, queryKeys.tasksRoot],

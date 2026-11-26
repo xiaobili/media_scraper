@@ -235,14 +235,32 @@ describe("TasksPage", () => {
   });
 
   it("retries a failed task and hides actions on finished tasks", async () => {
-    const { wrapper } = await mountPage();
+    const { wrapper, pinia, queryClient } = await mountPage();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
     await row(wrapper, 8).get('[data-testid="task-retry-8"]').trigger("click");
     await flushPromises();
 
     expect(tasksApi.retryTask).toHaveBeenCalledWith(8);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tasksRoot });
+    expect(useToastStore(pinia).toasts.map((item) => item.message)).toContain("已创建重试任务");
     expect(row(wrapper, 9).find('[data-testid="task-cancel-9"]').exists()).toBe(false);
     expect(row(wrapper, 9).find('[data-testid="task-retry-9"]').exists()).toBe(false);
+  });
+
+  it("restores the previous filters with browser back", async () => {
+    const { wrapper, router } = await mountPage("/tasks?page=2&page_size=100");
+
+    await wrapper.get('[data-testid="task-type-filter"]').setValue("scan");
+    await flushPromises();
+    expect(router.currentRoute.value.query.type).toBe("scan");
+
+    router.back();
+    await flushPromises();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(router.currentRoute.value.query.type).toBeUndefined();
+    expect(router.currentRoute.value.query.page).toBe("2");
   });
 
   it("opens the task drawer from a row", async () => {
