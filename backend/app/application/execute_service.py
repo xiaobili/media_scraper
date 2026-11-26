@@ -20,7 +20,7 @@ from app.application.ports.image_fetcher import ImageFetcher
 from app.clock import now_ms
 from app.domain.models.episode import Episode
 from app.domain.models.library import Library
-from app.domain.models.plan import Plan, PlanItem
+from app.domain.models.plan import Plan, PlanItem, SeriesSidecar
 from app.domain.models.season import Season
 from app.domain.models.series import Series
 from app.domain.services.nfo_builder import (
@@ -81,39 +81,70 @@ class ExecuteService:
             succeeded = skipped = failed = 0
             total = len(plan.items)
             series_cache: dict[int, tuple[Series, list[Season], list[Episode]]] = {}
-            for index, item in enumerate(plan.items, start=1):
-                if should_cancel is not None and should_cancel():
-                    self._plans.transition_status(
-                        plan_id, ["executing"], "canceled", self._clock(), executed=True
-                    )
-                    return ExecutionSummary(
-                        plan_id=plan_id,
-                        status="canceled",
-                        succeeded=succeeded,
-                        skipped=skipped,
-                        failed=failed,
-                    )
-                if item.status == "succeeded":
-                    succeeded += 1
-                elif only_failed and item.status != "failed":
-                    skipped += 1
-                else:
-                    status, error = self._execute_item(
-                        plan, item, library, storage, series_cache
-                    )
-                    self._plans.update_item_status(
-                        item.id, status, error, self._clock()
-                    )
-                    if status == "succeeded":
+            groups: dict[int | None, list[PlanItem]] = {}
+            for item in plan.items:
+                groups.setdefault(item.series_id, []).append(item)
+            sidecar_status = {
+                sidecar.id: sidecar.status for sidecar in plan.series_sidecars
+            }
+            index = 0
+            for series_id, items in groups.items():
+                for item in items:
+                    index += 1
+                    if should_cancel is not None and should_cancel():
+                        self._plans.transition_status(
+                            plan_id, ["executing"], "canceled", self._clock(), executed=True
+                        )
+                        return ExecutionSummary(
+                            plan_id=plan_id,
+                            status="canceled",
+                            succeeded=succeeded,
+                            skipped=skipped,
+                            failed=failed,
+                        )
+                    if item.status == "succeeded":
                         succeeded += 1
-                    elif status == "skipped":
+                    elif only_failed and item.status != "failed":
                         skipped += 1
                     else:
-                        failed += 1
-                if progress is not None:
-                    progress(index, total, failed)
+                        status, error = self._execute_item(
+                            plan, item, library, storage, series_cache
+                        )
+                        self._plans.update_item_status(
+                            item.id, status, error, self._clock()
+                        )
+                        if status == "succeeded":
+                            succeeded += 1
+                        elif status == "skipped":
+                            skipped += 1
+                        else:
+                            failed += 1
+                    if progress is not None:
+                        progress(index, total, failed)
 
-            if failed == 0:
+                if series_id is None:
+                    continue
+                representative = items[0]
+                for sidecar in plan.series_sidecars:
+                    if sidecar.series_id != series_id:
+                        continue
+                    if only_failed and sidecar_status[sidecar.id] not in {
+                        "failed",
+                        "pending",
+                    }:
+                        continue
+                    status, error = self._execute_series_sidecar(
+                        plan, sidecar, storage, representative, series_cache
+                    )
+                    sidecar_status[sidecar.id] = status
+                    self._plans.update_series_sidecar_status(
+                        sidecar.id, status, error, self._clock()
+                    )
+
+            sidecar_failed = sum(
+                1 for status in sidecar_status.values() if status == "failed"
+            )
+            if failed == 0 and sidecar_failed == 0:
                 final = "completed"
             elif succeeded > 0:
                 final = "partial"
@@ -254,24 +285,15 @@ class ExecuteService:
         storage: StorageBackend,
         series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
     ) -> None:
-        series_nfo = item.sidecars.get("series_nfo")
         episode_nfo = item.sidecars.get("episode_nfo")
         images = item.sidecars.get("images")
-        if (
-            not isinstance(series_nfo, dict)
-            and not isinstance(episode_nfo, dict)
-            and not isinstance(images, list)
-        ):
+        if not isinstance(episode_nfo, dict) and not isinstance(images, list):
             return
 
         media_file = self._media_files.get(item.media_file_id)
         if media_file is None or media_file.series_id is None:
             return
         series, seasons, episodes = self._load_series(media_file.series_id, series_cache)
-
-        if isinstance(series_nfo, dict) and isinstance(series_nfo.get("dst"), str):
-            content = build_tvshow_nfo(series, seasons, episodes).encode("utf-8")
-            self._upload_bytes(plan, item, storage, series_nfo["dst"], content)
 
         if isinstance(episode_nfo, dict) and isinstance(episode_nfo.get("dst"), str):
             entries = self._episode_entries(
@@ -286,13 +308,56 @@ class ExecuteService:
 
         if isinstance(images, list):
             for spec in images:
-                if not isinstance(spec, dict):
+                if not isinstance(spec, dict) or spec.get("kind") != "thumb":
                     continue
                 url = spec.get("url")
                 dst = spec.get("dst")
                 if not isinstance(url, str) or not isinstance(dst, str):
                     continue
                 self._upload_image(plan, item, storage, url, dst)
+
+    def _execute_series_sidecar(
+        self,
+        plan: Plan,
+        sidecar: SeriesSidecar,
+        storage: StorageBackend,
+        representative: PlanItem,
+        series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
+    ) -> tuple[str, str | None]:
+        if storage.exists(sidecar.dst):
+            return "skipped", None
+        try:
+            if sidecar.kind == "series_nfo":
+                series, seasons, episodes = self._load_series(
+                    sidecar.series_id, series_cache
+                )
+                content = build_tvshow_nfo(series, seasons, episodes).encode("utf-8")
+                written = self._upload_bytes(
+                    plan, representative, storage, sidecar.dst, content
+                )
+                return ("succeeded", None) if written else ("skipped", None)
+            if sidecar.kind in {"poster", "fanart", "season_poster"}:
+                if sidecar.url is None:
+                    return "failed", "剧集级图片缺少 URL"
+                status = self._upload_image(
+                    plan, representative, storage, sidecar.url, sidecar.dst
+                )
+                return status, None
+            return "failed", f"未知的剧集级产物类型: {sidecar.kind}"
+        except Exception as exc:
+            self._record(
+                plan,
+                representative,
+                op_type="upload",
+                src=None,
+                dst=sidecar.dst,
+                size=None,
+                mtime=None,
+                created_object=False,
+                status="failed",
+                error_message=str(exc),
+            )
+            return "failed", str(exc)
 
     def _load_series(
         self,
@@ -388,9 +453,11 @@ class ExecuteService:
         storage: StorageBackend,
         url: str,
         dst: str,
-    ) -> None:
+    ) -> str:
         if self._image_fetcher is None:
-            return
+            return "skipped"
+        if storage.exists(dst):
+            return "skipped"
         try:
             temp = self._image_fetcher.fetch(url)
         except Exception as exc:
@@ -406,12 +473,12 @@ class ExecuteService:
                 status="failed",
                 error_message=str(exc),
             )
-            return
+            return "failed"
         try:
             try:
                 storage.upload(str(temp), dst, overwrite=False)
             except FileExistsError:
-                return
+                return "skipped"
             entry = storage.stat(dst)
             self._record(
                 plan,
@@ -423,6 +490,7 @@ class ExecuteService:
                 mtime=entry.mtime_ms,
                 created_object=True,
             )
+            return "succeeded"
         finally:
             temp.unlink(missing_ok=True)
 

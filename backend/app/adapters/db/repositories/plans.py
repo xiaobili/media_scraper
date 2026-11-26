@@ -49,6 +49,30 @@ def _optional_text(row: RowMapping, key: str) -> str | None:
     return str(value) if value is not None else None
 
 
+def _normalize_sidecars(raw: dict[str, object]) -> dict[str, object]:
+    """Keep only item-level artifacts; legacy series artifacts live in their own table."""
+    sidecars: dict[str, object] = {}
+    episode_nfo = raw.get("episode_nfo")
+    if isinstance(episode_nfo, dict):
+        sidecars["episode_nfo"] = episode_nfo
+    images = raw.get("images")
+    kept = (
+        [
+            image
+            for image in images
+            if isinstance(image, dict) and image.get("kind") == "thumb"
+        ]
+        if isinstance(images, list)
+        else []
+    )
+    if kept:
+        sidecars["images"] = kept
+    for key, value in raw.items():
+        if key not in {"episode_nfo", "series_nfo", "images"}:
+            sidecars[key] = value
+    return sidecars
+
+
 def _to_item(row: RowMapping) -> PlanItem:    return PlanItem(
         id=int(row["id"]),
         plan_id=int(row["plan_id"]),
@@ -56,7 +80,7 @@ def _to_item(row: RowMapping) -> PlanItem:    return PlanItem(
         action=str(row["action"]),
         src_path=str(row["src_path"]) if row["src_path"] is not None else None,
         dst_path=str(row["dst_path"]) if row["dst_path"] is not None else None,
-        sidecars=dict(json.loads(row["sidecar_json"])),
+        sidecars=_normalize_sidecars(dict(json.loads(row["sidecar_json"]))),
         expected_size_bytes=(
             int(row["expected_size_bytes"])
             if row["expected_size_bytes"] is not None

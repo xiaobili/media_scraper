@@ -146,7 +146,8 @@ def test_archive_plan_execute_and_undo(
     assert target == (
         media_root / "tv/Show (2008)/Season 01/Show - S01E01 - Pilot.mkv"
     )
-    assert item["sidecars"]["series_nfo"]["dst"].endswith("Show (2008)/tvshow.nfo")
+    assert "series_nfo" not in item["sidecars"]
+    assert item["sidecars"].get("images", []) == []
     assert item["sidecars"]["episode_nfo"]["dst"].endswith(
         "Show - S01E01 - Pilot.nfo"
     )
@@ -197,6 +198,7 @@ def test_in_place_rename_and_undo(
     assert target == (
         media_root / "tv/Show/Season 01/Show - S01E01 - Pilot.mkv"
     )
+    assert [sidecar["kind"] for sidecar in plan["series_sidecars"]] == ["series_nfo"]
 
     executed = run_plan_task(admin_client, plan_id, "execute")
     assert executed["status"] == "succeeded"

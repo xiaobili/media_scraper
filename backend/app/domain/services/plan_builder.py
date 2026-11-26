@@ -123,39 +123,17 @@ def build_plan(library: Library, mode: str, entries: list[PlanEntry]) -> PlanBui
 
         series_has_series_dir = str(series_folder) != library.root_path
         if series_has_series_dir:
-            sidecars["series_nfo"] = {"dst": str(series_folder / "tvshow.nfo")}
             add_series_file(entry, series_folder, "series_nfo", "tvshow.nfo")
             if series.poster_url:
-                images.append(
-                    {
-                        "kind": "poster",
-                        "url": series.poster_url,
-                        "dst": str(series_folder / "poster.jpg"),
-                    }
-                )
                 add_series_file(
                     entry, series_folder, "poster", "poster.jpg", url=series.poster_url
                 )
             if series.fanart_url:
-                images.append(
-                    {
-                        "kind": "fanart",
-                        "url": series.fanart_url,
-                        "dst": str(series_folder / "fanart.jpg"),
-                    }
-                )
                 add_series_file(
                     entry, series_folder, "fanart", "fanart.jpg", url=series.fanart_url
                 )
 
         if series_has_series_dir and entry.season_poster_url:
-            images.append(
-                {
-                    "kind": "season_poster",
-                    "url": entry.season_poster_url,
-                    "dst": str(series_folder / f"season{season:02d}-poster.jpg"),
-                }
-            )
             add_series_file(
                 entry,
                 series_folder,
