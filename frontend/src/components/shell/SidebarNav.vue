@@ -1,13 +1,22 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
+import { useTaskActivity } from "@/composables/useTaskActivity";
 import { navSections, type NavItem } from "@/navigation";
 import { useUiStore } from "@/stores/ui";
 
 const { t } = useI18n();
 const route = useRoute();
 const ui = useUiStore();
+const { runningCount, failedCount } = useTaskActivity();
+
+const taskBadge = computed<{ count: number; tone: "danger" | "info" } | null>(() => {
+  if (failedCount.value > 0) return { count: failedCount.value, tone: "danger" };
+  if (runningCount.value > 0) return { count: runningCount.value, tone: "info" };
+  return null;
+});
 
 function isActive(item: NavItem): boolean {
   const path = route.path;
@@ -41,6 +50,14 @@ function isActive(item: NavItem): boolean {
           >
             <component :is="item.icon" class="sidebar__icon" :size="18" aria-hidden="true" />
             <span class="sidebar__label">{{ t(item.labelKey) }}</span>
+            <span
+              v-if="item.badge === 'tasks' && taskBadge"
+              class="sidebar__badge"
+              :data-tone="taskBadge.tone"
+              :aria-label="t('activity.badge', { count: taskBadge.count })"
+            >
+              {{ taskBadge.count > 99 ? "99+" : taskBadge.count }}
+            </span>
           </a>
         </RouterLink>
       </div>
@@ -121,6 +138,29 @@ function isActive(item: NavItem): boolean {
 
 .sidebar__label {
   white-space: nowrap;
+}
+
+.sidebar__badge {
+  min-width: 18px;
+  margin-left: auto;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-1);
+  background: var(--surface-3);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  line-height: 18px;
+  text-align: center;
+}
+
+.sidebar__badge[data-tone="info"] {
+  background: var(--info);
+  color: var(--bg);
+}
+
+.sidebar__badge[data-tone="danger"] {
+  background: var(--danger);
+  color: var(--accent-ink);
 }
 
 .sidebar__toggle {

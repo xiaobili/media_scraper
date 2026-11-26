@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n";
 import { RouterView } from "vue-router";
+import { useTaskEvents } from "@/composables/useTaskEvents";
 import { useUiStore } from "@/stores/ui";
 import ToastHost from "@/components/base/ToastHost.vue";
 import SidebarNav from "./SidebarNav.vue";
@@ -8,6 +9,7 @@ import TopStrip from "./TopStrip.vue";
 
 const { t } = useI18n();
 const ui = useUiStore();
+useTaskEvents();
 </script>
 
 <template>

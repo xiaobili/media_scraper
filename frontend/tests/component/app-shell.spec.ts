@@ -1,7 +1,9 @@
+import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { createPinia, setActivePinia } from "pinia";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { App } from "vue";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import AppShell from "@/components/shell/AppShell.vue";
 import { useSessionStore } from "@/stores/session";
@@ -15,7 +17,45 @@ vi.mock("@/api/auth", () => ({
   logout: vi.fn(),
 }));
 
+vi.mock("@/api/tasks", () => ({
+  listTasks: vi.fn(),
+  getTask: vi.fn(),
+  listTaskLogs: vi.fn(),
+  cancelTask: vi.fn(),
+  retryTask: vi.fn(),
+}));
+
 const authApi = await import("@/api/auth");
+const tasksApi = await import("@/api/tasks");
+
+class FakeEventSource {
+  static instances: FakeEventSource[] = [];
+  readonly listeners = new Map<string, ((event: MessageEvent) => void)[]>();
+  onopen: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  closed = false;
+
+  constructor(
+    readonly url: string,
+    readonly init?: EventSourceInit,
+  ) {
+    FakeEventSource.instances.push(this);
+  }
+
+  addEventListener(name: string, listener: (event: MessageEvent) => void): void {
+    const list = this.listeners.get(name) ?? [];
+    list.push(listener);
+    this.listeners.set(name, list);
+  }
+
+  close(): void {
+    this.closed = true;
+  }
+}
+
+afterEach(() => {
+  FakeEventSource.instances = [];
+});
 
 function makeRouter() {
   return createRouter({
@@ -26,6 +66,7 @@ function makeRouter() {
       { path: "/libraries", name: "libraries", component: { template: "<div />" } },
       { path: "/libraries/new", name: "libraryNew", component: { template: "<div />" } },
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
+      { path: "/tasks", name: "tasks", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
   });
@@ -38,13 +79,31 @@ async function mountShell(path = "/") {
   const pinia = createPinia();
   setActivePinia(pinia);
   await useSessionStore(pinia).load();
-  const wrapper = mount(AppShell, { global: { plugins: [i18n, router, pinia] } });
-  return { wrapper, router };
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  const queryPlugin = {
+    install(app: App) {
+      app.use(VueQueryPlugin, { queryClient });
+    },
+  };
+  const wrapper = mount(AppShell, {
+    global: { plugins: [i18n, router, pinia, queryPlugin] },
+  });
+  await flushPromises();
+  return { wrapper, router, pinia, queryClient };
 }
 
 describe("AppShell", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("EventSource", undefined);
+    vi.mocked(tasksApi.listTasks).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 100,
+    });
     vi.mocked(authApi.getMe).mockResolvedValue({
       user: { id: 1, username: "admin", created_at_ms: 0 },
       csrf_token: "csrf",
@@ -58,8 +117,51 @@ describe("AppShell", () => {
     expect(wrapper.get("nav[aria-label]")).toBeTruthy();
     expect(wrapper.get("main#main")).toBeTruthy();
     expect(wrapper.get('a[aria-current="page"]').text()).toContain("仪表盘");
+    expect(wrapper.text()).toContain("任务中心");
     expect(wrapper.get('[data-testid="activity-pill"]').text()).toContain("空闲");
     expect(wrapper.text()).toContain("admin");
+  });
+
+  it("highlights the task section on /tasks", async () => {
+    const { wrapper } = await mountShell("/tasks");
+    expect(wrapper.get('a[aria-current="page"]').text()).toContain("任务中心");
+  });
+
+  it("shows the running count on the task nav badge", async () => {
+    vi.mocked(tasksApi.listTasks).mockImplementation(async (filters) => {
+      if (filters?.status === "running") {
+        return { items: [], total: 3, page: 1, page_size: 100 };
+      }
+      return { items: [], total: 0, page: 1, page_size: 1 };
+    });
+    const { wrapper } = await mountShell();
+
+    const badge = wrapper.get(".sidebar__badge");
+    expect(badge.text()).toBe("3");
+    expect(badge.attributes("data-tone")).toBe("info");
+  });
+
+  it("prioritizes the failed count on the task nav badge", async () => {
+    vi.mocked(tasksApi.listTasks).mockImplementation(async (filters) => {
+      if (filters?.status === "running") {
+        return { items: [], total: 1, page: 1, page_size: 100 };
+      }
+      return { items: [], total: 2, page: 1, page_size: 1 };
+    });
+    const { wrapper } = await mountShell();
+
+    const badge = wrapper.get(".sidebar__badge");
+    expect(badge.text()).toBe("2");
+    expect(badge.attributes("data-tone")).toBe("danger");
+  });
+
+  it("opens the SSE stream and closes it on unmount", async () => {
+    vi.stubGlobal("EventSource", FakeEventSource);
+    const { wrapper } = await mountShell();
+
+    expect(FakeEventSource.instances).toHaveLength(1);
+    wrapper.unmount();
+    expect(FakeEventSource.instances[0]!.closed).toBe(true);
   });
 
   it("highlights the library section on nested asset routes", async () => {
