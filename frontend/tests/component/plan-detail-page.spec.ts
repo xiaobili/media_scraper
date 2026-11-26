@@ -74,7 +74,6 @@ const plan = planDetailSchema.parse({
       dst_path: "/tv/Show/Season 01/Show.S01E01.mkv",
       sidecars: {
         episode_nfo: { dst: "/tv/Show/Season 01/Show.S01E01.nfo" },
-        series_nfo: null,
         images: [],
       },
     },
@@ -89,8 +88,7 @@ const plan = planDetailSchema.parse({
       dst_path: "/tv/Show/Season 01/Show.S01E02.mkv",
       sidecars: {
         episode_nfo: null,
-        series_nfo: { dst: "/tv/Show/tvshow.nfo" },
-        images: [{ kind: "poster", url: "u", dst: "/tv/Show/poster.jpg" }],
+        images: [],
       },
     },
     {
@@ -102,7 +100,18 @@ const plan = planDetailSchema.parse({
       status: "pending",
       src_path: "/tv/Other.mkv",
       dst_path: "/tv/Other.mkv",
-      sidecars: { episode_nfo: null, series_nfo: null, images: [] },
+      sidecars: { episode_nfo: null, images: [] },
+    },
+  ],
+  series_sidecars: [
+    {
+      id: 1,
+      series_id: 7,
+      series_title: "Show",
+      folder_path: "/tv/Show",
+      kind: "series_nfo",
+      dst: "/tv/Show/tvshow.nfo",
+      status: "pending",
     },
   ],
 });
@@ -170,6 +179,9 @@ describe("PlanDetailPage", () => {
     expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("执行计划 #42");
     expect(wrapper.get('[data-testid="plan-status"]').text()).toContain("草稿");
     expect(wrapper.get('[data-testid="plan-summary"]').text()).toContain("条目 3");
+    expect(wrapper.get('[data-testid="plan-series-sidecars"]').text()).toContain(
+      "剧集级产物",
+    );
     expect(wrapper.findAll('[data-testid^="plan-row-"]')).toHaveLength(3);
   });
 

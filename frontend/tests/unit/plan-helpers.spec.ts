@@ -76,7 +76,6 @@ const items = [
     dst_path: "/tv/Show/Season 01/Show.S01E01.mkv",
     sidecars: {
       episode_nfo: { dst: "/tv/Show/Season 01/Show.S01E01.nfo" },
-      series_nfo: null,
       images: [],
     },
   },
@@ -90,8 +89,7 @@ const items = [
     dst_path: null,
     sidecars: {
       episode_nfo: null,
-      series_nfo: { dst: "/tv/Show/tvshow.nfo" },
-      images: [{ kind: "poster", url: "u", dst: "/tv/Show/poster.jpg" }],
+      images: [],
     },
   },
   {
@@ -102,7 +100,29 @@ const items = [
     status: "skipped",
     src_path: null,
     dst_path: null,
-    sidecars: { episode_nfo: null, series_nfo: null, images: [] },
+    sidecars: { episode_nfo: null, images: [] },
+  },
+] as never;
+
+const seriesSidecars = [
+  {
+    id: 1,
+    series_id: 7,
+    series_title: "Show",
+    folder_path: "/tv/Show",
+    kind: "series_nfo",
+    dst: "/tv/Show/tvshow.nfo",
+    status: "pending",
+  },
+  {
+    id: 2,
+    series_id: 7,
+    series_title: "Show",
+    folder_path: "/tv/Show",
+    kind: "poster",
+    dst: "/tv/Show/poster.jpg",
+    url: "u",
+    status: "pending",
   },
 ] as never;
 
@@ -124,7 +144,10 @@ describe("plan ledger helpers", () => {
       failed: 1,
       undone: 0,
     });
-    expect(planSidecarCounts(items)).toEqual({ nfo: 2, images: 1 });
+    expect(planSidecarCounts({ items, series_sidecars: seriesSidecars })).toEqual({
+      nfo: 2,
+      images: 1,
+    });
   });
 
   it("extracts basenames and tolerates null paths", () => {

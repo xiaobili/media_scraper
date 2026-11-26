@@ -18,6 +18,7 @@ import ConfirmArm from "@/components/plans/ConfirmArm.vue";
 import PlanActionBar from "@/components/plans/PlanActionBar.vue";
 import PlanLedger from "@/components/plans/PlanLedger.vue";
 import PlanSummaryBar from "@/components/plans/PlanSummaryBar.vue";
+import SeriesSidecars from "@/components/plans/SeriesSidecars.vue";
 import PlanTaskStrip from "@/components/plans/PlanTaskStrip.vue";
 import TaskDrawer from "@/components/tasks/TaskDrawer.vue";
 import { translateError } from "@/i18n/errors";
@@ -448,6 +449,7 @@ function onCancelOpen(open: boolean): void {
       </header>
 
       <PlanSummaryBar :plan="plan" />
+      <SeriesSidecars :sidecars="plan.series_sidecars" />
       <PlanLedger :key="plan.id" :plan="plan" />
 
       <ConfirmDialog

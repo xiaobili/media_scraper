@@ -44,9 +44,37 @@ export const planSidecarImageSchema = z.looseObject({
 
 export const planSidecarsSchema = z.looseObject({
   episode_nfo: planSidecarFileSchema.nullable().default(null),
-  series_nfo: planSidecarFileSchema.nullable().default(null),
   images: z.array(planSidecarImageSchema).default([]),
 });
+
+export const planSeriesSidecarKindSchema = z.enum([
+  "series_nfo",
+  "poster",
+  "fanart",
+  "season_poster",
+]);
+
+export const planSeriesSidecarStatusSchema = z.enum([
+  "pending",
+  "succeeded",
+  "skipped",
+  "failed",
+]);
+
+export const planSeriesSidecarSchema = z.looseObject({
+  id: z.number().int(),
+  series_id: z.number().int(),
+  series_title: z.string(),
+  folder_path: z.string(),
+  kind: planSeriesSidecarKindSchema,
+  dst: z.string(),
+  url: z.string().nullable().default(null),
+  season: z.number().int().nullable().default(null),
+  status: planSeriesSidecarStatusSchema,
+  error_message: z.string().nullable().default(null),
+});
+
+export type PlanSeriesSidecar = z.infer<typeof planSeriesSidecarSchema>;
 
 export const planItemSchema = z.looseObject({
   id: z.number().int(),
@@ -77,6 +105,7 @@ export const planSummarySchema = z.looseObject({
 
 export const planDetailSchema = planSummarySchema.extend({
   items: z.array(planItemSchema).default([]),
+  series_sidecars: z.array(planSeriesSidecarSchema).default([]),
 });
 
 export type PlanMode = z.infer<typeof planModeSchema>;

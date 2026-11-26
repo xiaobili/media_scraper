@@ -23,7 +23,6 @@ const plan = planDetailSchema.parse({
       dst_path: "/tv/Show/Season 01/Show.S01E01.mkv",
       sidecars: {
         episode_nfo: { dst: "/tv/Show/Season 01/Show.S01E01.nfo" },
-        series_nfo: null,
         images: [],
       },
     },
@@ -38,8 +37,7 @@ const plan = planDetailSchema.parse({
       dst_path: null,
       sidecars: {
         episode_nfo: null,
-        series_nfo: { dst: "/tv/Show/tvshow.nfo" },
-        images: [{ kind: "poster", url: "u", dst: "/tv/Show/poster.jpg" }],
+        images: [],
       },
     },
     {
@@ -51,7 +49,28 @@ const plan = planDetailSchema.parse({
       status: "skipped",
       src_path: null,
       dst_path: null,
-      sidecars: { episode_nfo: null, series_nfo: null, images: [] },
+      sidecars: { episode_nfo: null, images: [] },
+    },
+  ],
+  series_sidecars: [
+    {
+      id: 1,
+      series_id: 7,
+      series_title: "Show",
+      folder_path: "/tv/Show",
+      kind: "series_nfo",
+      dst: "/tv/Show/tvshow.nfo",
+      status: "pending",
+    },
+    {
+      id: 2,
+      series_id: 7,
+      series_title: "Show",
+      folder_path: "/tv/Show",
+      kind: "poster",
+      dst: "/tv/Show/poster.jpg",
+      url: "u",
+      status: "pending",
     },
   ],
 });

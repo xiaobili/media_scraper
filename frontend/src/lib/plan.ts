@@ -1,4 +1,10 @@
-import type { PlanAction, PlanItem, PlanItemStatus, PlanSummary } from "@/domain/plan";
+import type {
+  PlanAction,
+  PlanDetail,
+  PlanItem,
+  PlanItemStatus,
+  PlanSummary,
+} from "@/domain/plan";
 
 export type PlanActionKind = "confirm" | "execute" | "retryFailed" | "undo";
 
@@ -88,15 +94,20 @@ export function planItemCounts(items: readonly PlanItem[]): Record<PlanItemStatu
   return counts;
 }
 
-export function planSidecarCounts(items: readonly PlanItem[]): { nfo: number; images: number } {
-  let nfo = 0;
-  let images = 0;
-  for (const item of items) {
-    if (item.sidecars.episode_nfo !== null) nfo += 1;
-    if (item.sidecars.series_nfo !== null) nfo += 1;
-    images += item.sidecars.images.length;
+export function planSidecarCounts(
+  plan: Pick<PlanDetail, "items" | "series_sidecars">,
+): { nfo: number; images: number } {
+  const nfo = new Set<string>();
+  const images = new Set<string>();
+  for (const item of plan.items) {
+    if (item.sidecars.episode_nfo !== null) nfo.add(item.sidecars.episode_nfo.dst);
+    for (const image of item.sidecars.images) images.add(image.dst);
   }
-  return { nfo, images };
+  for (const sidecar of plan.series_sidecars) {
+    if (sidecar.kind === "series_nfo") nfo.add(sidecar.dst);
+    else images.add(sidecar.dst);
+  }
+  return { nfo: nfo.size, images: images.size };
 }
 
 export function pathBasename(path: string | null): string {

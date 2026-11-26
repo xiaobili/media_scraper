@@ -6,8 +6,7 @@ import { i18n } from "@/i18n";
 
 const sidecars = planSidecarsSchema.parse({
   episode_nfo: { dst: "/tv/Show/Season 01/Show.S01E01.nfo" },
-  series_nfo: { dst: "/tv/Show/tvshow.nfo" },
-  images: [{ kind: "poster", url: "u", dst: "/tv/Show/poster.jpg" }],
+  images: [{ kind: "thumb", url: "u", dst: "/tv/Show/Season 01/Show.S01E01-thumb.jpg" }],
 });
 
 describe("SidecarChips", () => {
@@ -17,14 +16,13 @@ describe("SidecarChips", () => {
       global: { plugins: [i18n] },
     });
     expect(wrapper.text()).toContain("Show.S01E01.nfo");
-    expect(wrapper.text()).toContain("tvshow.nfo");
-    expect(wrapper.text()).toContain("poster.jpg");
-    expect(wrapper.findAll('[data-testid="plan-sidecar"]')).toHaveLength(3);
+    expect(wrapper.text()).toContain("Show.S01E01-thumb.jpg");
+    expect(wrapper.findAll('[data-testid="plan-sidecar"]')).toHaveLength(2);
   });
 
   it("renders a dash when no sidecars exist", () => {
     const wrapper = mount(SidecarChips, {
-      props: { sidecars: { episode_nfo: null, series_nfo: null, images: [] } },
+      props: { sidecars: { episode_nfo: null, images: [] } },
       global: { plugins: [i18n] },
     });
     expect(wrapper.text()).toContain("—");

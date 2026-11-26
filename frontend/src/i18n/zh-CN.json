@@ -526,6 +526,16 @@
     "sidecars": {
       "unknown": "未知产物"
     },
+    "seriesSidecars": {
+      "title": "剧集级产物",
+      "count": "共 {count} 个文件",
+      "kind": {
+        "series_nfo": "剧集 NFO",
+        "poster": "海报",
+        "fanart": "背景图",
+        "season_poster": "季海报"
+      }
+    },
     "chain": {
       "undoOf": "撤销计划 #{plan}",
       "original": "原计划 #{plan}"

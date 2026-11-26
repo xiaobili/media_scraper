@@ -8,7 +8,7 @@ const props = defineProps<{ sidecars: PlanSidecars }>();
 
 const { t } = useI18n();
 
-const knownKeys = new Set(["episode_nfo", "series_nfo", "images"]);
+const knownKeys = new Set(["episode_nfo", "images"]);
 
 const chips = computed(() => {
   const values: { key: string; label: string }[] = [];
@@ -18,12 +18,6 @@ const chips = computed(() => {
     values.push({
       key: "episode_nfo",
       label: pathBasename(sidecars.episode_nfo.dst) || t("plan.summary.nfo", { count: 1 }),
-    });
-  }
-  if (sidecars.series_nfo !== null) {
-    values.push({
-      key: "series_nfo",
-      label: pathBasename(sidecars.series_nfo.dst) || t("plan.summary.nfo", { count: 1 }),
     });
   }
   for (const [index, image] of sidecars.images.entries()) {

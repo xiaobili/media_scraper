@@ -18,7 +18,7 @@ const archive = computed(
     props.plan.summary.archive ??
     props.plan.items.filter((item) => item.action === "archive").length,
 );
-const sidecars = computed(() => planSidecarCounts(props.plan.items));
+const sidecars = computed(() => planSidecarCounts(props.plan));
 </script>
 
 <template>
