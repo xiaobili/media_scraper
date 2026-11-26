@@ -113,13 +113,23 @@ const actionLabel = computed(() => t(planActionLabelKey(props.item.action)));
 @media (max-width: 959px) {
   .ledger-row {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-2);
     padding: var(--space-3);
     border-bottom: 1px solid var(--line);
   }
 
+  .ledger-row > td {
+    min-width: 0;
+  }
+
+  .ledger-row__path {
+    overflow: hidden;
+  }
+
   .ledger-row td {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);
     padding: 0;
     border-bottom: 0;

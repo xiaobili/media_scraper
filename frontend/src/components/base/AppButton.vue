@@ -106,4 +106,10 @@ withDefaults(
     animation-duration: 0.01ms;
   }
 }
+
+@media (max-width: 639px) {
+  .app-button {
+    min-height: 44px;
+  }
+}
 </style>

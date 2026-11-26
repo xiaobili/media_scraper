@@ -246,7 +246,7 @@ function viewTaskPlan(task: TaskSummary): void {
 
     <template v-else>
       <div class="table-wrap">
-        <table class="data-table">
+        <table class="data-table data-table--cards">
           <thead>
             <tr>
               <th>ID</th>
@@ -262,21 +262,21 @@ function viewTaskPlan(task: TaskSummary): void {
           <tbody>
             <template v-if="loading">
               <tr v-for="index in 4" :key="index" aria-busy="true">
-                <td colspan="8"><span class="tasks-page__skeleton" /></td>
+                <td colspan="8" data-label=""><span class="tasks-page__skeleton" /></td>
               </tr>
             </template>
             <template v-else>
               <tr v-for="task in tasks" :key="task.id" :data-testid="`task-row-${task.id}`">
-                <td class="tasks-page__mono">#{{ task.id }}</td>
-                <td>{{ t(taskTypeLabelKey(task.type)) }}</td>
-                <td>{{ libraryName(task.library_id) }}</td>
-                <td>
+                <td class="tasks-page__mono" data-label="ID">#{{ task.id }}</td>
+                <td :data-label="t('common.type')">{{ t(taskTypeLabelKey(task.type)) }}</td>
+                <td :data-label="t('task.library')">{{ libraryName(task.library_id) }}</td>
+                <td :data-label="t('common.status')">
                   <StatusBadge
                     :tone="toneForTaskStatus(task.status)"
                     :label="t(taskStatusLabelKey(task.status))"
                   />
                 </td>
-                <td>
+                <td :data-label="t('common.progress')">
                   <TaskProgress
                     :progress="task.progress"
                     :status="task.status"
@@ -284,7 +284,7 @@ function viewTaskPlan(task: TaskSummary): void {
                     :cancel-requested="Boolean(task.cancel_requested)"
                   />
                 </td>
-                <td>
+                <td :data-label="t('common.error')">
                   <span
                     v-if="task.error_message"
                     class="tasks-page__error"
@@ -294,8 +294,8 @@ function viewTaskPlan(task: TaskSummary): void {
                   </span>
                   <span v-else>{{ t("common.notAvailable") }}</span>
                 </td>
-                <td><RelativeTime :ms="task.created_at_ms" /></td>
-                <td>
+                <td :data-label="t('common.createdAt')"><RelativeTime :ms="task.created_at_ms" /></td>
+                <td :data-label="t('common.actions')">
                   <div class="tasks-page__actions">
                     <AppButton
                       v-if="canCancel(task.status)"

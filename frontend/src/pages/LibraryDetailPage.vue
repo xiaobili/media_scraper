@@ -530,7 +530,7 @@ async function confirmDelete(): Promise<void> {
           {{ t("library.noTasks") }}
         </p>
         <div v-else class="table-wrap">
-          <table class="data-table">
+          <table class="data-table data-table--cards">
             <thead>
               <tr>
                 <th>{{ t("common.type") }}</th>
@@ -541,20 +541,20 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="task in tasks" :key="task.id">
-                <td>{{ t(taskTypeLabelKey(task.type)) }}</td>
-                <td>
+                <td :data-label="t('common.type')">{{ t(taskTypeLabelKey(task.type)) }}</td>
+                <td :data-label="t('common.status')">
                   <StatusBadge
                     :tone="toneForTaskStatus(task.status)"
                     :label="t(taskStatusLabelKey(task.status))"
                   />
                 </td>
-                <td class="library-detail__number">
+                <td class="library-detail__number" :data-label="t('common.progress')">
                   {{ Math.round(task.progress * 100) }}%
                   <span v-if="task.counts.total !== undefined">
                     · {{ task.counts.done ?? 0 }} / {{ task.counts.total }}
                   </span>
                 </td>
-                <td><RelativeTime :ms="task.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')"><RelativeTime :ms="task.created_at_ms" /></td>
               </tr>
             </tbody>
           </table>
@@ -582,7 +582,7 @@ async function confirmDelete(): Promise<void> {
           {{ t("library.noPlans") }}
         </p>
         <div v-else class="table-wrap">
-          <table class="data-table">
+          <table class="data-table data-table--cards">
             <thead>
               <tr>
                 <th>ID</th>
@@ -594,22 +594,22 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="plan in plans" :key="plan.id">
-                <td class="library-detail__number">#{{ plan.id }}</td>
-                <td>{{ t(`planMode.${plan.mode}`) }}</td>
-                <td>
+                <td class="library-detail__number" data-label="ID">#{{ plan.id }}</td>
+                <td :data-label="t('library.planMode')">{{ t(`planMode.${plan.mode}`) }}</td>
+                <td :data-label="t('common.status')">
                   <StatusBadge
                     :tone="toneForPlanStatus(plan.status)"
                     :label="t(planStatusLabelKey(plan.status))"
                   />
                 </td>
-                <td class="library-detail__number">
+                <td class="library-detail__number" :data-label="t('library.planItems')">
                   {{
                     plan.summary.items !== undefined
                       ? formatCount(plan.summary.items)
                       : t("common.notAvailable")
                   }}
                 </td>
-                <td><RelativeTime :ms="plan.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')"><RelativeTime :ms="plan.created_at_ms" /></td>
               </tr>
             </tbody>
           </table>
@@ -683,7 +683,7 @@ async function confirmDelete(): Promise<void> {
           {{ t("library.noPlans") }}
         </p>
         <div v-else class="table-wrap">
-          <table class="data-table">
+          <table class="data-table data-table--cards">
             <thead>
               <tr>
                 <th>ID</th>
@@ -695,22 +695,22 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="plan in plansTabItems" :key="plan.id">
-                <td class="library-detail__number">#{{ plan.id }}</td>
-                <td>{{ t(`planMode.${plan.mode}`) }}</td>
-                <td>
+                <td class="library-detail__number" data-label="ID">#{{ plan.id }}</td>
+                <td :data-label="t('library.planMode')">{{ t(`planMode.${plan.mode}`) }}</td>
+                <td :data-label="t('common.status')">
                   <StatusBadge
                     :tone="toneForPlanStatus(plan.status)"
                     :label="t(planStatusLabelKey(plan.status))"
                   />
                 </td>
-                <td class="library-detail__number">
+                <td class="library-detail__number" :data-label="t('library.planItems')">
                   {{
                     plan.summary.items !== undefined
                       ? formatCount(plan.summary.items)
                       : t("common.notAvailable")
                   }}
                 </td>
-                <td><RelativeTime :ms="plan.created_at_ms" /></td>
+                <td :data-label="t('common.createdAt')"><RelativeTime :ms="plan.created_at_ms" /></td>
               </tr>
             </tbody>
           </table>

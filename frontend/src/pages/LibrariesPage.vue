@@ -132,7 +132,7 @@ async function confirmDelete(): Promise<void> {
       <AppButton variant="primary" @click="createLibrary">{{ t("library.add") }}</AppButton>
     </EmptyState>
     <div v-else class="table-wrap">
-      <table class="data-table libraries-table">
+      <table class="data-table data-table--cards libraries-table">
         <thead>
           <tr>
             <th>{{ t("library.name") }}</th>
@@ -154,23 +154,23 @@ async function confirmDelete(): Promise<void> {
             @click="openDetail(library)"
             @keydown.enter="onRowKeydown($event, library)"
           >
-            <td>
+            <td :data-label="t('library.name')">
               <div class="libraries-table__name">{{ library.name }}</div>
               <div class="libraries-table__stats">
                 {{ formatCount(library.stats.series) }} {{ t("library.stats.series") }}
               </div>
             </td>
-            <td>{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
-            <td>{{ sourceName(library) }}</td>
-            <td><PathText :path="library.root_path" /></td>
-            <td>
+            <td :data-label="t('library.mediaType')">{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
+            <td :data-label="t('library.source')">{{ sourceName(library) }}</td>
+            <td :data-label="t('library.rootPath')"><PathText :path="library.root_path" /></td>
+            <td :data-label="t('common.status')">
               <ReadOnlyBadge
                 :writable="library.effective_writable"
                 :reason="library.read_only_reason"
               />
             </td>
-            <td><RelativeTime :ms="library.last_scan_at_ms" /></td>
-            <td>
+            <td :data-label="t('library.lastScan')"><RelativeTime :ms="library.last_scan_at_ms" /></td>
+            <td :data-label="t('common.actions')">
               <div class="libraries-table__actions">
                 <AppButton
                   :data-testid="`library-view-${library.id}`"

@@ -143,6 +143,7 @@ describe("AppShell", () => {
       {
         id: 3,
         name: "剧集库",
+        media_type: "tv",
         stats: { review_pending: 4 },
       } as never,
     ]);
@@ -221,7 +222,7 @@ describe("AppShell", () => {
 
   it("highlights review and not libraries on the review route", async () => {
     const { wrapper } = await mountShell("/libraries/3/review");
-    const active = wrapper.findAll('a[aria-current="page"]');
+    const active = wrapper.get(".sidebar").findAll('a[aria-current="page"]');
     expect(active).toHaveLength(1);
     expect(active[0]!.text()).toContain("审核");
     expect(active[0]!.text()).not.toContain("媒体库");
@@ -238,7 +239,7 @@ describe("AppShell", () => {
 
   it("highlights the library section on nested asset routes", async () => {
     const { wrapper } = await mountShell("/libraries/1");
-    const active = wrapper.findAll('a[aria-current="page"]');
+    const active = wrapper.get(".sidebar").findAll('a[aria-current="page"]');
     expect(active).toHaveLength(1);
     expect(active[0]!.text()).toContain("媒体库");
   });
@@ -276,6 +277,11 @@ describe("AppShell", () => {
 
     const { wrapper } = await mountShell();
     expect(wrapper.find('[data-testid="logout"]').exists()).toBe(false);
+  });
+
+  it("renders the mobile tab bar", async () => {
+    const { wrapper } = await mountShell();
+    expect(wrapper.find('[data-testid="mobile-tab-bar"]').exists()).toBe(true);
   });
 
   it("opens the command palette with Ctrl+K and closes it with Escape", async () => {

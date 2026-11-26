@@ -7,6 +7,7 @@ import { isEditableTarget } from "@/lib/review";
 import { useUiStore } from "@/stores/ui";
 import ToastHost from "@/components/base/ToastHost.vue";
 import CommandPalette from "./CommandPalette.vue";
+import MobileTabBar from "./MobileTabBar.vue";
 import ShortcutsDialog from "./ShortcutsDialog.vue";
 import SidebarNav from "./SidebarNav.vue";
 import TopStrip from "./TopStrip.vue";
@@ -47,6 +48,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
     <ToastHost />
     <CommandPalette v-model:open="commandOpen" />
     <ShortcutsDialog v-model:open="shortcutsOpen" />
+    <MobileTabBar />
   </div>
 </template>
 
@@ -107,7 +109,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   }
 
   .app-shell__main {
-    padding-bottom: 72px;
+    padding-bottom: 88px;
   }
 }
 </style>

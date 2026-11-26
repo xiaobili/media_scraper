@@ -211,7 +211,7 @@ async function onPreflighted(): Promise<void> {
       <AppButton variant="primary" @click="openCreate">{{ t("source.add") }}</AppButton>
     </EmptyState>
     <div v-else class="table-wrap">
-      <table class="data-table sources-table">
+      <table class="data-table data-table--cards sources-table">
         <thead>
           <tr>
             <th>{{ t("source.name") }}</th>
@@ -225,21 +225,21 @@ async function onPreflighted(): Promise<void> {
         </thead>
         <tbody>
           <tr v-for="source in sources" :key="source.id" :data-testid="`source-row-${source.id}`">
-            <td class="sources-table__name">{{ source.name }}</td>
-            <td>{{ t(sourceTypeLabelKey(source.type)) }}</td>
-            <td>
+            <td class="sources-table__name" :data-label="t('source.name')">{{ source.name }}</td>
+            <td :data-label="t('source.type')">{{ t(sourceTypeLabelKey(source.type)) }}</td>
+            <td :data-label="t('source.address')">
               <PathText
                 :path="source.type === 'local' ? (source.base_path ?? '') : (source.base_url ?? '')"
               />
             </td>
-            <td><CapabilityChips :capabilities="source.capabilities" /></td>
-            <td class="sources-table__status">
+            <td :data-label="t('source.capabilities')"><CapabilityChips :capabilities="source.capabilities" /></td>
+            <td class="sources-table__status" :data-label="t('common.status')">
               <SourceStatus :source="source" />
             </td>
-            <td class="sources-table__time">
+            <td class="sources-table__time" :data-label="t('source.lastChecked')">
               <RelativeTime :ms="source.last_checked_at_ms" />
             </td>
-            <td>
+            <td :data-label="t('common.actions')">
               <div class="sources-table__actions">
                 <AppButton
                   :data-testid="`source-test-${source.id}`"

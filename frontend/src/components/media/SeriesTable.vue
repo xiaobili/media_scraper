@@ -177,7 +177,7 @@ function titleOf(item: Series): string {
 
     <template v-else>
       <div class="series-table__wrap">
-        <table class="series-table__table">
+        <table class="series-table__table data-table--cards">
           <thead>
             <tr>
               <th scope="col">{{ t("library.series.columns.poster") }}</th>
@@ -422,40 +422,4 @@ function titleOf(item: Series): string {
   font-size: var(--text-xs);
 }
 
-@media (max-width: 639px) {
-  .series-table__table thead {
-    display: none;
-  }
-
-  .series-table__table,
-  .series-table__table tbody,
-  .series-table__table tr,
-  .series-table__table td {
-    display: block;
-    width: 100%;
-  }
-
-  .series-table__row {
-    display: grid;
-    gap: var(--space-1);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .series-table__table td {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    gap: var(--space-2);
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    align-items: center;
-  }
-
-  .series-table__table td::before {
-    content: attr(data-label);
-    color: var(--text-muted);
-    font-size: var(--text-xs);
-  }
-}
 </style>

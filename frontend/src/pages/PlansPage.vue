@@ -391,7 +391,7 @@ function retryPlans(): void {
 
       <template v-else>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table data-table--cards">
             <thead>
               <tr>
                 <th>ID</th>
@@ -406,23 +406,23 @@ function retryPlans(): void {
             <tbody>
               <template v-if="loading">
                 <tr v-for="index in 4" :key="index" aria-busy="true">
-                  <td colspan="7"><span class="plans-page__skeleton" /></td>
+                  <td colspan="7" data-label=""><span class="plans-page__skeleton" /></td>
                 </tr>
               </template>
               <template v-else>
                 <tr v-for="plan in plans" :key="plan.id" :data-testid="`plan-row-${plan.id}`">
-                  <td class="plans-page__mono">#{{ plan.id }}</td>
-                  <td>{{ t(planKindLabelKey(plan.kind)) }}</td>
-                  <td>{{ t(planModeLabelKey(plan.mode)) }}</td>
-                  <td>
+                  <td class="plans-page__mono" data-label="ID">#{{ plan.id }}</td>
+                  <td :data-label="t('common.type')">{{ t(planKindLabelKey(plan.kind)) }}</td>
+                  <td :data-label="t('library.planMode')">{{ t(planModeLabelKey(plan.mode)) }}</td>
+                  <td :data-label="t('common.status')">
                     <StatusBadge
                       :tone="toneForPlanStatus(plan.status)"
                       :label="t(planStatusLabelKey(plan.status))"
                     />
                   </td>
-                  <td class="plans-page__mono">{{ itemCount(plan) }}</td>
-                  <td><RelativeTime :ms="plan.created_at_ms" /></td>
-                  <td>
+                  <td class="plans-page__mono" :data-label="t('library.planItems')">{{ itemCount(plan) }}</td>
+                  <td :data-label="t('common.createdAt')"><RelativeTime :ms="plan.created_at_ms" /></td>
+                  <td :data-label="t('common.actions')">
                     <div class="plans-page__actions">
                       <AppButton :data-testid="`plan-view-${plan.id}`" @click="viewPlan(plan.id)">
                         {{ t("plan.view") }}

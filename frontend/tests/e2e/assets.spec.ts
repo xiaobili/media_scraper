@@ -13,6 +13,19 @@ function libraryRow(page: Page, name: string) {
   return page.locator('[data-testid^="library-row-"]').filter({ hasText: name });
 }
 
+async function expectMobileLayout(page: Page): Promise<void> {
+  await expect(page.getByTestId("mobile-tab-bar")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+}
+
+async function expectCardTable(page: Page): Promise<void> {
+  await expect(page.locator(".data-table--cards thead").first()).toBeHidden();
+}
+
 async function addSource(
   page: Page,
   input: {
@@ -279,56 +292,56 @@ test("asset flow", async ({ page }) => {
   await page.unroute("**/api/v1/events");
   await expect(page.getByTestId("activity-pill")).toContainText("空闲", { timeout: 30_000 });
 
-  // 11. Mobile: both asset pages and the task page fit 375px.
+  // 11. Mobile: tables become cards and the bottom tab bar is available.
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/sources");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
-  await expect(sourceRow(page, "E2E 本地").getByRole("button", { name: "编辑" })).toBeVisible();
+  await expectMobileLayout(page);
+  await expectCardTable(page);
+  const editButton = sourceRow(page, "E2E 本地").getByRole("button", { name: "编辑" });
+  await expect(editButton).toBeVisible();
+  const editBox = await editButton.boundingBox();
+  expect(editBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
   await page.goto("/libraries");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
+  await expectMobileLayout(page);
+  await expectCardTable(page);
   await expect(libraryRow(page, "E2E 剧集库").getByRole("button", { name: "概览" })).toBeVisible();
 
   await page.goto("/tasks");
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
+  await expectMobileLayout(page);
+  await expectCardTable(page);
   await expect(
     page.locator('[data-testid^="task-row-"]').first().getByRole("button", { name: "详情" }),
   ).toBeVisible();
+
+  await page.goto("/plans");
+  await expectMobileLayout(page);
+  await expectCardTable(page);
+
+  await page.goto(`/libraries/${libraryId}?tab=series`);
+  await expectMobileLayout(page);
+  await expectCardTable(page);
+
+  await page.getByTestId("mobile-tab-more").click();
+  const moreDrawer = page.getByRole("dialog");
+  await expect(moreDrawer.getByText("设置")).toBeVisible();
+  await moreDrawer.getByLabel("关闭").click();
+  await expect(moreDrawer).toBeHidden();
 
   // 12. Mobile review: queue / detail switch fits 375px.
   const mobileReviewUrl = new URL(reviewUrl);
   mobileReviewUrl.searchParams.delete("series");
   await page.goto(mobileReviewUrl.toString());
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
+  await expectMobileLayout(page);
   await expect(page.getByTestId("review-queue")).toBeVisible();
   await page.locator('[data-testid^="series-row-"]').first().click();
   await expect(page.getByTestId("review-detail")).toBeVisible();
   await page.getByTestId("review-mobile-back").click();
   await expect(page.getByTestId("review-queue")).toBeVisible();
 
-  // 13. Mobile plan ledger fits 375px and keeps the before/after labels.
+  // 13. Mobile plan ledger keeps its stacked layout and before/after labels.
   await page.goto(planUrl);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    ),
-  ).toBe(true);
+  await expectMobileLayout(page);
   await expect(page.getByTestId("plan-ledger")).toBeVisible();
   await expect(page.getByTestId("plan-ledger")).toContainText("执行前");
   await expect(page.getByTestId("plan-ledger")).toContainText("执行后");

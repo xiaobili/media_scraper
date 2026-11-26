@@ -268,39 +268,6 @@ function isActive(item: NavItem): boolean {
 
 @media (max-width: 639px) {
   .sidebar {
-    position: fixed;
-    inset: auto 0 0 0;
-    width: auto;
-    height: auto;
-    flex-direction: row;
-    align-items: center;
-    border-top: 1px solid var(--line);
-    border-right: 0;
-    padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
-    z-index: 5;
-  }
-
-  .sidebar__nav {
-    display: flex;
-    flex: 1;
-    gap: var(--space-1);
-  }
-
-  .sidebar__section {
-    display: contents;
-  }
-
-  .sidebar__link {
-    flex: 1;
-    justify-content: center;
-    min-height: 44px;
-  }
-
-  .sidebar__label {
-    display: inline;
-  }
-
-  .sidebar__toggle {
     display: none;
   }
 }
