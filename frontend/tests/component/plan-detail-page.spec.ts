@@ -1,0 +1,219 @@
+import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
+import { flushPromises, mount } from "@vue/test-utils";
+import type { App } from "vue";
+import { createMemoryHistory, createRouter } from "vue-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppError } from "@/api/normalize";
+import type { Library } from "@/domain/library";
+import { planDetailSchema } from "@/domain/plan";
+import { i18n } from "@/i18n";
+import PlanDetailPage from "@/pages/PlanDetailPage.vue";
+
+vi.mock("@/api/plans", () => ({
+  getPlan: vi.fn(),
+  confirmPlan: vi.fn(),
+  executePlan: vi.fn(),
+  undoPlan: vi.fn(),
+  retryFailedPlanItems: vi.fn(),
+}));
+
+vi.mock("@/api/libraries", () => ({
+  getLibrary: vi.fn(),
+}));
+
+vi.mock("@/api/tasks", () => ({
+  listTasks: vi.fn(),
+  getTask: vi.fn(),
+  cancelTask: vi.fn(),
+}));
+
+const plansApi = await import("@/api/plans");
+const librariesApi = await import("@/api/libraries");
+const tasksApi = await import("@/api/tasks");
+
+const library: Library = {
+  id: 3,
+  name: "剧集库",
+  endpoint_id: 1,
+  root_path: "/srv/media/tv",
+  media_type: "tv",
+  default_provider: "tmdb",
+  provider_fallback: [],
+  language: "zh-CN",
+  exclusions: {},
+  templates: {},
+  scan_schedule: null,
+  auto_execute: false,
+  writable: true,
+  effective_writable: true,
+  read_only_reason: null,
+  stats: { series: 5, episodes: 20, unrecognized: 0, review_pending: 0, missing_files: 0 },
+  last_scan_at_ms: null,
+  created_at_ms: 1,
+  updated_at_ms: 1,
+};
+
+const plan = planDetailSchema.parse({
+  id: 42,
+  library_id: 3,
+  mode: "archive",
+  status: "draft",
+  summary: { items: 3, rename: 1, archive: 2 },
+  created_at_ms: 1,
+  items: [
+    {
+      id: 1,
+      media_file_id: 4,
+      series_id: 7,
+      series_title: "Show",
+      action: "archive",
+      status: "pending",
+      src_path: "/tv/Show.S01E01.mkv",
+      dst_path: "/tv/Show/Season 01/Show.S01E01.mkv",
+      sidecars: {
+        episode_nfo: { dst: "/tv/Show/Season 01/Show.S01E01.nfo" },
+        series_nfo: null,
+        images: [],
+      },
+    },
+    {
+      id: 2,
+      media_file_id: 5,
+      series_id: 7,
+      series_title: "Show",
+      action: "archive",
+      status: "pending",
+      src_path: "/tv/Show.S01E02.mkv",
+      dst_path: "/tv/Show/Season 01/Show.S01E02.mkv",
+      sidecars: {
+        episode_nfo: null,
+        series_nfo: { dst: "/tv/Show/tvshow.nfo" },
+        images: [{ kind: "poster", url: "u", dst: "/tv/Show/poster.jpg" }],
+      },
+    },
+    {
+      id: 3,
+      media_file_id: 6,
+      series_id: null,
+      series_title: null,
+      action: "rename",
+      status: "pending",
+      src_path: "/tv/Other.mkv",
+      dst_path: "/tv/Other.mkv",
+      sidecars: { episode_nfo: null, series_nfo: null, images: [] },
+    },
+  ],
+});
+
+async function mountPage(path = "/plans/42") {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } },
+  });
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: "/plans", name: "plans", component: { template: "<div />" } },
+      { path: "/plans/:id", name: "planDetail", component: { template: "<div />" } },
+      { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
+    ],
+  });
+  await router.push(path);
+  await router.isReady();
+  const queryPlugin = {
+    install(app: App) {
+      app.use(VueQueryPlugin, { queryClient });
+    },
+  };
+  const wrapper = mount(PlanDetailPage, {
+    global: { plugins: [i18n, router, queryPlugin] },
+    attachTo: document.body,
+  });
+  await flushPromises();
+  return { wrapper, router, queryClient };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.mocked(plansApi.getPlan).mockResolvedValue(plan);
+  vi.mocked(librariesApi.getLibrary).mockResolvedValue(library);
+  vi.mocked(tasksApi.listTasks).mockResolvedValue({
+    items: [],
+    total: 0,
+    page: 1,
+    page_size: 50,
+  });
+});
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("PlanDetailPage", () => {
+  it("loads a plan, renders header, summary and ledger", async () => {
+    const { wrapper } = await mountPage("/plans/42");
+    expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("执行计划 #42");
+    expect(wrapper.get('[data-testid="plan-status"]').text()).toContain("草稿");
+    expect(wrapper.get('[data-testid="plan-summary"]').text()).toContain("条目 3");
+    expect(wrapper.findAll('[data-testid^="plan-row-"]')).toHaveLength(3);
+  });
+
+  it("shows the read-only banner and disabled write actions", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "confirmed" });
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue({
+      ...library,
+      effective_writable: false,
+      read_only_reason: "驱动只读",
+    });
+    const { wrapper } = await mountPage("/plans/42");
+    expect(wrapper.text()).toContain("只读媒体库");
+    expect(wrapper.get('[data-testid="plan-action-execute"]').attributes("disabled")).toBeDefined();
+    expect(wrapper.get('[data-testid="plan-action-execute"]').attributes("title")).toContain(
+      "驱动只读",
+    );
+  });
+
+  it("renders an undo plan with a link to the original plan", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({
+      ...plan,
+      id: 43,
+      kind: "undo",
+      status: "undone",
+      undo_of_plan_id: 41,
+    });
+    const { wrapper } = await mountPage("/plans/43");
+    expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("撤销记录 #43");
+    expect(wrapper.get('[data-testid="plan-original-link"]').attributes("href")).toBe("/plans/41");
+    expect(wrapper.find('[data-testid="plan-action-undo"]').exists()).toBe(false);
+  });
+
+  it("shows the result summary for executed plans", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({
+      ...plan,
+      status: "partial",
+      items: [
+        { ...plan.items[0]!, status: "succeeded" },
+        { ...plan.items[1]!, status: "failed" },
+        { ...plan.items[2]!, status: "skipped" },
+      ],
+    });
+    const { wrapper } = await mountPage("/plans/42");
+    expect(wrapper.get('[data-testid="plan-result"]').text()).toContain("成功 1");
+    expect(wrapper.get('[data-testid="plan-result"]').text()).toContain("失败 1");
+    expect(wrapper.get('[data-testid="plan-result"]').text()).toContain("跳过 1");
+  });
+
+  it("disables writes when the library status cannot be read", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "confirmed" });
+    vi.mocked(librariesApi.getLibrary).mockRejectedValue(new AppError(40401, "媒体库不存在", 404));
+    const { wrapper } = await mountPage("/plans/42");
+    expect(wrapper.text()).toContain("无法读取媒体库状态");
+    expect(wrapper.get('[data-testid="plan-action-execute"]').attributes("disabled")).toBeDefined();
+  });
+
+  it("shows an error state with retry", async () => {
+    vi.mocked(plansApi.getPlan).mockRejectedValue(new AppError(40401, "执行计划不存在", 404));
+    const { wrapper } = await mountPage("/plans/42");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("执行计划不存在"));
+    expect(wrapper.find(".error-state__retry").exists()).toBe(true);
+  });
+});
