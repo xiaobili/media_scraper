@@ -48,4 +48,16 @@ describe("Drawer", () => {
     expect(wrapper.emitted("update:open")).toContainEqual([false]);
     wrapper.unmount();
   });
+
+  it("applies the requested placement class", async () => {
+    const wrapper = mount(Drawer, {
+      props: { open: true, title: "候选", description: "候选列表", placement: "bottom" },
+      slots: { default: "<p>内容</p>" },
+      global: { plugins: [i18n] },
+      attachTo: document.body,
+    });
+    await nextTick();
+    expect(document.querySelector('[role="dialog"]')?.className).toContain("drawer--bottom");
+    wrapper.unmount();
+  });
 });

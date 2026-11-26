@@ -13,11 +13,18 @@ const props = defineProps<{
   autofocus?: boolean;
   mono?: boolean;
   list?: string | undefined;
+  placeholder?: string | undefined;
+  ariaLabel?: string | undefined;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 const { t } = useI18n();
 const visible = ref(false);
+const input = ref<HTMLInputElement | null>(null);
+
+defineExpose({
+  focus: () => input.value?.focus(),
+});
 
 const inputType = computed<"text" | "password">(() => {
   if (props.type === "password" && !visible.value) return "password";
@@ -33,6 +40,7 @@ function onInput(event: Event): void {
   <div class="app-input">
     <input
       :id="id"
+      ref="input"
       class="app-input__control"
       :class="{ mono }"
       :type="inputType"
@@ -41,6 +49,8 @@ function onInput(event: Event): void {
       :disabled="disabled"
       :autofocus="autofocus"
       :list="list"
+      :placeholder="placeholder"
+      :aria-label="ariaLabel || undefined"
       :aria-invalid="invalid ? 'true' : undefined"
       :aria-describedby="describedBy || undefined"
       @input="onInput"

@@ -75,4 +75,10 @@ describe("ConfirmDialog", () => {
     expect(confirmButton().dataset.tone).toBe("danger");
     wrapper.unmount();
   });
+
+  it("forwards confirmTestId to the confirm button", async () => {
+    const wrapper = await mountDialog({ confirmTestId: "confirm-clear" });
+    expect(document.querySelector("[data-testid='confirm-clear']")).not.toBeNull();
+    wrapper.unmount();
+  });
 });

@@ -9,11 +9,15 @@ import {
 } from "reka-ui";
 import { useI18n } from "vue-i18n";
 
-defineProps<{
-  open: boolean;
-  title: string;
-  description: string;
-}>();
+withDefaults(
+  defineProps<{
+    open: boolean;
+    title: string;
+    description: string;
+    placement?: "right" | "bottom" | "auto";
+  }>(),
+  { placement: "right" },
+);
 
 const emit = defineEmits<{
   "update:open": [value: boolean];
@@ -37,7 +41,7 @@ function requestClose(): void {
   <DialogRoot :open="open" @update:open="onOpenChange">
     <DialogPortal>
       <DialogOverlay class="drawer-overlay" />
-      <DialogContent class="drawer" aria-modal="true">
+      <DialogContent class="drawer" :class="`drawer--${placement}`" aria-modal="true">
         <header class="drawer__header">
           <div class="drawer__heading">
             <DialogTitle class="drawer__title">{{ title }}</DialogTitle>
@@ -85,6 +89,30 @@ function requestClose(): void {
   border-left: 1px solid var(--line-strong);
   background: var(--surface-2);
   color: var(--text);
+}
+
+.drawer--bottom {
+  top: auto;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-height: 80vh;
+  border-top: 1px solid var(--line-strong);
+  border-left: 0;
+}
+
+@media (max-width: 959px) {
+  .drawer--auto {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: 80vh;
+    border-top: 1px solid var(--line-strong);
+    border-left: 0;
+  }
 }
 
 .drawer__header {

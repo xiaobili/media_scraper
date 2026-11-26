@@ -19,6 +19,7 @@ const props = defineProps<{
   requireText?: string | undefined;
   requireTextLabel?: string | undefined;
   confirmDisabled?: boolean | undefined;
+  confirmTestId?: string | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -77,6 +78,7 @@ function confirm(): void {
             type="button"
             class="confirm__confirm"
             :data-tone="danger ? 'danger' : 'primary'"
+            :data-testid="confirmTestId"
             :disabled="!canConfirm"
             @click="confirm"
           >
