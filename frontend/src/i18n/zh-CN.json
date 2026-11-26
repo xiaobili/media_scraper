@@ -518,6 +518,8 @@
       "indexState": "索引状态"
     },
     "episodeCount": "{count} 集",
-    "runtimeMinutes": "{count} 分钟"
+    "runtimeMinutes": "{count} 分钟",
+    "candidateRating": "评分",
+    "candidatePopularity": "热度"
   }
 }
