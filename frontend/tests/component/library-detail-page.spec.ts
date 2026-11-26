@@ -38,10 +38,15 @@ vi.mock("@/api/plans", () => ({
   createPlan: vi.fn(),
 }));
 
+vi.mock("@/api/series", () => ({
+  matchLibrary: vi.fn(),
+}));
+
 const librariesApi = await import("@/api/libraries");
 const sourcesApi = await import("@/api/sources");
 const tasksApi = await import("@/api/tasks");
 const plansApi = await import("@/api/plans");
+const seriesApi = await import("@/api/series");
 
 const library: Library = {
   id: 10,
@@ -201,12 +206,13 @@ describe("LibraryDetailPage", () => {
     vi.clearAllMocks();
     vi.mocked(librariesApi.getLibrary).mockResolvedValue(library);
     vi.mocked(sourcesApi.listSources).mockResolvedValue([source]);
-    vi.mocked(tasksApi.listTasks).mockResolvedValue({
-      items: [task],
-      total: 1,
-      page: 1,
-      page_size: 5,
+    vi.mocked(tasksApi.listTasks).mockImplementation(async (filters = {}) => {
+      if (filters.status === "running") {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return { items: [task], total: 1, page: 1, page_size: 5 };
     });
+    vi.mocked(seriesApi.matchLibrary).mockResolvedValue(scanTask);
     vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
       items: [plan],
       total: 1,
@@ -346,7 +352,9 @@ describe("LibraryDetailPage", () => {
     await wrapper.get('[data-testid="library-delete"]').trigger("click");
     await flushPromises();
 
-    const dialog = wrapper.findComponent(ConfirmDialog);
+    const dialog = wrapper
+      .findAllComponents(ConfirmDialog)
+      .find((component) => component.props("requireText") === "剧集库")!;
     expect(dialog.props("requireText")).toBe("剧集库");
     expect(dialogButtons("删除")[0]!.disabled).toBe(true);
     await typeConfirmation("剧集库");
@@ -402,5 +410,79 @@ describe("LibraryDetailPage", () => {
     form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flushPromises();
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("planDetail"));
+  });
+
+  it("renders six tabs with overview active by default", async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.find('[data-testid="library-tabs"]').exists()).toBe(true);
+    expect(wrapper.findAll('[role="tab"]')).toHaveLength(6);
+    expect(wrapper.find('[data-testid="library-overview-tab"]').exists()).toBe(true);
+  });
+
+  it("syncs the active tab to the URL and back to overview", async () => {
+    const { wrapper, router } = await mountPage();
+    await wrapper.get('[data-testid="library-tab-danger"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.tab).toBe("danger");
+    expect(wrapper.find('[data-testid="danger-zone"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="library-tab-overview"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.query.tab).toBeUndefined();
+    expect(wrapper.find('[data-testid="library-overview-tab"]').exists()).toBe(true);
+  });
+
+  it("opens the plans tab directly from the URL", async () => {
+    vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
+      items: [plan],
+      total: 1,
+      page: 1,
+      page_size: 100,
+    });
+    const { wrapper } = await mountPage("/libraries/10?tab=plans");
+    expect(wrapper.find('[data-testid="library-plans-tab"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("#42");
+  });
+
+  it("starts auto-match after confirmation", async () => {
+    const { wrapper, pinia } = await mountPage();
+    await wrapper.get('[data-testid="library-auto-match"]').trigger("click");
+    await flushPromises();
+
+    const confirm = document.querySelector<HTMLButtonElement>(
+      "[data-testid='confirm-auto-match']",
+    );
+    expect(confirm).not.toBeNull();
+    confirm!.click();
+    await flushPromises();
+
+    expect(seriesApi.matchLibrary).toHaveBeenCalledWith(10);
+    const toast = useToastStore(pinia);
+    expect(toast.toasts.map((item) => item.message)).toContain("自动匹配任务已创建");
+  });
+
+  it("disables deletion in the danger zone while a task is running", async () => {
+    vi.mocked(tasksApi.listTasks).mockImplementation(async (filters = {}) => {
+      if (filters.status === "running") {
+        return { items: [task], total: 1, page: 1, page_size: 1 };
+      }
+      return { items: [task], total: 1, page: 1, page_size: 5 };
+    });
+    const { wrapper } = await mountPage("/libraries/10?tab=danger");
+
+    const button = wrapper.get('[data-testid="danger-delete"]');
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(wrapper.text()).toContain("有运行中的任务");
+  });
+
+  it("keeps scan, auto-match and generate available on a read-only library", async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.get('[data-testid="library-scan"]').attributes("disabled")).toBeUndefined();
+    expect(
+      wrapper.get('[data-testid="library-auto-match"]').attributes("disabled"),
+    ).toBeUndefined();
+    expect(
+      wrapper.get('[data-testid="library-generate-plan"]').attributes("disabled"),
+    ).toBeUndefined();
   });
 });

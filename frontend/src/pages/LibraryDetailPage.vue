@@ -2,21 +2,25 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { deleteLibrary, getLibrary } from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
 import { listPlanSummaries } from "@/api/plans";
 import { queryKeys } from "@/api/query-keys";
+import { matchLibrary } from "@/api/series";
 import { listSources } from "@/api/sources";
 import { listTasks } from "@/api/tasks";
 import AppButton from "@/components/base/AppButton.vue";
 import Banner from "@/components/base/Banner.vue";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
+import EmptyState from "@/components/base/EmptyState.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import PathText from "@/components/base/PathText.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import RelativeTime from "@/components/base/RelativeTime.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
+import DangerZone from "@/components/libraries/DangerZone.vue";
+import LibraryTabs from "@/components/libraries/LibraryTabs.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
@@ -27,6 +31,7 @@ import type { Source } from "@/domain/source";
 import type { TaskSummary } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
 import { formatCount } from "@/lib/format";
+import { parseLibraryTab, tabQuery, type LibraryTab } from "@/lib/library-tabs";
 import {
   planStatusLabelKey,
   providerLabelKey,
@@ -45,6 +50,8 @@ const queryClient = useQueryClient();
 const toast = useToastStore();
 
 const libraryId = Number(route.params.id);
+const tab = computed<LibraryTab>(() => parseLibraryTab(route.query.tab));
+
 const libraryQuery = useQuery({
   queryKey: queryKeys.library(libraryId),
   queryFn: () => getLibrary(libraryId),
@@ -54,15 +61,30 @@ const tasksQuery = useQuery({
   queryKey: queryKeys.recentTasks(libraryId),
   queryFn: () => listTasks({ library_id: libraryId, page_size: 5 }),
 });
+const runningTasksQuery = useQuery({
+  queryKey: queryKeys.tasks({ library_id: libraryId, status: "running", page_size: 1 }),
+  queryFn: () => listTasks({ library_id: libraryId, status: "running", page_size: 1 }),
+  staleTime: 15_000,
+});
 const plansQuery = useQuery({
   queryKey: queryKeys.recentPlans(libraryId),
   queryFn: () => listPlanSummaries({ library_id: libraryId, page_size: 3 }),
+  enabled: computed(() => tab.value === "overview"),
+});
+const plansTabQuery = useQuery({
+  queryKey: queryKeys.plans({ library_id: libraryId, page_size: 100 }),
+  queryFn: () => listPlanSummaries({ library_id: libraryId, page_size: 100 }),
+  enabled: computed(() => tab.value === "plans"),
 });
 
 const library = computed<Library | null>(() => libraryQuery.data.value ?? null);
 const sources = computed<Source[]>(() => sourcesQuery.data.value ?? []);
 const tasks = computed<TaskSummary[]>(() => tasksQuery.data.value?.items.slice(0, 5) ?? []);
 const plans = computed<PlanSummary[]>(() => plansQuery.data.value?.items.slice(0, 3) ?? []);
+const plansTabItems = computed<PlanSummary[]>(() => plansTabQuery.data.value?.items ?? []);
+const plansTabTotal = computed<number>(() => plansTabQuery.data.value?.total ?? 0);
+const runningTaskCount = computed<number>(() => runningTasksQuery.data.value?.total ?? 0);
+
 const queryError = computed(() =>
   libraryQuery.error.value ? normalizeError(libraryQuery.error.value) : null,
 );
@@ -72,9 +94,13 @@ const tasksError = computed(() =>
 const plansError = computed(() =>
   plansQuery.error.value ? normalizeError(plansQuery.error.value) : null,
 );
+const plansTabError = computed(() =>
+  plansTabQuery.error.value ? normalizeError(plansTabQuery.error.value) : null,
+);
 const loading = computed(() => libraryQuery.isPending.value);
 const tasksLoading = computed(() => tasksQuery.isPending.value);
 const plansLoading = computed(() => plansQuery.isPending.value);
+const plansTabLoading = computed(() => plansTabQuery.isPending.value);
 
 const sourceName = computed(() => {
   if (!library.value) return "—";
@@ -101,12 +127,26 @@ const settingsOpen = ref(false);
 const scanOpen = ref(false);
 const planOpen = ref(false);
 const deleteOpen = ref(false);
+const matchOpen = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
 const deleteRequiresName = computed(() => Boolean(library.value && library.value.stats.series > 0));
 
 const planGeneration = usePlanGeneration({
   onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
+});
+
+const autoMatchMutation = useMutation({
+  mutationFn: () => matchLibrary(libraryId),
+  onSuccess: () => {
+    matchOpen.value = false;
+    toast.push("success", t("library.autoMatchStarted"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+  },
+  onError: (error) => {
+    const appError = normalizeError(error);
+    toast.push("error", translateError(translate, appError.code, appError.message));
+  },
 });
 
 watch(
@@ -120,6 +160,10 @@ watch(
   },
   { immediate: true },
 );
+
+function changeTab(next: LibraryTab): void {
+  void router.replace({ query: tabQuery({ ...route.query }, next) });
+}
 
 function onPlanStarted(task: { id: number }): void {
   planOpen.value = false;
@@ -168,6 +212,11 @@ function onScanStarted(): void {
     queryClient.invalidateQueries({ queryKey: queryKeys.library(libraryId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.libraries }),
   ]);
+}
+
+function confirmAutoMatch(): void {
+  if (autoMatchMutation.isPending.value) return;
+  autoMatchMutation.mutate();
 }
 
 async function confirmDelete(): Promise<void> {
@@ -253,8 +302,15 @@ async function confirmDelete(): Promise<void> {
           <AppButton data-testid="library-scan" variant="primary" @click="scanOpen = true">
             {{ t("library.scan") }}
           </AppButton>
-          <AppButton data-testid="library-review" @click="goReview">
-            {{ t("library.review") }}
+          <AppButton data-testid="library-auto-match" @click="matchOpen = true">
+            {{ t("library.autoMatch") }}
+          </AppButton>
+          <AppButton
+            data-testid="library-generate-plan"
+            variant="primary"
+            @click="planOpen = true"
+          >
+            {{ t("library.generatePlan") }}
           </AppButton>
           <AppButton data-testid="library-edit" @click="openSettings">
             {{ t("common.edit") }}
@@ -270,8 +326,19 @@ async function confirmDelete(): Promise<void> {
         {{ library.read_only_reason ?? t("errors.unknown") }} · {{ t("library.readOnlyBody") }}
       </Banner>
 
-      <section class="library-detail__section">
-        <h2>{{ t("library.overview") }}</h2>
+      <LibraryTabs :model-value="tab" @update:model-value="changeTab" />
+
+      <section
+        v-if="tab === 'overview'"
+        class="library-detail__section"
+        data-testid="library-overview-tab"
+      >
+        <div class="library-detail__section-head">
+          <h2>{{ t("library.overview") }}</h2>
+          <AppButton data-testid="library-review" @click="goReview">
+            {{ t("library.review") }}
+          </AppButton>
+        </div>
         <dl class="library-detail__stats" data-testid="library-stats">
           <div v-for="item in statItems" :key="item.label">
             <dt>{{ item.label }}</dt>
@@ -280,7 +347,7 @@ async function confirmDelete(): Promise<void> {
         </dl>
       </section>
 
-      <section class="library-detail__section">
+      <section v-if="tab === 'overview'" class="library-detail__section">
         <h2>{{ t("library.recentTasks") }}</h2>
         <p v-if="tasksLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
         <p v-else-if="tasksError" class="library-detail__inline-error">
@@ -321,17 +388,10 @@ async function confirmDelete(): Promise<void> {
         </div>
       </section>
 
-      <section class="library-detail__section">
+      <section v-if="tab === 'overview'" class="library-detail__section">
         <div class="library-detail__section-head">
           <h2>{{ t("library.recentPlans") }}</h2>
           <div class="library-detail__section-actions">
-            <AppButton
-              data-testid="library-generate-plan"
-              variant="primary"
-              @click="planOpen = true"
-            >
-              {{ t("library.generatePlan") }}
-            </AppButton>
             <RouterLink
               class="library-detail__link"
               data-testid="library-all-plans"
@@ -383,6 +443,119 @@ async function confirmDelete(): Promise<void> {
         </div>
       </section>
 
+      <section
+        v-else-if="tab === 'series'"
+        class="library-detail__section"
+        data-testid="series-placeholder"
+      >
+        <EmptyState
+          :title="t('library.series.emptyTitle')"
+          :description="t('library.series.emptyBody')"
+        />
+      </section>
+
+      <section
+        v-else-if="tab === 'exclusions'"
+        class="library-detail__section"
+        data-testid="exclusions-placeholder"
+      >
+        <EmptyState
+          :title="t('library.tabs.exclusions')"
+          :description="t('library.exclusions.description')"
+        />
+      </section>
+
+      <section
+        v-else-if="tab === 'templates'"
+        class="library-detail__section"
+        data-testid="templates-placeholder"
+      >
+        <EmptyState
+          :title="t('library.tabs.templates')"
+          :description="t('library.templates.placeholder')"
+        />
+      </section>
+
+      <section
+        v-else-if="tab === 'plans'"
+        class="library-detail__section"
+        data-testid="library-plans-tab"
+      >
+        <div class="library-detail__section-head">
+          <h2>{{ t("library.tabs.plans") }}</h2>
+          <div class="library-detail__section-actions">
+            <AppButton
+              data-testid="library-plans-generate"
+              variant="primary"
+              @click="planOpen = true"
+            >
+              {{ t("library.generatePlan") }}
+            </AppButton>
+            <RouterLink
+              class="library-detail__link"
+              :to="{ name: 'plans', query: { library_id: libraryId } }"
+            >
+              {{ t("library.allPlans") }}
+            </RouterLink>
+          </div>
+        </div>
+        <p v-if="plansTabTotal > 100" class="library-detail__muted">
+          {{ t("library.planLimit") }}
+        </p>
+        <p v-if="plansTabLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
+        <p v-else-if="plansTabError" class="library-detail__inline-error">
+          {{ plansTabError.message }}
+        </p>
+        <p v-else-if="plansTabItems.length === 0" class="library-detail__muted">
+          {{ t("library.noPlans") }}
+        </p>
+        <div v-else class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>{{ t("library.planMode") }}</th>
+                <th>{{ t("common.status") }}</th>
+                <th>{{ t("library.planItems") }}</th>
+                <th>{{ t("common.createdAt") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="plan in plansTabItems" :key="plan.id">
+                <td class="library-detail__number">#{{ plan.id }}</td>
+                <td>{{ t(`planMode.${plan.mode}`) }}</td>
+                <td>
+                  <StatusBadge
+                    :tone="toneForPlanStatus(plan.status)"
+                    :label="t(planStatusLabelKey(plan.status))"
+                  />
+                </td>
+                <td class="library-detail__number">
+                  {{
+                    plan.summary.items !== undefined
+                      ? formatCount(plan.summary.items)
+                      : t("common.notAvailable")
+                  }}
+                </td>
+                <td><RelativeTime :ms="plan.created_at_ms" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section
+        v-else-if="tab === 'danger'"
+        class="library-detail__section"
+        data-testid="library-danger-tab"
+      >
+        <DangerZone
+          :library="library"
+          :running-task-count="runningTaskCount"
+          @request-delete="openDelete"
+        />
+      </section>
+
       <ScanDialog
         :open="scanOpen"
         :library="library"
@@ -402,6 +575,18 @@ async function confirmDelete(): Promise<void> {
         :library="library"
         @update:open="onSettingsOpen"
         @saved="onSaved"
+      />
+
+      <ConfirmDialog
+        :open="matchOpen"
+        :title="t('library.autoMatchTitle')"
+        :description="t('library.autoMatchBody')"
+        :confirm-label="t('library.autoMatchConfirm')"
+        :cancel-label="t('common.cancel')"
+        :confirm-disabled="autoMatchMutation.isPending.value"
+        confirm-test-id="confirm-auto-match"
+        @update:open="matchOpen = $event"
+        @confirm="confirmAutoMatch"
       />
 
       <ConfirmDialog
