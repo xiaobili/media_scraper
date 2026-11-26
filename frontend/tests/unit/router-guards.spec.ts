@@ -18,7 +18,7 @@ function makeRouter() {
 }
 
 describe("router guards", () => {
-  it.each(["/sources", "/libraries", "/libraries/new", "/libraries/1"])(
+  it.each(["/sources", "/libraries", "/libraries/new", "/libraries/1", "/tasks"])(
     "sends unauthenticated %s to login with returnTo",
     async (path) => {
       const router = makeRouter();
@@ -30,7 +30,7 @@ describe("router guards", () => {
     },
   );
 
-  it("allows authenticated users into the asset pages", async () => {
+  it("allows authenticated users into the asset and task pages", async () => {
     const router = makeRouter();
     installGuards(router, fakeSession("authenticated"));
 
@@ -39,6 +39,9 @@ describe("router guards", () => {
 
     await router.push("/sources");
     expect(router.currentRoute.value.name).toBe("sources");
+
+    await router.push("/tasks");
+    expect(router.currentRoute.value.name).toBe("tasks");
   });
 
   it("matches asset routes before the numeric detail route and sets titles", async () => {
@@ -50,6 +53,8 @@ describe("router guards", () => {
     expect(router.resolve("/libraries").meta.titleKey).toBe("nav.libraries");
     expect(router.resolve("/libraries/new").meta.titleKey).toBe("library.createTitle");
     expect(router.resolve("/libraries/12").meta.titleKey).toBe("library.detailTitle");
+    expect(router.resolve("/tasks").name).toBe("tasks");
+    expect(router.resolve("/tasks").meta.titleKey).toBe("nav.tasks");
 
     await router.push("/libraries/abc");
     expect(router.currentRoute.value.name).toBe("dashboard");

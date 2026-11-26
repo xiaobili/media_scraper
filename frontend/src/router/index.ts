@@ -47,6 +47,12 @@ export const routes: RouteRecordRaw[] = [
         meta: { titleKey: "nav.dashboard" },
       },
       {
+        path: "tasks",
+        name: "tasks",
+        component: () => import("@/pages/TasksPage.vue"),
+        meta: { titleKey: "nav.tasks" },
+      },
+      {
         path: "sources",
         name: "sources",
         component: () => import("@/pages/SourcesPage.vue"),

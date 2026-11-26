@@ -1,4 +1,4 @@
-import { LayoutDashboard, LibraryBig, Server } from "@lucide/vue";
+import { LayoutDashboard, LibraryBig, ListTodo, Server } from "@lucide/vue";
 import type { Component } from "vue";
 
 export interface NavItem {
@@ -7,6 +7,7 @@ export interface NavItem {
   icon: Component;
   path: string;
   matchPrefix?: string;
+  badge?: "tasks";
 }
 
 export interface NavSection {
@@ -14,11 +15,20 @@ export interface NavSection {
   items: NavItem[];
 }
 
-// Stage 0 listed the dashboard only; Stage 1 adds the asset pages.
+// Stage 0 listed the dashboard only; Stage 1 adds the asset pages; Stage 2 adds tasks.
 export const navSections: NavSection[] = [
   {
     key: "nav.work",
-    items: [{ name: "dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard, path: "/" }],
+    items: [
+      { name: "dashboard", labelKey: "nav.dashboard", icon: LayoutDashboard, path: "/" },
+      {
+        name: "tasks",
+        labelKey: "nav.tasks",
+        icon: ListTodo,
+        path: "/tasks",
+        badge: "tasks",
+      },
+    ],
   },
   {
     key: "nav.assets",

@@ -12,6 +12,7 @@
     "actions": "操作",
     "status": "状态",
     "type": "类型",
+    "error": "错误",
     "createdAt": "创建时间",
     "progress": "进度",
     "save": "保存",
