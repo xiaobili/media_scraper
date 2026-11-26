@@ -1,25 +1,35 @@
 <script setup lang="ts">
-import { useQuery } from "@tanstack/vue-query";
-import { computed } from "vue";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute } from "vue-router";
 import { getLibrary } from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
-import { getPlan } from "@/api/plans";
+import { confirmPlan, executePlan, getPlan, retryFailedPlanItems, undoPlan } from "@/api/plans";
 import { queryKeys } from "@/api/query-keys";
+import { cancelTask, getTask, listTasks } from "@/api/tasks";
 import Banner from "@/components/base/Banner.vue";
+import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import RelativeTime from "@/components/base/RelativeTime.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
+import ConfirmArm from "@/components/plans/ConfirmArm.vue";
 import PlanActionBar from "@/components/plans/PlanActionBar.vue";
 import PlanLedger from "@/components/plans/PlanLedger.vue";
 import PlanSummaryBar from "@/components/plans/PlanSummaryBar.vue";
+import PlanTaskStrip from "@/components/plans/PlanTaskStrip.vue";
+import TaskDrawer from "@/components/tasks/TaskDrawer.vue";
+import { translateError } from "@/i18n/errors";
 import { planItemCounts } from "@/lib/plan";
 import { planModeLabelKey, planStatusLabelKey, toneForPlanStatus } from "@/lib/labels";
+import { useToastStore } from "@/stores/toast";
 
 const { t } = useI18n();
+const translate = (key: string): string => t(key);
 const route = useRoute();
+const queryClient = useQueryClient();
+const toast = useToastStore();
 const planId = Number(route.params.id);
 
 const planQuery = useQuery({
@@ -75,6 +85,250 @@ const resultLine = computed(() => {
     failed: counts.failed,
   });
 });
+
+const armOpen = ref(false);
+const executeOpen = ref(false);
+const undoOpen = ref(false);
+const cancelOpen = ref(false);
+const actionLocked = ref(false);
+const actionError = ref("");
+const trackedTaskId = ref<number | null>(null);
+const drawerTaskId = ref<number | null>(null);
+
+function handleActionError(error: unknown): void {
+  const appError = normalizeError(error);
+  actionError.value = translateError(translate, appError.code, appError.message);
+}
+
+const confirmMutation = useMutation({
+  mutationFn: (id: number) => confirmPlan(id),
+  onMutate: () => {
+    actionError.value = "";
+  },
+  onSuccess: (updated) => {
+    queryClient.setQueryData(queryKeys.plan(planId), updated);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot });
+    toast.push("success", t("plan.confirm.done"));
+    armOpen.value = false;
+  },
+  onError: handleActionError,
+  onSettled: () => {
+    actionLocked.value = false;
+  },
+});
+
+const executeMutation = useMutation({
+  mutationFn: (id: number) => executePlan(id),
+  onMutate: () => {
+    actionError.value = "";
+  },
+  onSuccess: (task) => {
+    trackedTaskId.value = task.id;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.planRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+    toast.push("success", t("plan.execute.started"));
+    executeOpen.value = false;
+  },
+  onError: handleActionError,
+  onSettled: () => {
+    actionLocked.value = false;
+  },
+});
+
+const retryMutation = useMutation({
+  mutationFn: (id: number) => retryFailedPlanItems(id),
+  onMutate: () => {
+    actionError.value = "";
+  },
+  onSuccess: (task) => {
+    trackedTaskId.value = task.id;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.planRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+    toast.push("success", t("plan.retry.started"));
+  },
+  onError: handleActionError,
+  onSettled: () => {
+    actionLocked.value = false;
+  },
+});
+
+const undoMutation = useMutation({
+  mutationFn: (id: number) => undoPlan(id),
+  onMutate: () => {
+    actionError.value = "";
+  },
+  onSuccess: (task) => {
+    trackedTaskId.value = task.id;
+    void queryClient.invalidateQueries({ queryKey: queryKeys.planRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+    toast.push("success", t("plan.undo.started"));
+    undoOpen.value = false;
+  },
+  onError: handleActionError,
+  onSettled: () => {
+    actionLocked.value = false;
+  },
+});
+
+const cancelMutation = useMutation({
+  mutationFn: (taskId: number) => cancelTask(taskId),
+  onMutate: () => {
+    actionError.value = "";
+  },
+  onSuccess: (updated) => {
+    queryClient.setQueryData(queryKeys.task(updated.id), updated);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+    toast.push("success", t("plan.cancel.started"));
+    cancelOpen.value = false;
+  },
+  onError: handleActionError,
+  onSettled: () => {
+    actionLocked.value = false;
+  },
+});
+
+const busy = computed(
+  () =>
+    actionLocked.value ||
+    confirmMutation.isPending.value ||
+    executeMutation.isPending.value ||
+    retryMutation.isPending.value ||
+    undoMutation.isPending.value ||
+    cancelMutation.isPending.value,
+);
+
+function openArm(): void {
+  if (busy.value) return;
+  armOpen.value = true;
+}
+
+function confirmArm(): void {
+  if (busy.value) return;
+  actionLocked.value = true;
+  confirmMutation.mutate(planId);
+}
+
+function openExecute(): void {
+  if (busy.value || readOnly.value) return;
+  executeOpen.value = true;
+}
+
+function confirmExecute(): void {
+  if (busy.value) return;
+  actionLocked.value = true;
+  executeMutation.mutate(planId);
+}
+
+function retryFailed(): void {
+  if (busy.value || readOnly.value) return;
+  actionLocked.value = true;
+  retryMutation.mutate(planId);
+}
+
+function openUndo(): void {
+  if (busy.value || readOnly.value) return;
+  undoOpen.value = true;
+}
+
+function confirmUndo(): void {
+  if (busy.value) return;
+  actionLocked.value = true;
+  undoMutation.mutate(planId);
+}
+
+const activeTaskType = computed<"execute" | "undo" | null>(() => {
+  const value = plan.value;
+  if (!value) return null;
+  if (value.status === "undoing") return "undo";
+  if (value.status === "executing") return value.kind === "undo" ? "undo" : "execute";
+  return null;
+});
+
+const planTasksQuery = useQuery({
+  queryKey: computed(() => {
+    const value = plan.value;
+    const type = activeTaskType.value;
+    if (value === null || type === null) return ["plan-active-task", "none"] as const;
+    return queryKeys.tasks({ type, library_id: value.library_id, page_size: 50 });
+  }),
+  queryFn: () =>
+    listTasks({
+      type: activeTaskType.value as "execute" | "undo",
+      library_id: plan.value?.library_id as number,
+      page_size: 50,
+    }),
+  enabled: computed(() => activeTaskType.value !== null && plan.value !== null),
+  refetchInterval: 3_000,
+});
+
+const matchedTask = computed(() => {
+  const value = plan.value;
+  if (!value) return null;
+  return (
+    planTasksQuery.data.value?.items.find(
+      (task) =>
+        task.plan_id === value.id && (task.status === "pending" || task.status === "running"),
+    ) ?? null
+  );
+});
+
+const trackedTaskQuery = useQuery({
+  queryKey: computed(() => queryKeys.task(trackedTaskId.value ?? 0)),
+  queryFn: () => getTask(trackedTaskId.value as number),
+  enabled: computed(() => trackedTaskId.value !== null),
+  refetchInterval: (query) => {
+    const status = query.state.data?.status;
+    return status === "pending" || status === "running" ? 2_000 : false;
+  },
+});
+
+const displayTask = computed(() => trackedTaskQuery.data.value ?? matchedTask.value);
+const showTaskStrip = computed(
+  () =>
+    (plan.value?.status === "executing" || plan.value?.status === "undoing") &&
+    displayTask.value !== null,
+);
+const canCancelTask = computed(
+  () =>
+    displayTask.value !== null &&
+    (displayTask.value.status === "pending" || displayTask.value.status === "running"),
+);
+
+function viewTask(): void {
+  if (displayTask.value === null) return;
+  drawerTaskId.value = displayTask.value.id;
+}
+
+function openCancel(): void {
+  if (!canCancelTask.value || busy.value) return;
+  cancelOpen.value = true;
+}
+
+function confirmCancel(): void {
+  const task = displayTask.value;
+  if (!task || busy.value) return;
+  actionLocked.value = true;
+  cancelMutation.mutate(task.id);
+}
+
+function onDrawerOpen(open: boolean): void {
+  if (!open) drawerTaskId.value = null;
+}
+
+function onExecuteOpen(open: boolean): void {
+  if (!open) executeOpen.value = false;
+}
+
+function onUndoOpen(open: boolean): void {
+  if (!open) undoOpen.value = false;
+}
+
+function onCancelOpen(open: boolean): void {
+  if (!open) cancelOpen.value = false;
+}
 </script>
 
 <template>
@@ -142,11 +396,35 @@ const resultLine = computed(() => {
           {{ t("plan.libraryError") }}
         </Banner>
 
+        <p v-if="actionError" class="plan-detail__error" role="alert">{{ actionError }}</p>
+
         <PlanActionBar
           :plan="plan"
           :read-only="readOnly"
           :writable-known="writableKnown"
           :read-only-reason="readOnlyReason"
+          :busy="busy"
+          @confirm="openArm"
+          @execute="openExecute"
+          @retry-failed="retryFailed"
+          @undo="openUndo"
+        />
+
+        <ConfirmArm
+          v-if="armOpen"
+          :count="itemCount"
+          :busy="busy"
+          @confirm="confirmArm"
+          @cancel="armOpen = false"
+        />
+
+        <PlanTaskStrip
+          v-if="showTaskStrip && displayTask"
+          :task="displayTask"
+          :can-cancel="canCancelTask"
+          :busy="busy"
+          @view="viewTask"
+          @cancel="openCancel"
         />
 
         <p v-if="resultLine" class="plan-detail__result" data-testid="plan-result">
@@ -156,6 +434,46 @@ const resultLine = computed(() => {
 
       <PlanSummaryBar :plan="plan" />
       <PlanLedger :plan="plan" />
+
+      <ConfirmDialog
+        :open="executeOpen"
+        :title="t('plan.execute.title', { count: itemCount })"
+        :description="t('plan.execute.body')"
+        :confirm-label="t('plan.actions.execute')"
+        :cancel-label="t('common.cancel')"
+        confirm-test-id="plan-execute-confirm"
+        @update:open="onExecuteOpen"
+        @confirm="confirmExecute"
+      />
+
+      <ConfirmDialog
+        :open="undoOpen"
+        :title="t('plan.undo.title')"
+        :description="t('plan.undo.body', { count: itemCount })"
+        :confirm-label="t('plan.actions.undo')"
+        :cancel-label="t('common.cancel')"
+        danger
+        confirm-test-id="plan-undo-confirm"
+        @update:open="onUndoOpen"
+        @confirm="confirmUndo"
+      />
+
+      <ConfirmDialog
+        :open="cancelOpen"
+        :title="t('plan.cancel.title')"
+        :description="t('plan.cancel.body')"
+        :confirm-label="t('plan.actions.cancelTask')"
+        :cancel-label="t('common.cancel')"
+        confirm-test-id="plan-cancel-confirm"
+        @update:open="onCancelOpen"
+        @confirm="confirmCancel"
+      />
+
+      <TaskDrawer
+        :open="drawerTaskId !== null"
+        :task-id="drawerTaskId"
+        @update:open="onDrawerOpen"
+      />
     </template>
   </div>
 </template>
@@ -205,6 +523,11 @@ const resultLine = computed(() => {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.plan-detail__error {
+  color: var(--danger);
+  font-size: var(--text-sm);
 }
 
 .plan-detail__skeleton {

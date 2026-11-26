@@ -1,11 +1,13 @@
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
 import type { App } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
 import type { Library } from "@/domain/library";
-import { planDetailSchema } from "@/domain/plan";
+import { planDetailSchema, type PlanDetail } from "@/domain/plan";
+import { taskDetailSchema } from "@/domain/task";
 import { i18n } from "@/i18n";
 import PlanDetailPage from "@/pages/PlanDetailPage.vue";
 
@@ -105,10 +107,23 @@ const plan = planDetailSchema.parse({
   ],
 });
 
+const executeTask = taskDetailSchema.parse({
+  id: 9,
+  type: "execute",
+  status: "running",
+  progress: 0.5,
+  counts: { done: 1, total: 3 },
+  library_id: 3,
+  plan_id: 42,
+  created_at_ms: 1,
+});
+
 async function mountPage(path = "/plans/42") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false, retryDelay: 0 }, mutations: { retry: false } },
   });
+  const pinia = createPinia();
+  setActivePinia(pinia);
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -125,7 +140,7 @@ async function mountPage(path = "/plans/42") {
     },
   };
   const wrapper = mount(PlanDetailPage, {
-    global: { plugins: [i18n, router, queryPlugin] },
+    global: { plugins: [i18n, pinia, router, queryPlugin] },
     attachTo: document.body,
   });
   await flushPromises();
@@ -136,6 +151,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(plansApi.getPlan).mockResolvedValue(plan);
   vi.mocked(librariesApi.getLibrary).mockResolvedValue(library);
+  vi.mocked(tasksApi.getTask).mockResolvedValue(executeTask);
   vi.mocked(tasksApi.listTasks).mockResolvedValue({
     items: [],
     total: 0,
@@ -215,5 +231,95 @@ describe("PlanDetailPage", () => {
     const { wrapper } = await mountPage("/plans/42");
     await vi.waitFor(() => expect(wrapper.text()).toContain("执行计划不存在"));
     expect(wrapper.find(".error-state__retry").exists()).toBe(true);
+  });
+
+  it("arms, requires the checkbox and confirms the plan", async () => {
+    vi.mocked(plansApi.confirmPlan).mockResolvedValue({ ...plan, status: "confirmed" });
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-action-confirm"]').trigger("click");
+    expect(wrapper.find('[data-testid="confirm-arm"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="confirm-arm-submit"]').attributes("disabled")).toBeDefined();
+    await wrapper.get('[data-testid="confirm-arm-checkbox"]').setValue(true);
+    await wrapper.get('[data-testid="confirm-arm-submit"]').trigger("click");
+    await flushPromises();
+    expect(plansApi.confirmPlan).toHaveBeenCalledWith(42);
+    expect(wrapper.get('[data-testid="plan-status"]').text()).toContain("已确认");
+  });
+
+  it("executes after confirmation and tracks the returned task", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "confirmed" });
+    vi.mocked(plansApi.executePlan).mockResolvedValue(executeTask);
+    vi.mocked(tasksApi.getTask).mockResolvedValue(executeTask);
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-action-execute"]').trigger("click");
+    expect(document.body.textContent).toContain("目标已存在则默认跳过");
+    document.querySelector<HTMLButtonElement>('[data-testid="plan-execute-confirm"]')!.click();
+    await flushPromises();
+    expect(plansApi.executePlan).toHaveBeenCalledWith(42);
+    expect(tasksApi.getTask).toHaveBeenCalledWith(9);
+  });
+
+  it("retries failed items", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "partial" });
+    vi.mocked(plansApi.retryFailedPlanItems).mockResolvedValue({ ...executeTask, id: 10 });
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-action-retry"]').trigger("click");
+    await flushPromises();
+    expect(plansApi.retryFailedPlanItems).toHaveBeenCalledWith(42);
+  });
+
+  it("undoes a completed plan after confirmation", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "completed" });
+    vi.mocked(plansApi.undoPlan).mockResolvedValue({ ...executeTask, id: 11, type: "undo" });
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-action-undo"]').trigger("click");
+    document.querySelector<HTMLButtonElement>('[data-testid="plan-undo-confirm"]')!.click();
+    await flushPromises();
+    expect(plansApi.undoPlan).toHaveBeenCalledWith(42);
+  });
+
+  it("does not call confirm twice while the mutation is pending", async () => {
+    let resolve!: (value: PlanDetail) => void;
+    vi.mocked(plansApi.confirmPlan).mockReturnValue(new Promise((r) => (resolve = r)));
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-action-confirm"]').trigger("click");
+    await wrapper.get('[data-testid="confirm-arm-checkbox"]').setValue(true);
+    await wrapper.get('[data-testid="confirm-arm-submit"]').trigger("click");
+    await wrapper.get('[data-testid="confirm-arm-submit"]').trigger("click");
+    expect(plansApi.confirmPlan).toHaveBeenCalledTimes(1);
+    resolve({ ...plan, status: "confirmed" });
+    await flushPromises();
+  });
+
+  it("shows progress for an executing plan and cancels its task", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "executing" });
+    vi.mocked(tasksApi.listTasks).mockResolvedValue({
+      items: [{ ...executeTask, plan_id: 42 }],
+      total: 1,
+      page: 1,
+      page_size: 50,
+    });
+    vi.mocked(tasksApi.cancelTask).mockResolvedValue({ ...executeTask, cancel_requested: true });
+    const { wrapper } = await mountPage("/plans/42");
+    expect(wrapper.find('[data-testid="plan-task-strip"]').exists()).toBe(true);
+    await wrapper.get('[data-testid="plan-task-cancel"]').trigger("click");
+    document.querySelector<HTMLButtonElement>('[data-testid="plan-cancel-confirm"]')!.click();
+    await flushPromises();
+    expect(tasksApi.cancelTask).toHaveBeenCalledWith(9);
+  });
+
+  it("opens the task drawer from the plan task strip", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "executing" });
+    vi.mocked(tasksApi.listTasks).mockResolvedValue({
+      items: [{ ...executeTask, plan_id: 42 }],
+      total: 1,
+      page: 1,
+      page_size: 50,
+    });
+    vi.mocked(tasksApi.getTask).mockResolvedValue(executeTask);
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-task-view"]').trigger("click");
+    await flushPromises();
+    expect(tasksApi.getTask).toHaveBeenCalledWith(9);
   });
 });
