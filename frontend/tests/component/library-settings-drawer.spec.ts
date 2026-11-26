@@ -153,4 +153,70 @@ describe("LibrarySettingsDrawer", () => {
     expect(document.body.textContent).toContain("没有权限执行该操作。");
     expect(wrapper.emitted("saved")).toBeUndefined();
   });
+
+  it("prefills execution settings", async () => {
+    await mountDrawer(
+      makeLibrary({
+        execution_concurrency: 8,
+        write_options: {
+          nfo: false,
+          images: {
+            enabled: false,
+            poster: false,
+            fanart: true,
+            season_poster: true,
+            thumb: true,
+          },
+        },
+      }),
+    );
+
+    expect(inputFor("settings-concurrency").value).toBe("8");
+    expect(inputFor("settings-write-nfo").checked).toBe(false);
+    expect(inputFor("settings-write-images").checked).toBe(false);
+    expect(inputFor("settings-write-poster").checked).toBe(false);
+    expect(inputFor("settings-write-poster").disabled).toBe(true);
+  });
+
+  it("saves concurrency and the full write options when changed", async () => {
+    await mountDrawer(makeLibrary());
+    await setInput("settings-concurrency", "2");
+    inputFor("settings-write-nfo").checked = false;
+    inputFor("settings-write-nfo").dispatchEvent(new Event("change", { bubbles: true }));
+    await nextTick();
+    await save();
+
+    expect(librariesApi.updateLibrary).toHaveBeenCalledWith(10, {
+      execution_concurrency: 2,
+      write_options: {
+        nfo: false,
+        images: {
+          enabled: true,
+          poster: true,
+          fanart: true,
+          season_poster: true,
+          thumb: true,
+        },
+      },
+    });
+  });
+
+  it("rejects concurrency outside 1-16 without calling the API", async () => {
+    await mountDrawer(makeLibrary());
+    await setInput("settings-concurrency", "17");
+    await save();
+
+    expect(document.body.textContent).toContain("执行并发必须是 1 到 16 的整数。");
+    expect(librariesApi.updateLibrary).not.toHaveBeenCalled();
+  });
+
+  it("keeps sub-toggle values when image writing is disabled", async () => {
+    await mountDrawer(makeLibrary());
+    inputFor("settings-write-images").checked = false;
+    inputFor("settings-write-images").dispatchEvent(new Event("change", { bubbles: true }));
+    await nextTick();
+
+    expect(inputFor("settings-write-poster").disabled).toBe(true);
+    expect(inputFor("settings-write-poster").checked).toBe(true);
+  });
 });

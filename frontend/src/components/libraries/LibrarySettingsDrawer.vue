@@ -11,9 +11,11 @@ import {
   choiceFromFallback,
   defaultProviderFor,
   fallbackFromChoice,
+  writeOptionsEqual,
   type FallbackChoice,
   type Library,
   type Provider,
+  type WriteOptions,
 } from "@/domain/library";
 import { translateError } from "@/i18n/errors";
 
@@ -31,6 +33,14 @@ const provider = ref<Provider>("tmdb");
 const fallback = ref<FallbackChoice>("none");
 const language = ref("zh-CN");
 const autoExecute = ref(false);
+const nfoWrite = ref(true);
+const imageWrite = ref(true);
+const posterWrite = ref(true);
+const fanartWrite = ref(true);
+const seasonPosterWrite = ref(true);
+const thumbWrite = ref(true);
+const concurrency = ref("4");
+const concurrencyError = ref("");
 const nameError = ref("");
 const formError = ref("");
 const submitting = ref(false);
@@ -52,6 +62,15 @@ function reset(): void {
   fallback.value = choiceFromFallback(props.library.provider_fallback);
   language.value = props.library.language;
   autoExecute.value = props.library.auto_execute;
+  const options = props.library.write_options;
+  nfoWrite.value = options.nfo;
+  imageWrite.value = options.images.enabled;
+  posterWrite.value = options.images.poster;
+  fanartWrite.value = options.images.fanart;
+  seasonPosterWrite.value = options.images.season_poster;
+  thumbWrite.value = options.images.thumb;
+  concurrency.value = String(props.library.execution_concurrency);
+  concurrencyError.value = "";
   nameError.value = "";
   formError.value = "";
 }
@@ -85,6 +104,13 @@ async function save(): Promise<void> {
       : "";
   if (nameError.value) return;
 
+  const concurrencyValue = Number(concurrency.value);
+  concurrencyError.value =
+    Number.isInteger(concurrencyValue) && concurrencyValue >= 1 && concurrencyValue <= 16
+      ? ""
+      : t("library.writeOptions.executionConcurrencyInvalid");
+  if (concurrencyError.value) return;
+
   const changes: LibraryUpdate = {};
   if (trimmedName !== props.library.name) changes.name = trimmedName;
 
@@ -97,6 +123,22 @@ async function save(): Promise<void> {
   if (language.value !== props.library.language) changes.language = language.value;
   if (autoExecute.value !== props.library.auto_execute) {
     changes.auto_execute = autoExecute.value;
+  }
+  if (concurrencyValue !== props.library.execution_concurrency) {
+    changes.execution_concurrency = concurrencyValue;
+  }
+  const writeOptions: WriteOptions = {
+    nfo: nfoWrite.value,
+    images: {
+      enabled: imageWrite.value,
+      poster: posterWrite.value,
+      fanart: fanartWrite.value,
+      season_poster: seasonPosterWrite.value,
+      thumb: thumbWrite.value,
+    },
+  };
+  if (!writeOptionsEqual(writeOptions, props.library.write_options)) {
+    changes.write_options = writeOptions;
   }
 
   if (Object.keys(changes).length === 0) {
@@ -197,6 +239,58 @@ async function save(): Promise<void> {
       </label>
       <p class="settings__note">{{ t("library.autoExecuteNote") }}</p>
 
+      <section class="settings__section">
+        <h3 class="settings__section-title">{{ t("library.writeOptions.sectionTitle") }}</h3>
+
+        <label class="settings__check" data-testid="settings-write-nfo">
+          <input v-model="nfoWrite" type="checkbox" />
+          <span>{{ t("library.writeOptions.nfo") }}</span>
+        </label>
+
+        <label class="settings__check" data-testid="settings-write-images">
+          <input v-model="imageWrite" type="checkbox" />
+          <span>{{ t("library.writeOptions.images") }}</span>
+        </label>
+
+        <div class="settings__subchecks">
+          <label class="settings__check" data-testid="settings-write-poster">
+            <input v-model="posterWrite" type="checkbox" :disabled="!imageWrite" />
+            <span>{{ t("library.writeOptions.poster") }}</span>
+          </label>
+          <label class="settings__check" data-testid="settings-write-fanart">
+            <input v-model="fanartWrite" type="checkbox" :disabled="!imageWrite" />
+            <span>{{ t("library.writeOptions.fanart") }}</span>
+          </label>
+          <label class="settings__check" data-testid="settings-write-season-poster">
+            <input v-model="seasonPosterWrite" type="checkbox" :disabled="!imageWrite" />
+            <span>{{ t("library.writeOptions.seasonPoster") }}</span>
+          </label>
+          <label class="settings__check" data-testid="settings-write-thumb">
+            <input v-model="thumbWrite" type="checkbox" :disabled="!imageWrite" />
+            <span>{{ t("library.writeOptions.thumb") }}</span>
+          </label>
+        </div>
+
+        <Field
+          id="settings-concurrency"
+          :label="t('library.writeOptions.executionConcurrency')"
+          :error="concurrencyError"
+        >
+          <template #default="{ id, describedBy, invalid }">
+            <AppInput
+              :id="id"
+              v-model="concurrency"
+              data-testid="settings-concurrency"
+              :described-by="describedBy"
+              :invalid="invalid"
+            />
+          </template>
+        </Field>
+        <p class="settings__note">
+          {{ t("library.writeOptions.executionConcurrencyHint") }}
+        </p>
+      </section>
+
       <div class="settings__actions">
         <AppButton type="button" @click="close">{{ t("common.cancel") }}</AppButton>
         <AppButton
@@ -243,6 +337,25 @@ async function save(): Promise<void> {
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
+}
+
+.settings__section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.settings__section-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.settings__subchecks {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-4);
 }
 
 .settings__note,

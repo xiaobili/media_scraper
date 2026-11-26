@@ -277,6 +277,18 @@
     "language": "语言",
     "autoExecute": "自动执行",
     "autoExecuteNote": "预留；当前版本生成计划后不会自动执行。",
+    "writeOptions": {
+      "sectionTitle": "写入与执行",
+      "nfo": "写入元数据（NFO）",
+      "images": "写入图片",
+      "poster": "剧集海报",
+      "fanart": "剧集背景图",
+      "seasonPoster": "季海报",
+      "thumb": "单集缩略图",
+      "executionConcurrency": "执行并发",
+      "executionConcurrencyHint": "同时处理的计划条目数，范围 1–16；网盘库实际上限为 4。",
+      "executionConcurrencyInvalid": "执行并发必须是 1 到 16 的整数。"
+    },
     "useDefaultsNote": "排除规则与命名模板使用库默认值；编辑入口在后续阶段提供。",
     "lastScan": "上次扫描",
     "neverScanned": "从未扫描",
