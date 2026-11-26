@@ -81,6 +81,7 @@ function makeRouter() {
       { path: "/plans", name: "plans", component: { template: "<div />" } },
       { path: "/plans/:id", name: "planDetail", component: { template: "<div />" } },
       { path: "/tasks", name: "tasks", component: { template: "<div />" } },
+      { path: "/settings", name: "settings", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
   });

@@ -32,4 +32,19 @@ describe("SegmentedControl", () => {
       expect(radio.attributes("disabled")).toBeDefined();
     }
   });
+
+  it("applies a test id prefix to each option input", () => {
+    const wrapper = mount(SegmentedControl, {
+      props: {
+        modelValue: "tv",
+        options,
+        name: "theme",
+        testIdPrefix: "theme",
+      },
+    });
+
+    expect(wrapper.get("[data-testid='theme-tv']").element.tagName).toBe("INPUT");
+    expect(wrapper.get("[data-testid='theme-anime']").element.tagName).toBe("INPUT");
+    expect(wrapper.get("[data-testid='theme-movie']").element.tagName).toBe("INPUT");
+  });
 });

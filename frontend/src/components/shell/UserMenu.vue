@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { normalizeError } from "@/api/normalize";
 import { translateError } from "@/i18n/errors";
 import { useSessionStore } from "@/stores/session";
@@ -34,7 +34,13 @@ async function logout(): Promise<void> {
   <details class="user-menu">
     <summary class="user-menu__summary">{{ session.user?.username ?? t("auth.logout") }}</summary>
     <div class="user-menu__panel">
-      <p class="user-menu__settings" aria-disabled="true">{{ t("nav.settings") }}</p>
+      <RouterLink
+        class="user-menu__settings"
+        data-testid="user-settings"
+        :to="{ name: 'settings' }"
+      >
+        {{ t("nav.settings") }}
+      </RouterLink>
       <p v-if="error" class="user-menu__error" role="alert">{{ error }}</p>
       <button
         v-if="!session.authDisabled"
@@ -88,8 +94,14 @@ async function logout(): Promise<void> {
 
 .user-menu__settings {
   padding: var(--space-2);
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.user-menu__settings:hover {
+  background: var(--surface-1);
+  color: var(--text);
 }
 
 .user-menu__logout {

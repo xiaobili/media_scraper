@@ -5,6 +5,7 @@ defineProps<{
   name: string;
   label?: string;
   disabled?: boolean;
+  testIdPrefix?: string;
 }>();
 
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
@@ -25,6 +26,7 @@ function onChange(event: Event): void {
         :value="option.value"
         :checked="modelValue === option.value"
         :disabled="disabled"
+        :data-testid="testIdPrefix ? `${testIdPrefix}-${option.value}` : undefined"
         @change="onChange"
       />
       <span class="segmented__label">{{ option.label }}</span>

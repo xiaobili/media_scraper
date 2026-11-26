@@ -5,6 +5,7 @@ import {
   LibraryBig,
   ListTodo,
   Server,
+  Settings,
 } from "@lucide/vue";
 import type { Component } from "vue";
 
@@ -68,6 +69,18 @@ export const navSections: NavSection[] = [
         excludeNames: ["review"],
       },
       { name: "sources", labelKey: "nav.sources", icon: Server, path: "/sources" },
+    ],
+  },
+  {
+    key: "nav.system",
+    items: [
+      {
+        name: "settings",
+        labelKey: "nav.settings",
+        icon: Settings,
+        path: "/settings",
+        matchPrefix: "/settings",
+      },
     ],
   },
 ];
