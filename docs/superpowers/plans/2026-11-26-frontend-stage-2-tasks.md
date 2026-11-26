@@ -892,7 +892,6 @@ async function mountHarness(options: { enabled?: boolean } = {}) {
   await flushPromises();
   return { wrapper, queryClient, store: useActivityStore(pinia) };
 }
-```
 it("updates task caches from progress events", async () => {
   const { queryClient, store } = await mountHarness();
   queryClient.setQueryData(queryKeys.tasks({ status: "running", page_size: 100 }), {
