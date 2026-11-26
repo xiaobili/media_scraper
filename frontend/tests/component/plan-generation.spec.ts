@@ -2,6 +2,7 @@ import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, h, type App } from "vue";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { queryKeys } from "@/api/query-keys";
 import { usePlanGeneration } from "@/composables/usePlanGeneration";
 import { taskDetailSchema } from "@/domain/task";
 
@@ -21,6 +22,7 @@ const task = taskDetailSchema.parse({
 });
 
 const ready = vi.fn();
+let activeWrapper: ReturnType<typeof mount> | null = null;
 
 const Host = defineComponent({
   setup() {
@@ -39,7 +41,9 @@ function mountHost() {
       app.use(VueQueryPlugin, { queryClient });
     },
   };
-  return mount(Host, { global: { plugins: [queryPlugin] } });
+  const wrapper = mount(Host, { global: { plugins: [queryPlugin] } });
+  activeWrapper = wrapper;
+  return { wrapper, queryClient };
 }
 
 beforeEach(() => {
@@ -48,6 +52,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  activeWrapper?.unmount();
+  activeWrapper = null;
   document.body.innerHTML = "";
 });
 
@@ -59,10 +65,59 @@ describe("usePlanGeneration", () => {
       result: { plan_id: 42 },
       progress: 1,
     });
-    const wrapper = mountHost();
+    const { wrapper } = mountHost();
     await wrapper.get('[data-testid="start"]').trigger("click");
     await flushPromises();
     await vi.waitFor(() => expect(ready).toHaveBeenCalledWith(42));
+  });
+
+  it("refetches when SSE marks the task succeeded without result.plan_id", async () => {
+    vi.mocked(tasksApi.getTask)
+      .mockResolvedValueOnce({ ...task, status: "pending" })
+      .mockResolvedValueOnce({
+        ...task,
+        status: "succeeded",
+        result: { plan_id: 42 },
+        progress: 1,
+      });
+    const { wrapper, queryClient } = mountHost();
+    await wrapper.get('[data-testid="start"]').trigger("click");
+    await flushPromises();
+    expect(tasksApi.getTask).toHaveBeenCalledTimes(1);
+
+    queryClient.setQueryData(queryKeys.task(9), {
+      ...task,
+      status: "succeeded",
+      progress: 1,
+      result: null,
+    });
+    await flushPromises();
+
+    await vi.waitFor(() => expect(tasksApi.getTask).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(ready).toHaveBeenCalledWith(42));
+  });
+
+  it("polls a pending plan task until it succeeds", async () => {
+    vi.useFakeTimers();
+    vi.mocked(tasksApi.getTask)
+      .mockResolvedValueOnce({ ...task, status: "pending" })
+      .mockResolvedValueOnce({
+        ...task,
+        status: "succeeded",
+        result: { plan_id: 42 },
+        progress: 1,
+      });
+    const { wrapper } = mountHost();
+    await wrapper.get('[data-testid="start"]').trigger("click");
+    await flushPromises();
+    expect(tasksApi.getTask).toHaveBeenCalledTimes(1);
+
+    await vi.advanceTimersByTimeAsync(1_600);
+    await flushPromises();
+
+    expect(tasksApi.getTask).toHaveBeenCalledTimes(2);
+    expect(ready).toHaveBeenCalledWith(42);
+    vi.useRealTimers();
   });
 
   it("does not navigate when the plan task fails", async () => {
@@ -72,7 +127,7 @@ describe("usePlanGeneration", () => {
       progress: 1,
       error_message: "没有可执行的文件",
     });
-    const wrapper = mountHost();
+    const { wrapper } = mountHost();
     await wrapper.get('[data-testid="start"]').trigger("click");
     await flushPromises();
     await vi.waitFor(() => expect(tasksApi.getTask).toHaveBeenCalledWith(9));

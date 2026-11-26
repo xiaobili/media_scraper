@@ -10,6 +10,7 @@ export interface PlanGenerationOptions {
 
 export function usePlanGeneration(options: PlanGenerationOptions) {
   const taskId = ref<number | null>(null);
+  let refetchedAfterFinish = false;
 
   const taskQuery = useQuery({
     queryKey: computed(() => queryKeys.task(taskId.value ?? 0)),
@@ -27,23 +28,38 @@ export function usePlanGeneration(options: PlanGenerationOptions) {
       if (!task || task.id !== taskId.value) return;
       if (task.status === "succeeded") {
         const planId = planIdForTask(task);
+        if (planId !== null) {
+          taskId.value = null;
+          options.onReady(planId);
+          return;
+        }
+        // SSE task.finished patches the cached status without the result
+        // payload. Refetch once to read result.plan_id before giving up.
+        if (!refetchedAfterFinish) {
+          refetchedAfterFinish = true;
+          void taskQuery.refetch();
+          return;
+        }
         taskId.value = null;
-        if (planId !== null) options.onReady(planId);
       } else if (
         task.status === "failed" ||
         task.status === "canceled" ||
         task.status === "interrupted"
       ) {
         taskId.value = null;
+      } else {
+        refetchedAfterFinish = false;
       }
     },
   );
 
   function start(id: number): void {
+    refetchedAfterFinish = false;
     taskId.value = id;
   }
 
   function stop(): void {
+    refetchedAfterFinish = false;
     taskId.value = null;
   }
 
