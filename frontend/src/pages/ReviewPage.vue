@@ -1,29 +1,37 @@
 <script setup lang="ts">
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tanstack/vue-query";
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { getLibrary } from "@/api/libraries";
-import { normalizeError } from "@/api/normalize";
+import { normalizeError, type AppError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
 import {
   clearSeriesMatch,
   getSeries,
   ignoreSeries,
+  listCandidates,
   listSeries,
   listSeriesFiles,
+  matchSeries,
   scrapeSeries,
   unignoreSeries,
+  type CandidateParams,
   type SeriesFilters,
 } from "@/api/series";
 import AppButton from "@/components/base/AppButton.vue";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
+import Drawer from "@/components/base/Drawer.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
+import CandidatePanel from "@/components/media/CandidatePanel.vue";
 import ReviewQueue from "@/components/media/ReviewQueue.vue";
 import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
-import type { Series, SeriesState } from "@/domain/series";
+import { useMediaQuery } from "@/composables/useMediaQuery";
+import type { Provider } from "@/domain/library";
+import type { Candidate, Series, SeriesState } from "@/domain/series";
 import { translateError } from "@/i18n/errors";
+import { isEditableTarget, nextSeriesId, sortSeriesForReview } from "@/lib/review";
 import { changeReviewFilters, parseReviewFilters, reviewFilterQuery, REVIEW_STATES } from "@/lib/review-filters";
 import { rememberReviewLibrary } from "@/lib/review-entry";
 import { useToastStore } from "@/stores/toast";
@@ -42,6 +50,14 @@ const filters = computed(() => parseReviewFilters(route.query as Record<string, 
 const selectedId = computed<number | null>(() => filters.value.series ?? null);
 const mobileDetail = ref(Boolean(filters.value.series));
 const clearOpen = ref(false);
+const candidateOpen = ref(false);
+const candidateSearched = ref(false);
+const submittedQuery = ref("");
+const submittedProvider = ref<Provider | null>(null);
+const candidateActionError = ref<AppError | null>(null);
+const busySubjectId = ref<string | null>(null);
+const queueRef = ref<{ focusSearch: () => void } | null>(null);
+const wide = useMediaQuery("(min-width: 1280px)");
 
 const listFilters = computed<SeriesFilters>(() => {
   const next: SeriesFilters = {
@@ -98,11 +114,33 @@ const filesQuery = useQuery({
   staleTime: 30_000,
 });
 
+const candidateParams = computed<CandidateParams>(() => {
+  const params: CandidateParams = {};
+  if (submittedQuery.value) params.query = submittedQuery.value;
+  if (submittedProvider.value) params.provider = submittedProvider.value;
+  return params;
+});
+
+const candidateQuery = useQuery({
+  queryKey: computed(() => queryKeys.candidates(selectedId.value ?? 0, candidateParams.value)),
+  queryFn: ({ signal }) =>
+    listCandidates(selectedId.value as number, candidateParams.value, { signal }),
+  enabled: computed(() => candidateSearched.value && selectedId.value !== null),
+  placeholderData: keepPreviousData,
+  staleTime: 30_000,
+  retry: 1,
+});
+
 const library = computed(() => libraryQuery.data.value ?? null);
 const series = computed<Series[]>(() => seriesQuery.data.value?.items ?? []);
 const total = computed(() => seriesQuery.data.value?.total ?? 0);
 const selectedSeries = computed<Series | null>(() => detailQuery.data.value ?? null);
 const files = computed(() => filesQuery.data.value ?? []);
+const candidates = computed(() => candidateQuery.data.value ?? []);
+const candidateError = computed<AppError | null>(() => {
+  if (candidateActionError.value) return candidateActionError.value;
+  return candidateQuery.error.value ? normalizeError(candidateQuery.error.value) : null;
+});
 
 const emptyCounts: Record<SeriesState, number | null> = {
   unmatched: null,
@@ -128,6 +166,11 @@ const filesError = computed(() =>
 
 watch(selectedId, (id) => {
   mobileDetail.value = id !== null;
+  candidateSearched.value = false;
+  submittedQuery.value = "";
+  submittedProvider.value = null;
+  candidateOpen.value = false;
+  candidateActionError.value = null;
 });
 
 function updateFilters(patch: Partial<ReturnType<typeof parseReviewFilters>>): void {
@@ -205,6 +248,158 @@ function handleUnignore(): void {
   if (selectedId.value === null) return;
   ignoreMutation.mutate(false);
 }
+
+function onSearch(payload: { query: string; provider: Provider | null }): void {
+  submittedQuery.value = payload.query;
+  submittedProvider.value = payload.provider;
+  candidateSearched.value = true;
+  candidateActionError.value = null;
+}
+
+function retryCandidates(): void {
+  candidateActionError.value = null;
+  void candidateQuery.refetch();
+}
+
+const lockMutation = useMutation({
+  mutationFn: (payload: { provider: Provider; subjectId: string }) =>
+    matchSeries(selectedId.value as number, {
+      provider: payload.provider,
+      subject_id: payload.subjectId,
+      lock: true,
+    }),
+  onSuccess: () => {
+    candidateActionError.value = null;
+    toast.push("success", t("review.candidateLocked"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.seriesRoot });
+  },
+  onError: (error) => {
+    candidateActionError.value = normalizeError(error);
+  },
+  onSettled: () => {
+    busySubjectId.value = null;
+  },
+});
+
+function lockCandidate(candidate: Candidate): void {
+  if (selectedId.value === null || busySubjectId.value !== null) return;
+  busySubjectId.value = candidate.subject_id;
+  candidateActionError.value = null;
+  lockMutation.mutate({ provider: candidate.provider, subjectId: candidate.subject_id });
+}
+
+function manualLock(payload: { provider: Provider; subjectId: string }): void {
+  if (selectedId.value === null || busySubjectId.value !== null) return;
+  busySubjectId.value = payload.subjectId;
+  candidateActionError.value = null;
+  lockMutation.mutate(payload);
+}
+
+async function lockAndScrape(candidate: Candidate): Promise<void> {
+  const id = selectedId.value;
+  if (id === null || busySubjectId.value !== null) return;
+
+  busySubjectId.value = candidate.subject_id;
+  candidateActionError.value = null;
+
+  try {
+    await matchSeries(id, {
+      provider: candidate.provider,
+      subject_id: candidate.subject_id,
+      lock: true,
+    });
+  } catch (error) {
+    candidateActionError.value = normalizeError(error);
+    busySubjectId.value = null;
+    return;
+  }
+
+  toast.push("success", t("review.candidateLocked"));
+  void queryClient.invalidateQueries({ queryKey: queryKeys.seriesRoot });
+
+  try {
+    await scrapeSeries(id, {});
+    toast.push("success", t("review.scrapeStarted"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+  } catch (error) {
+    const appError = normalizeError(error);
+    candidateActionError.value = appError;
+    toast.push("error", t("review.candidateScrapeFailed", { message: appError.message }));
+  } finally {
+    busySubjectId.value = null;
+  }
+}
+
+function moveSelection(direction: 1 | -1): void {
+  const ids = sortSeriesForReview(series.value).map((item) => item.id);
+  const next = nextSeriesId(ids, selectedId.value, direction);
+  if (next === null || next === selectedId.value) return;
+  selectSeries(next);
+  void nextTick(() => {
+    document.querySelector<HTMLElement>(`[data-testid="series-row-${next}"]`)?.focus();
+  });
+}
+
+function handleKeydown(event: KeyboardEvent): void {
+  if (document.querySelector('[role="alertdialog"]') !== null) return;
+
+  const key = event.key;
+  if (isEditableTarget(event.target) && key !== "Escape") return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+  if (key === "Escape") {
+    if (candidateOpen.value) {
+      candidateOpen.value = false;
+    } else if (mobileDetail.value) {
+      backToQueue();
+    }
+    return;
+  }
+
+  if (document.querySelector('[role="dialog"]') !== null) return;
+
+  if (key === "j" || key === "J") {
+    moveSelection(1);
+    return;
+  }
+  if (key === "k" || key === "K") {
+    moveSelection(-1);
+    return;
+  }
+  if (key === "Enter") {
+    if (selectedId.value !== null) mobileDetail.value = true;
+    return;
+  }
+  if (key === "l" || key === "L") {
+    const first = candidates.value[0];
+    if (!first) {
+      toast.push("info", t("review.keyboard.noCandidate"));
+    } else {
+      lockCandidate(first);
+    }
+    return;
+  }
+  if (key === "s" || key === "S") {
+    if (!selectedSeries.value?.provider) {
+      toast.push("info", t("review.keyboard.unmatched"));
+    } else {
+      handleScrape();
+    }
+    return;
+  }
+  if (key === "/") {
+    event.preventDefault();
+    queueRef.value?.focusSearch();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener("keydown", handleKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("keydown", handleKeydown);
+});
 </script>
 
 <template>
@@ -255,6 +450,7 @@ function handleUnignore(): void {
       <div class="review__grid">
         <section class="review__queue-column">
           <ReviewQueue
+            ref="queueRef"
             :series="series"
             :counts="counts"
             :filters="filters"
@@ -308,15 +504,56 @@ function handleUnignore(): void {
             @clear-match="clearOpen = true"
             @ignore="handleIgnore"
             @unignore="handleUnignore"
+            @open-candidates="candidateOpen = true"
           />
         </section>
 
-        <aside class="review__candidates">
-          <h2 class="review__candidates-title">{{ t("review.candidates") }}</h2>
-          <p class="review__placeholder">{{ t("review.candidateInitial") }}</p>
+        <aside v-if="wide && selectedSeries" class="review__candidates">
+          <CandidatePanel
+            :series="selectedSeries"
+            :candidates="candidates"
+            :loading="candidateQuery.isFetching.value"
+            :error="candidateError"
+            :searched="candidateSearched"
+            :searched-query="submittedQuery"
+            :searched-provider="submittedProvider"
+            :busy-subject-id="busySubjectId"
+            @search="onSearch"
+            @lock="lockCandidate"
+            @lock-and-scrape="lockAndScrape"
+            @manual-lock="manualLock"
+            @retry="retryCandidates"
+          />
         </aside>
       </div>
     </template>
+
+    <Drawer
+      v-if="!wide"
+      :open="candidateOpen"
+      :title="t('review.candidates')"
+      :description="t('review.candidateSearch')"
+      placement="auto"
+      @update:open="candidateOpen = $event"
+    >
+      <div v-if="selectedSeries" data-testid="candidate-drawer">
+        <CandidatePanel
+          :series="selectedSeries"
+          :candidates="candidates"
+          :loading="candidateQuery.isFetching.value"
+          :error="candidateError"
+          :searched="candidateSearched"
+          :searched-query="submittedQuery"
+          :searched-provider="submittedProvider"
+          :busy-subject-id="busySubjectId"
+          @search="onSearch"
+          @lock="lockCandidate"
+          @lock-and-scrape="lockAndScrape"
+          @manual-lock="manualLock"
+          @retry="retryCandidates"
+        />
+      </div>
+    </Drawer>
 
     <ConfirmDialog
       :open="clearOpen"

@@ -196,3 +196,163 @@ describe("ReviewPage shell", () => {
     expect(wrapper.get("[data-testid='detail-scrape']").attributes("disabled")).toBeUndefined();
   });
 });
+
+const candidate: Candidate = {
+  provider: "tmdb",
+  subject_id: "100",
+  media_type: "tv",
+  title: "Show",
+  original_title: null,
+  year: 2020,
+  poster_url: null,
+  overview: null,
+  total_episodes: 10,
+  popularity: 12,
+  vote_average: 8.1,
+  confidence: 0.94,
+};
+
+const task: Task = {
+  id: 9,
+  type: "scrape",
+  status: "pending",
+  progress: 0,
+  counts: {},
+  library_id: 3,
+  plan_id: null,
+  retry_of_task_id: null,
+  params: {},
+  result: null,
+  error_code: null,
+  error_message: null,
+  cancel_requested: false,
+  created_at_ms: 1,
+  started_at_ms: null,
+  finished_at_ms: null,
+};
+
+function pressKey(key: string): void {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+}
+
+describe("ReviewPage candidates and keyboard", () => {
+  it("does not request candidates until the user searches", async () => {
+    const { wrapper } = await mountPage("/libraries/3/review?series=2");
+    expect(seriesApi.listCandidates).not.toHaveBeenCalled();
+    await wrapper.get("[data-testid='candidate-query'] input").setValue("Show");
+    await wrapper.get("[data-testid='candidate-search']").trigger("click");
+    await flushPromises();
+    expect(seriesApi.listCandidates).toHaveBeenCalledWith(
+      2,
+      { query: "Show", provider: undefined },
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("locks a candidate and invalidates the series cache", async () => {
+    const { wrapper, queryClient } = await mountPage("/libraries/3/review?series=2");
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    vi.mocked(seriesApi.listCandidates).mockResolvedValue([candidate]);
+    await wrapper.get("[data-testid='candidate-query'] input").setValue("Show");
+    await wrapper.get("[data-testid='candidate-search']").trigger("click");
+    await flushPromises();
+    vi.mocked(seriesApi.matchSeries).mockResolvedValue({
+      ...low,
+      match_state: "locked",
+      locked: true,
+    });
+    await wrapper.get("[data-testid='candidate-lock-100']").trigger("click");
+    await flushPromises();
+    expect(seriesApi.matchSeries).toHaveBeenCalledWith(2, {
+      provider: "tmdb",
+      subject_id: "100",
+      lock: true,
+    });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.seriesRoot });
+  });
+
+  it("keeps the lock when scraping fails after lock-and-scrape", async () => {
+    const { wrapper } = await mountPage("/libraries/3/review?series=2");
+    vi.mocked(seriesApi.listCandidates).mockResolvedValue([candidate]);
+    vi.mocked(seriesApi.matchSeries).mockResolvedValue({
+      ...low,
+      match_state: "locked",
+      locked: true,
+    });
+    vi.mocked(seriesApi.scrapeSeries).mockRejectedValue(
+      new AppError(42201, "元数据源返回错误", 422),
+    );
+    await wrapper.get("[data-testid='candidate-query'] input").setValue("Show");
+    await wrapper.get("[data-testid='candidate-search']").trigger("click");
+    await flushPromises();
+    await wrapper.get("[data-testid='candidate-lock-scrape-100']").trigger("click");
+    await flushPromises();
+    expect(seriesApi.matchSeries).toHaveBeenCalled();
+    expect(wrapper.text()).toContain("42201");
+    expect(wrapper.text()).toContain("元数据源返回错误");
+  });
+
+  it("clears the match after confirmation", async () => {
+    const { wrapper } = await mountPage("/libraries/3/review?series=2");
+    await wrapper.get("[data-testid='detail-clear']").trigger("click");
+    const confirm = document.querySelector<HTMLButtonElement>("[data-testid='confirm-clear']");
+    expect(confirm).not.toBeNull();
+    confirm!.click();
+    await flushPromises();
+    expect(seriesApi.clearSeriesMatch).toHaveBeenCalledWith(2);
+  });
+
+  it("locks the first candidate with L and scrapes with S", async () => {
+    const { wrapper } = await mountPage("/libraries/3/review?series=2");
+    vi.mocked(seriesApi.listCandidates).mockResolvedValue([candidate]);
+    await wrapper.get("[data-testid='candidate-query'] input").setValue("Show");
+    await wrapper.get("[data-testid='candidate-search']").trigger("click");
+    await flushPromises();
+    vi.mocked(seriesApi.matchSeries).mockResolvedValue({
+      ...low,
+      match_state: "locked",
+      locked: true,
+    });
+    pressKey("l");
+    await flushPromises();
+    expect(seriesApi.matchSeries).toHaveBeenCalled();
+    vi.mocked(seriesApi.scrapeSeries).mockResolvedValue(task);
+    pressKey("s");
+    await flushPromises();
+    expect(seriesApi.scrapeSeries).toHaveBeenCalledWith(2, {});
+  });
+
+  it("ignores J/K/L/S while typing", async () => {
+    const { wrapper } = await mountPage();
+    const input = wrapper.get("[data-testid='review-search'] input");
+    await input.trigger("keydown", { key: "j" });
+    expect(seriesApi.matchSeries).not.toHaveBeenCalled();
+    expect(seriesApi.scrapeSeries).not.toHaveBeenCalled();
+  });
+
+  it("moves selection with J and K and updates the URL", async () => {
+    const { wrapper, router } = await mountPage();
+    // low_confidence 排在前：当前页顺序为 low(id 2) → high(id 1)。
+    pressKey("j");
+    await flushPromises();
+    expect(router.currentRoute.value.query.series).toBe("2");
+    pressKey("j");
+    await flushPromises();
+    expect(router.currentRoute.value.query.series).toBe("1");
+    pressKey("k");
+    await flushPromises();
+    expect(router.currentRoute.value.query.series).toBe("2");
+  });
+
+  it("focuses the queue search with / and closes the candidate drawer with Esc", async () => {
+    const { wrapper } = await mountPage("/libraries/3/review?series=2", { wide: false });
+    await wrapper.get("[data-testid='detail-candidates']").trigger("click");
+    expect(document.querySelector("[data-testid='candidate-drawer']")).not.toBeNull();
+    pressKey("Escape");
+    await flushPromises();
+    expect(document.querySelector("[data-testid='candidate-drawer']")).toBeNull();
+    pressKey("/");
+    await flushPromises();
+    expect(document.activeElement).toBe(wrapper.get("[data-testid='review-search'] input").element);
+  });
+});
