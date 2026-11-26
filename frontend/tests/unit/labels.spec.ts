@@ -5,12 +5,17 @@ import {
   indexStateLabelKey,
   mediaTypeLabelKey,
   parseStateLabelKey,
+  planActionLabelKey,
+  planItemStatusLabelKey,
+  planKindLabelKey,
+  planModeLabelKey,
   planStatusLabelKey,
   providerLabelKey,
   seriesStateLabelKey,
   sourceTypeLabelKey,
   taskStatusLabelKey,
   taskTypeLabelKey,
+  toneForPlanItemStatus,
   toneForPlanStatus,
   toneForSeriesState,
   toneForTaskStatus,
@@ -71,6 +76,20 @@ describe("review label mapping", () => {
     expect(parseStateLabelKey("unrecognized")).toBe("parseState.unrecognized");
     expect(parseStateLabelKey("mystery")).toBe("parseState.unknown");
     expect(indexStateLabelKey("missing")).toBe("indexState.missing");
+  });
+});
+
+describe("plan label mapping", () => {
+  it("maps plan kinds, modes, actions and item statuses", () => {
+    expect(planKindLabelKey("apply")).toBe("plan.kind.apply");
+    expect(planModeLabelKey("archive")).toBe("planMode.archive");
+    expect(planActionLabelKey("rename")).toBe("plan.action.rename");
+    expect(planItemStatusLabelKey("skipped")).toBe("plan.itemStatus.skipped");
+    expect(toneForPlanItemStatus("succeeded")).toBe("success");
+    expect(toneForPlanItemStatus("failed")).toBe("danger");
+    expect(toneForPlanItemStatus("skipped")).toBe("warning");
+    expect(toneForPlanItemStatus("pending")).toBe("muted");
+    expect(toneForPlanItemStatus("undone")).toBe("muted");
   });
 });
 

@@ -1,5 +1,8 @@
 import type { MediaType, Provider } from "@/domain/library";
+import type { PlanAction, PlanItemStatus, PlanKind, PlanMode, PlanStatus } from "@/domain/plan";
 import type { SeriesState } from "@/domain/series";
+
+export type { PlanAction, PlanItemStatus, PlanKind, PlanMode, PlanStatus } from "@/domain/plan";
 
 export type Tone = "success" | "info" | "warning" | "danger" | "muted";
 
@@ -7,18 +10,6 @@ export type TaskType = "scan" | "match" | "scrape" | "plan" | "execute" | "undo"
 
 export type TaskStatus =
   "pending" | "running" | "succeeded" | "partial" | "failed" | "canceled" | "interrupted";
-
-export type PlanStatus =
-  | "draft"
-  | "confirmed"
-  | "executing"
-  | "completed"
-  | "partial"
-  | "failed"
-  | "canceled"
-  | "undoing"
-  | "undone"
-  | "partially_undone";
 
 export type SourceType = "local" | "openlist";
 
@@ -44,6 +35,22 @@ export function taskStatusLabelKey(status: TaskStatus): string {
 
 export function planStatusLabelKey(status: PlanStatus): string {
   return `planStatus.${status}`;
+}
+
+export function planKindLabelKey(kind: PlanKind): string {
+  return `plan.kind.${kind}`;
+}
+
+export function planModeLabelKey(mode: PlanMode): string {
+  return `planMode.${mode}`;
+}
+
+export function planActionLabelKey(action: PlanAction): string {
+  return `plan.action.${action}`;
+}
+
+export function planItemStatusLabelKey(status: PlanItemStatus): string {
+  return `plan.itemStatus.${status}`;
 }
 
 export function seriesStateLabelKey(state: SeriesState): string {
@@ -125,6 +132,20 @@ export function toneForPlanStatus(status: PlanStatus): Tone {
       return "danger";
     case "draft":
     case "canceled":
+    case "undone":
+      return "muted";
+  }
+}
+
+export function toneForPlanItemStatus(status: PlanItemStatus): Tone {
+  switch (status) {
+    case "succeeded":
+      return "success";
+    case "skipped":
+      return "warning";
+    case "failed":
+      return "danger";
+    case "pending":
     case "undone":
       return "muted";
   }

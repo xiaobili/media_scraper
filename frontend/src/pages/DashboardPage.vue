@@ -19,7 +19,7 @@ import TaskDrawer from "@/components/tasks/TaskDrawer.vue";
 import TaskProgress from "@/components/tasks/TaskProgress.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import type { Library } from "@/domain/library";
-import type { PlanSummarySummary } from "@/domain/plan";
+import type { PlanSummary } from "@/domain/plan";
 import type { TaskSummary } from "@/domain/task";
 import { formatCount } from "@/lib/format";
 import { mediaTypeLabelKey, taskTypeLabelKey } from "@/lib/labels";
@@ -58,7 +58,7 @@ const libraries = computed<Library[]>(() => librariesQuery.data.value ?? []);
 const sources = computed(() => sourcesQuery.data.value ?? []);
 const runningTasks = computed<TaskSummary[]>(() => runningQuery.data.value?.items ?? []);
 const failedTasks = computed<TaskSummary[]>(() => failedQuery.data.value?.items ?? []);
-const draftPlans = computed<PlanSummarySummary[]>(() => plansQuery.data.value?.items ?? []);
+const draftPlans = computed<PlanSummary[]>(() => plansQuery.data.value?.items ?? []);
 
 const librariesLoading = computed(() => librariesQuery.isPending.value);
 const librariesError = computed(() => {
@@ -90,7 +90,7 @@ function countText(value: number | undefined, failed: boolean): string {
 type QueueRow =
   | { kind: "failed"; id: number; task: TaskSummary }
   | { kind: "review"; id: number; library: Library }
-  | { kind: "plan"; id: number; plan: PlanSummarySummary }
+  | { kind: "plan"; id: number; plan: PlanSummary }
   | { kind: "running"; id: number; task: TaskSummary };
 
 const queueRows = computed<QueueRow[]>(() => {
@@ -113,7 +113,7 @@ function sourceName(endpointId: number): string {
   return sources.value.find((source) => source.id === endpointId)?.name ?? t("common.notAvailable");
 }
 
-function planLibrary(plan: PlanSummarySummary): Library | null {
+function planLibrary(plan: PlanSummary): Library | null {
   if (plan.library_id === undefined) return null;
   return libraries.value.find((library) => library.id === plan.library_id) ?? null;
 }

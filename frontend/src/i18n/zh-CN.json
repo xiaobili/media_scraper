@@ -44,7 +44,8 @@
     "settings": "设置",
     "devTokens": "设计 token",
     "toggleSidebar": "切换侧栏",
-    "review": "审核"
+    "review": "审核",
+    "plans": "执行计划"
   },
   "auth": {
     "loginTitle": "登录",
@@ -93,6 +94,7 @@
     "draftPlanRow": "计划 #{id} 已生成，尚未确认",
     "viewTask": "查看任务",
     "viewLibrary": "查看媒体库",
+    "viewPlan": "查看计划",
     "libraries": "媒体库",
     "libraryMeta": "{series} 剧集 / {episodes} 单集 / {pending} 待审核",
     "startScan": "开始扫描",
@@ -127,6 +129,7 @@
     "duration": "耗时",
     "library": "媒体库",
     "view": "详情",
+    "viewPlan": "查看计划",
     "cancel": "取消任务",
     "retry": "重试",
     "cancelled": "已请求取消，任务将在当前步骤后停止",
@@ -303,6 +306,8 @@
     "recentPlans": "最近计划",
     "planMode": "模式",
     "planItems": "条目",
+    "generatePlan": "生成执行计划",
+    "allPlans": "查看全部计划",
     "noTasks": "本库还没有任务。",
     "noPlans": "本库还没有执行计划。",
     "detailTitle": "媒体库详情",
@@ -374,6 +379,130 @@
     "rename_in_place": "原地重命名",
     "archive": "整理归档"
   },
+  "plan": {
+    "title": "执行计划",
+    "description": "生成、确认、执行与撤销文件整理批次。",
+    "listTitle": "执行计划",
+    "listDescription": "按媒体库查看计划批次；确认是执行前的闸门，撤销是执行后的常驻入口。",
+    "detailTitle": "执行计划",
+    "emptyTitle": "还没有执行计划",
+    "emptyBody": "先生成执行计划；只有已匹配的剧集才会进入计划。",
+    "emptyFilteredBody": "当前筛选没有计划。",
+    "noLibrariesTitle": "还没有媒体库",
+    "noLibrariesBody": "先创建媒体库，再生成执行计划。",
+    "library": "媒体库",
+    "backToList": "返回计划列表",
+    "readOnlyUnknown": "无法确认媒体库写入能力，写入动作已禁用。",
+    "libraryError": "无法读取媒体库状态；写入动作已禁用。",
+    "result": "成功 {succeeded} · 跳过 {skipped} · 失败 {failed}",
+    "badge": "计划待处理 {count} 条",
+    "filters": {
+      "status": "状态",
+      "action": "动作",
+      "series": "剧集",
+      "all": "全部",
+      "allSeries": "全部剧集"
+    },
+    "kind": {
+      "apply": "整理计划",
+      "undo": "撤销记录"
+    },
+    "action": {
+      "rename": "重命名",
+      "archive": "归档",
+      "undo": "撤销"
+    },
+    "itemStatus": {
+      "pending": "待处理",
+      "skipped": "已跳过",
+      "succeeded": "已完成",
+      "failed": "失败",
+      "undone": "已撤销"
+    },
+    "actions": {
+      "confirm": "确认计划",
+      "execute": "执行计划",
+      "retry": "重试失败条目",
+      "undo": "撤销这批变更",
+      "cancelTask": "取消任务",
+      "viewTask": "查看任务"
+    },
+    "summary": {
+      "items": "条目 {count}",
+      "rename": "原地重命名 {count}",
+      "archive": "整理归档 {count}",
+      "nfo": "NFO {count}",
+      "images": "图片 {count}",
+      "note": "执行时逐条校验源文件大小与修改时间；冲突默认跳过，不覆盖。"
+    },
+    "sidecars": {
+      "unknown": "未知产物"
+    },
+    "chain": {
+      "undoOf": "撤销计划 #{plan}",
+      "original": "原计划 #{plan}"
+    },
+    "confirmArm": {
+      "body": "确认只表示你同意这份变更清单；确认后仍不会写入文件。下一步才是执行。",
+      "checkbox": "我已逐条查看变更",
+      "submit": "确认这 {count} 条变更"
+    },
+    "confirm": {
+      "title": "确认计划",
+      "body": "确认后仍不会写入文件；下一步才是执行。",
+      "done": "计划已确认。"
+    },
+    "execute": {
+      "title": "执行这 {count} 条变更",
+      "body": "执行会移动 / 重命名文件并写入 NFO 与图片；执行时逐条校验源文件，目标已存在则默认跳过。",
+      "readOnlyTitle": "只读媒体库不能执行",
+      "readOnlyBody": "该媒体库为只读；可以生成和确认计划，但不能执行。",
+      "started": "执行任务已创建。"
+    },
+    "retry": {
+      "title": "重试失败条目",
+      "body": "只重跑失败条目；已成功与已跳过的条目保持不变。",
+      "started": "重试任务已创建。"
+    },
+    "undo": {
+      "title": "撤销这批变更",
+      "body": "将撤销 {count} 条；只删除本工具新建的 NFO / 图片 / 空目录；被外部修改的条目会跳过并报告。",
+      "readOnlyTitle": "只读媒体库不能撤销",
+      "readOnlyBody": "该媒体库为只读；撤销同样需要写入权限。",
+      "started": "撤销任务已创建。"
+    },
+    "cancel": {
+      "title": "取消执行任务",
+      "body": "取消会在当前条目完成后生效；已完成与已跳过的条目不会回滚。",
+      "started": "已请求取消；当前条目完成后停止。"
+    },
+    "ledger": {
+      "before": "执行前",
+      "after": "执行后",
+      "status": "状态",
+      "action": "动作",
+      "source": "源路径",
+      "target": "目标路径",
+      "sidecars": "产物",
+      "error": "错误",
+      "shown": "显示 {shown} / {total}",
+      "empty": "没有符合筛选的条目。",
+      "noItems": "该计划没有可执行条目。请检查扫描与匹配状态。"
+    },
+    "create": {
+      "title": "生成执行计划",
+      "description": "只生成计划，不写文件。确认与执行是两步。",
+      "mode": "模式",
+      "renameHint": "只重命名视频文件，保持所在目录不变。",
+      "archiveHint": "按剧集与季目录整理归档，可能移动文件。",
+      "readOnlyNote": "该媒体库为只读；可以生成和确认计划，但不能执行。",
+      "submit": "生成计划",
+      "started": "计划生成任务已创建。",
+      "generating": "正在生成计划…",
+      "ready": "计划已生成。",
+      "failed": "计划生成失败，请到任务中心查看原因。"
+    }
+  },
   "errors": {
     "40001": "参数校验失败。",
     "40101": "登录已失效，请重新登录。",
@@ -414,6 +543,7 @@
   },
   "review": {
     "title": "审核工作台",
+    "generatePlan": "去生成执行计划",
     "badge": "{count} 个待审核",
     "entryTitle": "选择媒体库审核",
     "entryDescription": "选择要审核的媒体库。",

@@ -9,7 +9,7 @@ import { queryKeys } from "@/api/query-keys";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import TaskDrawer from "@/components/tasks/TaskDrawer.vue";
 import type { Library } from "@/domain/library";
-import type { PlanSummarySummary } from "@/domain/plan";
+import type { PlanSummary } from "@/domain/plan";
 import type { Source } from "@/domain/source";
 import type { Task, TaskSummary } from "@/domain/task";
 import { i18n } from "@/i18n";
@@ -122,13 +122,18 @@ const runningTask: TaskSummary = {
   created_at_ms: now - 60_000,
 };
 
-const draftPlan: PlanSummarySummary = {
+const draftPlan: PlanSummary = {
   id: 42,
   library_id: 1,
+  kind: "apply",
   mode: "archive",
   status: "draft",
+  undo_of_plan_id: null,
   summary: { items: 128 },
   created_at_ms: now - 180_000,
+  confirmed_at_ms: null,
+  executed_at_ms: null,
+  undone_at_ms: null,
 };
 
 const taskDetail: Task = {
@@ -296,12 +301,9 @@ describe("DashboardPage", () => {
   });
 
   it("shows an unavailable plan row when the library is unknown", async () => {
-    const planWithoutLibrary: PlanSummarySummary = {
-      id: draftPlan.id,
-      mode: draftPlan.mode,
-      status: draftPlan.status,
-      summary: draftPlan.summary,
-      created_at_ms: draftPlan.created_at_ms,
+    const planWithoutLibrary: PlanSummary = {
+      ...draftPlan,
+      library_id: 999,
     };
     vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
       items: [planWithoutLibrary],

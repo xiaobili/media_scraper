@@ -10,7 +10,7 @@ import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import type { Library } from "@/domain/library";
-import type { PlanSummarySummary } from "@/domain/plan";
+import type { PlanSummary } from "@/domain/plan";
 import type { Source } from "@/domain/source";
 import type { Task, TaskSummary } from "@/domain/task";
 import { i18n } from "@/i18n";
@@ -114,12 +114,18 @@ const scanTask: Task = {
   finished_at_ms: null,
 };
 
-const plan: PlanSummarySummary = {
+const plan: PlanSummary = {
   id: 42,
+  library_id: 10,
+  kind: "apply",
   mode: "archive",
   status: "confirmed",
+  undo_of_plan_id: null,
   summary: { items: 128 },
   created_at_ms: Date.now() - 2 * 60_000,
+  confirmed_at_ms: null,
+  executed_at_ms: null,
+  undone_at_ms: null,
 };
 
 async function mountPage() {

@@ -84,6 +84,8 @@ describe("recent plans", () => {
           items: [
             {
               id: 42,
+              library_id: 3,
+              kind: "apply",
               mode: "archive",
               status: "confirmed",
               summary: { items: 128, archive: 128 },
@@ -118,6 +120,8 @@ describe("recent plans", () => {
             items: [
               {
                 id: 43,
+                library_id: 3,
+                kind: "apply",
                 mode: "rename_in_place",
                 status: "draft",
                 created_at_ms: 1,

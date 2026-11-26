@@ -20,7 +20,7 @@ import StatusBadge from "@/components/base/StatusBadge.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import type { Library } from "@/domain/library";
-import type { PlanSummarySummary } from "@/domain/plan";
+import type { PlanSummary } from "@/domain/plan";
 import type { Source } from "@/domain/source";
 import type { TaskSummary } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
@@ -60,7 +60,7 @@ const plansQuery = useQuery({
 const library = computed<Library | null>(() => libraryQuery.data.value ?? null);
 const sources = computed<Source[]>(() => sourcesQuery.data.value ?? []);
 const tasks = computed<TaskSummary[]>(() => tasksQuery.data.value?.items.slice(0, 5) ?? []);
-const plans = computed<PlanSummarySummary[]>(() => plansQuery.data.value?.items.slice(0, 3) ?? []);
+const plans = computed<PlanSummary[]>(() => plansQuery.data.value?.items.slice(0, 3) ?? []);
 const queryError = computed(() =>
   libraryQuery.error.value ? normalizeError(libraryQuery.error.value) : null,
 );
