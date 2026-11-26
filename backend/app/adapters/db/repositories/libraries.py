@@ -15,6 +15,7 @@ from app.errors import Conflict
 _SELECT = (
     "SELECT id, name, endpoint_id, root_path, media_type, default_provider, "
     "provider_fallback_json, language, exclusions_json, templates_json, "
+    "execution_concurrency, write_options_json, "
     "scan_schedule, auto_execute, writable, last_scan_at_ms, "
     "created_at_ms, updated_at_ms FROM libraries"
 )
@@ -34,6 +35,8 @@ def _to_library(row: RowMapping) -> Library:
         language=str(row["language"]),
         exclusions=dict(json.loads(row["exclusions_json"])),
         templates=dict(json.loads(row["templates_json"])),
+        execution_concurrency=int(row["execution_concurrency"]),
+        write_options=dict(json.loads(row["write_options_json"])),
         scan_schedule=str(row["scan_schedule"]) if row["scan_schedule"] is not None else None,
         auto_execute=bool(row["auto_execute"]),
         writable=bool(row["writable"]),
@@ -93,6 +96,8 @@ class LibraryRepository:
         auto_execute: bool,
         writable: bool,
         now_ms: int,
+        execution_concurrency: int = 4,
+        write_options: dict[str, object] | None = None,
     ) -> Library:
         try:
             with self._db.write() as connection:
@@ -102,15 +107,18 @@ class LibraryRepository:
                             "INSERT INTO libraries "
                             "(name, endpoint_id, root_path, root_path_key, media_type, "
                             "default_provider, provider_fallback_json, language, "
-                            "exclusions_json, templates_json, auto_execute, writable, "
+                            "exclusions_json, templates_json, execution_concurrency, "
+                            "write_options_json, auto_execute, writable, "
                             "created_at_ms, updated_at_ms) "
                             "VALUES (:name, :endpoint_id, :root_path, :root_path_key, "
                             ":media_type, :default_provider, :provider_fallback_json, "
                             ":language, :exclusions_json, :templates_json, "
+                            ":execution_concurrency, COALESCE(:write_options_json, '{}'), "
                             ":auto_execute, :writable, :now_ms, :now_ms) "
                             "RETURNING id, name, endpoint_id, root_path, media_type, "
                             "default_provider, provider_fallback_json, language, "
-                            "exclusions_json, templates_json, scan_schedule, "
+                            "exclusions_json, templates_json, execution_concurrency, "
+                            "write_options_json, scan_schedule, "
                             "auto_execute, writable, last_scan_at_ms, "
                             "created_at_ms, updated_at_ms"
                         ),
@@ -127,6 +135,12 @@ class LibraryRepository:
                             "language": language,
                             "exclusions_json": json.dumps(exclusions, ensure_ascii=False),
                             "templates_json": json.dumps(templates, ensure_ascii=False),
+                            "execution_concurrency": execution_concurrency,
+                            "write_options_json": (
+                                json.dumps(write_options, ensure_ascii=False)
+                                if write_options is not None
+                                else None
+                            ),
                             "auto_execute": int(auto_execute),
                             "writable": int(writable),
                             "now_ms": now_ms,
@@ -154,6 +168,8 @@ class LibraryRepository:
         auto_execute: bool,
         writable: bool,
         now_ms: int,
+        execution_concurrency: int | None = None,
+        write_options: dict[str, object] | None = None,
     ) -> Library:
         try:
             with self._db.write() as connection:
@@ -167,12 +183,17 @@ class LibraryRepository:
                             "provider_fallback_json = :provider_fallback_json, "
                             "language = :language, exclusions_json = :exclusions_json, "
                             "templates_json = :templates_json, "
+                            "execution_concurrency = COALESCE(:execution_concurrency, "
+                            "execution_concurrency), "
+                            "write_options_json = COALESCE(:write_options_json, "
+                            "write_options_json), "
                             "auto_execute = :auto_execute, writable = :writable, "
                             "updated_at_ms = :now_ms, row_version = row_version + 1 "
                             "WHERE id = :library_id "
                             "RETURNING id, name, endpoint_id, root_path, media_type, "
                             "default_provider, provider_fallback_json, language, "
-                            "exclusions_json, templates_json, scan_schedule, "
+                            "exclusions_json, templates_json, execution_concurrency, "
+                            "write_options_json, scan_schedule, "
                             "auto_execute, writable, last_scan_at_ms, "
                             "created_at_ms, updated_at_ms"
                         ),
@@ -189,6 +210,12 @@ class LibraryRepository:
                             "language": language,
                             "exclusions_json": json.dumps(exclusions, ensure_ascii=False),
                             "templates_json": json.dumps(templates, ensure_ascii=False),
+                            "execution_concurrency": execution_concurrency,
+                            "write_options_json": (
+                                json.dumps(write_options, ensure_ascii=False)
+                                if write_options is not None
+                                else None
+                            ),
                             "auto_execute": int(auto_execute),
                             "writable": int(writable),
                             "now_ms": now_ms,

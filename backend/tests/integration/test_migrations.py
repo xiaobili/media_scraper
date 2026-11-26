@@ -30,17 +30,25 @@ def create_from_schema(database: Path) -> None:
         connection.close()
 
 
+def _normalize_sql(sql: str | None) -> str | None:
+    return " ".join(sql.split()) if sql else sql
+
+
 def schema_objects(database: Path) -> list[tuple[str, str, str, str | None]]:
-    """Return the full SQLite catalog, ignoring Alembic's bookkeeping table."""
+    """Return the full SQLite catalog, ignoring formatting-only differences."""
     connection = sqlite3.connect(database)
     try:
-        return connection.execute(
+        rows = connection.execute(
             "SELECT type, name, tbl_name, sql FROM sqlite_master "
             "WHERE name NOT LIKE 'sqlite_%' AND name <> 'alembic_version' "
             "ORDER BY type, name"
         ).fetchall()
     finally:
         connection.close()
+    return [
+        (kind, name, table, _normalize_sql(sql))
+        for kind, name, table, sql in rows
+    ]
 
 
 def test_migration_chain_matches_schema_sql(tmp_path: Path) -> None:
@@ -192,3 +200,22 @@ def test_0003_backfills_series_sidecars_from_item_json(tmp_path: Path) -> None:
         ("poster", "/media/tv/Show/poster.jpg", "https://img/p.jpg", None, "skipped"),
         ("series_nfo", "/media/tv/Show/tvshow.nfo", None, None, "succeeded"),
     ]
+
+
+def test_0004_adds_library_execution_settings_with_defaults(tmp_path: Path) -> None:
+    database = tmp_path / "migrated.db"
+    config = alembic_config(database)
+    command.upgrade(config, "0003_plan_series_sidecars")
+    seed_legacy_plan(database)
+    command.upgrade(config, "head")
+
+    connection = sqlite3.connect(database)
+    try:
+        row = connection.execute(
+            "SELECT execution_concurrency, write_options_json "
+            "FROM libraries WHERE id = 1"
+        ).fetchone()
+    finally:
+        connection.close()
+
+    assert row == (4, "{}")

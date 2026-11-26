@@ -89,6 +89,10 @@ CREATE TABLE libraries (
     created_at_ms          INTEGER NOT NULL,
     updated_at_ms          INTEGER NOT NULL,
     row_version            INTEGER NOT NULL DEFAULT 0,
+    execution_concurrency  INTEGER NOT NULL DEFAULT 4
+                           CHECK (execution_concurrency BETWEEN 1 AND 16),
+    write_options_json     TEXT    NOT NULL DEFAULT '{}'
+                           CHECK (json_valid(write_options_json)),
     UNIQUE (endpoint_id, root_path_key),
     CHECK (root_path LIKE '/%')
 ) STRICT;

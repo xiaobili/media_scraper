@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.domain.values.media_type import MediaType
 
@@ -23,3 +23,5 @@ class Library:
     last_scan_at_ms: int | None
     created_at_ms: int
     updated_at_ms: int
+    execution_concurrency: int = 4
+    write_options: dict[str, object] = field(default_factory=dict)
