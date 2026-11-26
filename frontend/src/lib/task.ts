@@ -8,10 +8,7 @@ export function canCancel(status: TaskStatus): boolean {
 
 export function canRetry(status: TaskStatus): boolean {
   return (
-    status === "failed" ||
-    status === "canceled" ||
-    status === "interrupted" ||
-    status === "partial"
+    status === "failed" || status === "canceled" || status === "interrupted" || status === "partial"
   );
 }
 
