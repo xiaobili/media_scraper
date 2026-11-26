@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getAuthStatus, getMe, logout, setup } from "@/api/auth";
+import { changePassword, getAuthStatus, getMe, logout, setup } from "@/api/auth";
 import { NETWORK_ERROR_CODE } from "@/api/normalize";
 import { setCsrfToken } from "@/api/client";
 
@@ -69,5 +69,22 @@ describe("auth api", () => {
       vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: { ok: true } })),
     );
     await expect(logout()).resolves.toBeUndefined();
+  });
+
+  it("changes the password with the expected body and CSRF header", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(jsonResponse({ code: 0, data: { ok: true } }));
+    vi.stubGlobal("fetch", fetchMock);
+    setCsrfToken("csrf");
+
+    await expect(changePassword("old-password", "new-password")).resolves.toBeUndefined();
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(await request.json()).toEqual({
+      current_password: "old-password",
+      new_password: "new-password",
+    });
+    expect(request.headers.get("X-CSRF-Token")).toBe("csrf");
   });
 });

@@ -326,7 +326,94 @@
     "deleteNamePrompt": "输入库名以确认删除：",
     "readOnlyTitle": "只读媒体库",
     "readOnlyBody": "该库只能扫描、匹配与生成计划，不能执行写入。",
-    "review": "审核"
+    "review": "审核",
+    "tabNav": "媒体库分区",
+    "tabs": {
+      "overview": "概览",
+      "series": "剧集",
+      "exclusions": "排除规则",
+      "templates": "命名模板",
+      "plans": "计划",
+      "danger": "危险区"
+    },
+    "autoMatch": "自动匹配",
+    "autoMatchTitle": "整库自动匹配",
+    "autoMatchBody": "将为尚未锁定的剧集重新匹配元数据源；已锁定的不会被覆盖。此操作只更新匹配，不写入文件。",
+    "autoMatchConfirm": "开始自动匹配",
+    "autoMatchStarted": "自动匹配任务已创建",
+    "deleteRunning": "有运行中的任务，暂时不能删除媒体库",
+    "planLimit": "只显示最近 100 条计划",
+    "series": {
+      "total": "共 {total} 条",
+      "pagination": "第 {page} / {pages} 页",
+      "previous": "上一页",
+      "next": "下一页",
+      "pageSize": "每页",
+      "searchPlaceholder": "搜索剧集",
+      "filterAll": "全部状态",
+      "emptyTitle": "还没有剧集",
+      "emptyBody": "扫描媒体库后，识别出的剧集会出现在这里。",
+      "loading": "正在加载剧集",
+      "review": "去审核",
+      "openDetail": "打开剧集详情",
+      "columns": {
+        "poster": "海报",
+        "title": "剧集",
+        "state": "匹配状态",
+        "confidence": "置信度",
+        "provider": "元数据源",
+        "seasons": "季 / 集",
+        "lastScraped": "最后刮削",
+        "actions": "操作"
+      }
+    },
+    "exclusions": {
+      "title": "排除规则",
+      "description": "扫描时跳过不需要处理的文件与目录。",
+      "defaultsNote": "未自定义时使用默认规则；保存后将在下次扫描时生效。",
+      "extensions": "视频扩展名",
+      "dirs": "排除目录",
+      "keywords": "排除关键字",
+      "globs": "通配符",
+      "minSize": "最小文件大小",
+      "add": "添加",
+      "addPlaceholder": "输入后按回车添加",
+      "remove": "移除 {value}",
+      "default": "默认",
+      "minSizeUnit": "MB",
+      "save": "保存排除规则",
+      "saved": "排除规则已保存，将在下次扫描时生效",
+      "mobileHint": "排除规则编辑建议在桌面完成。",
+      "invalidSize": "最小文件大小必须是正整数"
+    },
+    "templates": {
+      "modeRename": "原地重命名",
+      "modeArchive": "整理归档",
+      "variables": "可用变量",
+      "insert": "插入变量 {name}",
+      "preview": "预览",
+      "previewLabel": "本地模拟",
+      "sample": "样例输出",
+      "otherMediaTypes": "其他媒体类型",
+      "warningMulti": "多集单元将不会在文件名中保留结束集号",
+      "warningEmpty": "模板渲染结果为空",
+      "warningSlash": "原地重命名模板不能包含目录分隔符",
+      "warningUnknown": "未知变量会被渲染为空",
+      "invalidUnknown": "模板包含未知变量：{names}",
+      "invalidEmpty": "模板不能为空",
+      "invalidSlash": "原地重命名模板不能包含 /",
+      "save": "保存模板",
+      "saved": "模板已保存",
+      "reset": "恢复默认",
+      "mobileHint": "模板编辑建议在桌面完成。",
+      "placeholder": "输入命名模板"
+    },
+    "danger": {
+      "title": "危险区",
+      "description": "删除会移除媒体库的索引与配置，但不会删除媒体文件。",
+      "delete": "删除媒体库",
+      "deleteRunning": "有运行中的任务，暂时不能删除"
+    }
   },
   "validation": {
     "nameRequired": "请输入名称。",
@@ -652,5 +739,145 @@
     "runtimeMinutes": "{count} 分钟",
     "candidateRating": "评分",
     "candidatePopularity": "热度"
+  },
+  "settings": {
+    "title": "设置",
+    "description": "管理元数据源、代理、缓存与界面偏好。",
+    "loading": "正在加载设置",
+    "loadError": "无法加载设置",
+    "saveError": "设置保存失败",
+    "sections": {
+      "account": "账户",
+      "providers": "元数据源",
+      "proxy": "代理",
+      "cache": "缓存",
+      "appearance": "外观",
+      "system": "系统",
+      "about": "关于"
+    },
+    "account": {
+      "username": "当前用户",
+      "passwordTitle": "修改密码",
+      "passwordHint": "新密码至少 8 个字符；修改后其他会话会失效。",
+      "currentPassword": "当前密码",
+      "newPassword": "新密码",
+      "confirmPassword": "确认新密码",
+      "changePassword": "修改密码",
+      "passwordChanged": "密码已修改，其他会话已失效",
+      "passwordMismatch": "两次输入的密码不一致",
+      "passwordTooShort": "新密码至少需要 8 个字符",
+      "currentPasswordRequired": "请输入当前密码",
+      "logout": "登出"
+    },
+    "providers": {
+      "tmdb": "TMDB",
+      "bangumi": "Bangumi",
+      "configured": "已配置",
+      "notConfigured": "未配置",
+      "replace": "替换",
+      "clear": "清除",
+      "cancelReplace": "取消替换",
+      "undoClear": "撤销清除",
+      "willClear": "保存后将清除，并回退到环境变量默认值",
+      "secretHint": "秘密字段只显示是否已配置，不会回显明文。",
+      "keepHint": "留空表示保持不变。",
+      "envHint": "留空使用环境变量默认值。",
+      "save": "保存设置",
+      "saved": "设置已保存，元数据源已即时重建",
+      "tmdbApiKey": "API Key",
+      "tmdbBearer": "Bearer Token",
+      "tmdbBaseUrl": "Base URL",
+      "tmdbLanguage": "主语言",
+      "tmdbFallbackLanguage": "回退语言",
+      "bangumiToken": "Access Token",
+      "bangumiUserAgent": "User-Agent",
+      "bangumiBaseUrl": "Base URL"
+    },
+    "proxy": {
+      "httpProxy": "HTTP 代理",
+      "noProxy": "no_proxy",
+      "note": "代理对 TMDB 与 Bangumi 生效，不影响本地端点。"
+    },
+    "cache": {
+      "title": "缓存",
+      "provider": "清理范围",
+      "all": "全部",
+      "tmdb": "TMDB",
+      "bangumi": "Bangumi",
+      "clear": "清理缓存",
+      "cleared": "已清理 {count} 条缓存",
+      "note": "清理后下次搜索会重新请求元数据源。"
+    },
+    "appearance": {
+      "theme": "主题",
+      "themeSystem": "跟随系统",
+      "themeDark": "深色",
+      "themeLight": "浅色",
+      "density": "密度",
+      "densityCompact": "紧凑",
+      "densityComfortable": "舒适",
+      "note": "外观偏好只保存在当前浏览器。"
+    },
+    "system": {
+      "health": "健康状态",
+      "healthOk": "数据库正常",
+      "healthDegraded": "数据库不可用",
+      "refresh": "刷新状态",
+      "version": "版本",
+      "auth": "鉴权",
+      "authEnabled": "已开启",
+      "authDisabled": "已关闭",
+      "authDisabledBody": "鉴权已关闭，任何能访问此地址的人都可以操作媒体库。请通过环境变量重新开启。"
+    },
+    "about": {
+      "body": "媒体库整理与刮削工具，用于扫描、匹配、刮削与整理影视收藏。",
+      "license": "内置解析库 guessit 采用 LGPL-3.0-or-later；分发镜像时需附带其许可证文本与源码获取说明。"
+    }
+  },
+  "command": {
+    "trigger": "打开命令面板",
+    "title": "命令",
+    "description": "跳转页面、切换媒体库或执行当前媒体库的动作。",
+    "placeholder": "输入命令或搜索",
+    "empty": "没有匹配的命令",
+    "groups": {
+      "go": "跳转",
+      "libraries": "媒体库",
+      "actions": "当前媒体库"
+    },
+    "items": {
+      "dashboard": "仪表盘",
+      "review": "审核",
+      "plans": "执行计划",
+      "tasks": "任务中心",
+      "libraries": "媒体库",
+      "sources": "媒体源端点",
+      "settings": "设置",
+      "scan": "开始扫描",
+      "autoMatch": "自动匹配",
+      "generatePlan": "生成执行计划"
+    }
+  },
+  "shortcuts": {
+    "title": "快捷键",
+    "description": "这些快捷键在输入框聚焦时不会触发。",
+    "group": {
+      "global": "全局",
+      "review": "审核"
+    },
+    "openPalette": "打开命令面板",
+    "focusSearch": "聚焦搜索",
+    "queueNext": "下一个剧集",
+    "queuePrev": "上一个剧集",
+    "openItem": "打开选中项",
+    "lock": "锁定首选候选",
+    "scrape": "刮削当前剧集",
+    "close": "关闭抽屉 / 弹窗 / 命令面板",
+    "help": "打开快捷键说明"
+  },
+  "mobile": {
+    "more": "更多",
+    "menu": "移动端导航",
+    "close": "关闭菜单"
   }
 }

@@ -33,3 +33,14 @@ export function setup(username: string, password: string): Promise<AuthData> {
 export async function logout(): Promise<void> {
   await request<{ ok: boolean }>(api.POST("/api/v1/auth/logout"));
 }
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await request<{ ok: boolean }>(
+    api.POST("/api/v1/auth/password", {
+      body: { current_password: currentPassword, new_password: newPassword },
+    }),
+  );
+}

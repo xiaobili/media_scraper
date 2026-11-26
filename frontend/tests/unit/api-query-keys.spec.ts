@@ -45,4 +45,10 @@ describe("query keys", () => {
       { provider: "tmdb", query: "show" },
     ]);
   });
+
+  it("uses stable keys for stage 5 settings and system queries", () => {
+    expect(queryKeys.settings).toEqual(["settings"]);
+    expect(queryKeys.health).toEqual(["health"]);
+    expect(queryKeys.authStatus).toEqual(["auth", "status"]);
+  });
 });

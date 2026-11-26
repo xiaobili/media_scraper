@@ -14,6 +14,9 @@ function normalizeFilters(filters: object): Record<string, unknown> {
 
 export const queryKeys = {
   sources: ["sources"] as const,
+  settings: ["settings"] as const,
+  health: ["health"] as const,
+  authStatus: ["auth", "status"] as const,
   libraries: ["libraries"] as const,
   libraryRoot: ["library"] as const,
   library: (id: number) => ["library", id] as const,
