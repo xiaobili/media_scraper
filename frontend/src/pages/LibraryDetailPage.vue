@@ -36,6 +36,7 @@ import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import RelativeTime from "@/components/base/RelativeTime.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import DangerZone from "@/components/libraries/DangerZone.vue";
+import ExclusionsEditor from "@/components/libraries/ExclusionsEditor.vue";
 import LibraryTabs from "@/components/libraries/LibraryTabs.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
@@ -360,6 +361,11 @@ async function onSaved(saved: Library): Promise<void> {
   ]);
 }
 
+function onLibraryContentSaved(saved: Library): void {
+  queryClient.setQueryData(queryKeys.library(saved.id), saved);
+  void queryClient.invalidateQueries({ queryKey: queryKeys.libraries });
+}
+
 function onScanStarted(): void {
   scanOpen.value = false;
   void Promise.all([
@@ -618,12 +624,9 @@ async function confirmDelete(): Promise<void> {
       <section
         v-else-if="tab === 'exclusions'"
         class="library-detail__section"
-        data-testid="exclusions-placeholder"
+        data-testid="library-exclusions-tab"
       >
-        <EmptyState
-          :title="t('library.tabs.exclusions')"
-          :description="t('library.exclusions.description')"
-        />
+        <ExclusionsEditor :library="library" @saved="onLibraryContentSaved" />
       </section>
 
       <section

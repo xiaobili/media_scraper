@@ -614,4 +614,11 @@ describe("LibraryDetailPage", () => {
     expect(clear.disabled).toBe(false);
     expect(ignore.disabled).toBe(false);
   });
+
+  it("renders the exclusions editor in its tab", async () => {
+    const { wrapper } = await mountPage("/libraries/10?tab=exclusions");
+    expect(wrapper.find('[data-testid="exclusions-editor"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="exclusions-save"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("未自定义时使用默认规则");
+  });
 });
