@@ -276,6 +276,7 @@ test("asset flow", async ({ page }) => {
 
   await page.goto(`/libraries/${libraryId}?tab=series`);
   await expect(page.getByTestId("series-table")).toBeVisible();
+  await expect(page.locator('[data-testid^="series-table-row-"]').first()).toBeVisible();
   await expectNoSeriousViolations(page, "library series");
 
   await page.goto(`/libraries/${libraryId}?tab=exclusions`);
@@ -327,6 +328,7 @@ test("asset flow", async ({ page }) => {
 
   await page.goto("/settings");
   await expect(page.getByTestId("settings-page")).toBeVisible();
+  await expect(page.getByTestId("providers-save")).toBeVisible();
   await expectNoSeriousViolations(page, "settings");
 
   // 10. SSE failure shows the offline pill; reconnect returns to idle.
@@ -367,6 +369,18 @@ test("asset flow", async ({ page }) => {
   await page.goto(`/libraries/${libraryId}?tab=series`);
   await expectMobileLayout(page);
   await expectCardTable(page);
+  const seriesStateBox = await page.getByTestId("series-state").boundingBox();
+  expect(seriesStateBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const seriesNextBox = await page.getByTestId("series-next").boundingBox();
+  expect(seriesNextBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+
+  await page.goto("/settings");
+  await expectMobileLayout(page);
+  await expect(page.getByTestId("providers-save")).toBeVisible();
+  const cacheSelectBox = await page.getByTestId("cache-provider").boundingBox();
+  expect(cacheSelectBox?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const settingsSaveBox = await page.getByTestId("providers-save").boundingBox();
+  expect(settingsSaveBox?.height ?? 0).toBeGreaterThanOrEqual(44);
 
   await page.getByTestId("mobile-tab-more").click();
   const moreDrawer = page.getByRole("dialog");

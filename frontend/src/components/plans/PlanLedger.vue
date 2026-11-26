@@ -188,4 +188,9 @@ watch(seriesOptions, (options) => {
     display: none;
   }
 }
+@media (max-width: 639px) {
+  .plan-ledger__filter select {
+    min-height: 44px;
+  }
+}
 </style>

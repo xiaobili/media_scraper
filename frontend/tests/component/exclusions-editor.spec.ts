@@ -94,6 +94,16 @@ describe("ExclusionsEditor", () => {
     expect(wrapper.text()).toContain("最小文件大小必须是正整数");
   });
 
+  it("keeps a dirty min-size draft when the library refreshes", async () => {
+    const { wrapper } = mountEditor();
+    await wrapper.get("[data-testid='exclusions-min-size'] input").setValue("100");
+    await wrapper.setProps({ library: { ...library, name: "改名" } });
+    await flushPromises();
+    expect(
+      (wrapper.get("[data-testid='exclusions-min-size'] input").element as HTMLInputElement).value,
+    ).toBe("100");
+  });
+
   it("shows a save error", async () => {
     vi.mocked(librariesApi.updateLibrary).mockRejectedValue(
       new AppError(49999, "排除规则保存失败", 500),

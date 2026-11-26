@@ -135,4 +135,10 @@ function remove(value: string): void {
   flex: 1;
   min-width: 180px;
 }
+@media (max-width: 639px) {
+  .chip-editor__remove {
+    width: 44px;
+    height: 44px;
+  }
+}
 </style>

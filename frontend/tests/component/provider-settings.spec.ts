@@ -5,6 +5,7 @@ import { AppError } from "@/api/normalize";
 import type { Settings } from "@/domain/settings";
 import { i18n } from "@/i18n";
 import ProviderSettingsForm from "@/components/settings/ProviderSettingsForm.vue";
+import ProxySettingsForm from "@/components/settings/ProxySettingsForm.vue";
 
 vi.mock("@/api/settings", () => ({ updateSettings: vi.fn() }));
 
@@ -30,6 +31,15 @@ function mountForm() {
   const pinia = createPinia();
   setActivePinia(pinia);
   return mount(ProviderSettingsForm, {
+    props: { settings },
+    global: { plugins: [pinia, i18n] },
+  });
+}
+
+function mountProxy() {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  return mount(ProxySettingsForm, {
     props: { settings },
     global: { plugins: [pinia, i18n] },
   });
@@ -94,5 +104,49 @@ describe("provider settings", () => {
     await wrapper.get("[data-testid='providers-save']").trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("代理地址无效");
+  });
+
+  it("keeps a dirty draft when settings refresh", async () => {
+    const wrapper = mountForm();
+    await wrapper.get("[data-testid='tmdb-language'] input").setValue("ja-JP");
+    await wrapper.setProps({
+      settings: {
+        ...settings,
+        bangumi: { ...settings.bangumi, user_agent: "other-agent" },
+      },
+    });
+    await flushPromises();
+    expect(
+      (wrapper.get("[data-testid='tmdb-language'] input").element as HTMLInputElement).value,
+    ).toBe("ja-JP");
+  });
+
+  it("refreshes a clean form when settings change", async () => {
+    const wrapper = mountForm();
+    await wrapper.setProps({
+      settings: {
+        ...settings,
+        tmdb: { ...settings.tmdb, language: "ko-KR" },
+      },
+    });
+    await flushPromises();
+    expect(
+      (wrapper.get("[data-testid='tmdb-language'] input").element as HTMLInputElement).value,
+    ).toBe("ko-KR");
+  });
+
+  it("keeps a dirty proxy draft when settings refresh", async () => {
+    const wrapper = mountProxy();
+    await wrapper.get("[data-testid='no-proxy'] input").setValue("example.local");
+    await wrapper.setProps({
+      settings: {
+        ...settings,
+        tmdb: { ...settings.tmdb, language: "ko-KR" },
+      },
+    });
+    await flushPromises();
+    expect((wrapper.get("[data-testid='no-proxy'] input").element as HTMLInputElement).value).toBe(
+      "example.local",
+    );
   });
 });

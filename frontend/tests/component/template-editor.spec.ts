@@ -33,11 +33,11 @@ const library: Library = {
   updated_at_ms: 1,
 };
 
-function mountEditor() {
+function mountEditor(overrides: Partial<Library> = {}) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const wrapper = mount(TemplateEditor, {
-    props: { library },
+    props: { library: { ...library, ...overrides } },
     global: { plugins: [pinia, i18n] },
     attachTo: document.body,
   });
@@ -137,6 +137,24 @@ describe("TemplateEditor", () => {
     await wrapper.get('[data-testid="templates-save"]').trigger("click");
     await flushPromises();
     expect(wrapper.text()).toContain("模板保存失败");
+  });
+
+  it("preserves existing custom templates when saving another slot", async () => {
+    const archiveMovie = "{title} [{year}]{ext}";
+    const { wrapper } = mountEditor({
+      templates: { archive: { movie: archiveMovie } },
+    });
+    const template = "{title} - S{season:02}E{episode:02}{ext}";
+    await mainInput(wrapper).setValue(template);
+    await wrapper.get('[data-testid="templates-save"]').trigger("click");
+    await flushPromises();
+
+    expect(librariesApi.updateLibrary).toHaveBeenCalledWith(10, {
+      templates: {
+        rename_in_place: { tv: template },
+        archive: { movie: archiveMovie },
+      },
+    });
   });
 
   it("shows the mobile hint in the DOM", () => {

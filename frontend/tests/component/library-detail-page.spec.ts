@@ -593,7 +593,7 @@ describe("LibraryDetailPage", () => {
   it("resets page and closes the drawer when a filter changes", async () => {
     const { wrapper, router } = await mountPage("/libraries/10?tab=series&page=2&series=7");
     const table = wrapper.findComponent(SeriesTable);
-    table.vm.$emit("change", { state: "locked" });
+    table.vm.$emit("change", { state: "locked", page: 1 });
     await flushPromises();
 
     expect(router.currentRoute.value.query).toMatchObject({
@@ -602,6 +602,16 @@ describe("LibraryDetailPage", () => {
     });
     expect(router.currentRoute.value.query.page).toBeUndefined();
     expect(router.currentRoute.value.query.series).toBeUndefined();
+  });
+
+  it("keeps the drawer when only the page changes", async () => {
+    const { wrapper, router } = await mountPage("/libraries/10?tab=series&series=7");
+    const table = wrapper.findComponent(SeriesTable);
+    table.vm.$emit("change", { page: 2 });
+    await flushPromises();
+
+    expect(router.currentRoute.value.query.page).toBe("2");
+    expect(router.currentRoute.value.query.series).toBe("7");
   });
 
   it("shows the empty and error states in the series tab", async () => {

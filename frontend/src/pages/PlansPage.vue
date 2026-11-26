@@ -571,4 +571,9 @@ function retryPlans(): void {
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
+@media (max-width: 639px) {
+  .plans-page__filter select {
+    min-height: 44px;
+  }
+}
 </style>

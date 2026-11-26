@@ -19,14 +19,21 @@ const { t } = useI18n();
 const translate = (key: string): string => t(key);
 const toast = useToastStore();
 
-const draft = ref<SettingsDraft>(draftFromSettings(props.settings));
+const baseline = ref<Settings>(props.settings);
+const draft = ref<SettingsDraft>(draftFromSettings(baseline.value));
 const formError = ref("");
 const submitting = ref(false);
+
+function isDirty(): boolean {
+  return Object.keys(diffSettings(baseline.value, draft.value)).length > 0;
+}
 
 watch(
   () => props.settings,
   (value) => {
+    if (isDirty()) return;
     draft.value = draftFromSettings(value);
+    baseline.value = value;
     formError.value = "";
   },
   { deep: true },
@@ -46,6 +53,7 @@ async function save(): Promise<void> {
   try {
     const saved = await updateSettings(changes);
     draft.value = draftFromSettings(saved);
+    baseline.value = saved;
     emit("saved", saved);
     toast.push("success", t("settings.providers.saved"));
   } catch (error) {

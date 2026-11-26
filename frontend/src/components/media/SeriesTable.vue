@@ -418,4 +418,12 @@ function titleOf(item: Series): string {
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
+@media (max-width: 639px) {
+  .series-table__select,
+  .series-table__page,
+  .series-table__review,
+  .series-table__clear {
+    min-height: 44px;
+  }
+}
 </style>

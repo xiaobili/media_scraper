@@ -108,4 +108,9 @@ async function clear(): Promise<void> {
   color: var(--text-muted);
   font-size: var(--text-xs);
 }
+@media (max-width: 639px) {
+  .cache-settings__select {
+    min-height: 44px;
+  }
+}
 </style>

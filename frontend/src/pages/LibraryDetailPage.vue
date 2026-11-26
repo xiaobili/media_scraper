@@ -303,11 +303,13 @@ function goReview(): void {
 
 function applySeriesChange(patch: Partial<LibrarySeriesFilters>): void {
   const current = seriesFilters.value;
+  const filterChanged =
+    patch.state !== undefined || patch.q !== undefined || patch.page_size !== undefined;
   const next: LibrarySeriesFilters = {
     ...current,
     ...patch,
     page: patch.page ?? 1,
-    series: patch.page !== undefined ? current.series : null,
+    series: filterChanged ? null : current.series,
   };
   const query = tabQuery({ ...route.query }, "series");
   for (const key of ["state", "q", "page", "page_size", "series"]) delete query[key];

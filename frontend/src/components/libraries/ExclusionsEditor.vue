@@ -23,16 +23,28 @@ const { t } = useI18n();
 const translate = (key: string): string => t(key);
 const toast = useToastStore();
 
-const form = ref<ExclusionsForm>(exclusionsFromLibrary(props.library.exclusions));
+const baseline = ref<ExclusionsForm>(exclusionsFromLibrary(props.library.exclusions));
+const form = ref<ExclusionsForm>({ ...baseline.value });
 const minSize = ref(String(form.value.minSizeMb));
 const minSizeError = ref("");
 const formError = ref("");
 const saving = ref(false);
 
+function isDirty(): boolean {
+  const size = Number(minSize.value);
+  const current: ExclusionsForm = {
+    ...form.value,
+    minSizeMb: Number.isInteger(size) && size > 0 ? size : form.value.minSizeMb,
+  };
+  return !sameExclusions(current, baseline.value);
+}
+
 watch(
   () => props.library,
   (value) => {
+    if (isDirty()) return;
     form.value = exclusionsFromLibrary(value.exclusions);
+    baseline.value = { ...form.value };
     minSize.value = String(form.value.minSizeMb);
     minSizeError.value = "";
     formError.value = "";
@@ -60,6 +72,7 @@ async function save(): Promise<void> {
       exclusions: exclusionsPatch(next),
     });
     form.value = exclusionsFromLibrary(saved.exclusions);
+    baseline.value = { ...form.value };
     minSize.value = String(form.value.minSizeMb);
     emit("saved", saved);
     toast.push("success", t("library.exclusions.saved"));

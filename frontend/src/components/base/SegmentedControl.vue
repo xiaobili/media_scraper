@@ -89,4 +89,9 @@ function onChange(event: Event): void {
   cursor: not-allowed;
   opacity: 0.55;
 }
+@media (max-width: 639px) {
+  .segmented__label {
+    min-height: 44px;
+  }
+}
 </style>

@@ -114,4 +114,9 @@ function onInput(event: Event): void {
 .app-input__toggle:hover {
   background: var(--surface-1);
 }
+@media (max-width: 639px) {
+  .app-input__control {
+    min-height: 44px;
+  }
+}
 </style>

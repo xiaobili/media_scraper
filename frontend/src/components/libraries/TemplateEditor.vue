@@ -8,6 +8,7 @@ import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import type { Library, MediaType } from "@/domain/library";
 import { translateError } from "@/i18n/errors";
 import {
+  DEFAULT_TEMPLATES,
   TEMPLATE_VARIABLES,
   chooseTemplate,
   findUnknownVariables,
@@ -194,7 +195,7 @@ async function save(): Promise<void> {
   for (const modeValue of MODES) {
     for (const type of MEDIA_TYPES) {
       const value = templates.value[key(modeValue, type)] ?? "";
-      if (value !== originalValue(modeValue, type)) {
+      if (value !== DEFAULT_TEMPLATES[modeValue][type]) {
         const group = patch[modeValue] ?? {};
         group[type] = value;
         patch[modeValue] = group;
