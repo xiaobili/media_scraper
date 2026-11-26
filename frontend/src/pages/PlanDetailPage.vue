@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute } from "vue-router";
 import { getLibrary } from "@/api/libraries";
@@ -30,11 +30,11 @@ const translate = (key: string): string => t(key);
 const route = useRoute();
 const queryClient = useQueryClient();
 const toast = useToastStore();
-const planId = Number(route.params.id);
+const planId = computed(() => Number(route.params.id));
 
 const planQuery = useQuery({
-  queryKey: queryKeys.plan(planId),
-  queryFn: () => getPlan(planId),
+  queryKey: computed(() => queryKeys.plan(planId.value)),
+  queryFn: () => getPlan(planId.value),
   staleTime: 10_000,
   retry: 1,
 });
@@ -95,6 +95,17 @@ const actionError = ref("");
 const trackedTaskId = ref<number | null>(null);
 const drawerTaskId = ref<number | null>(null);
 
+watch(planId, () => {
+  armOpen.value = false;
+  executeOpen.value = false;
+  undoOpen.value = false;
+  cancelOpen.value = false;
+  actionLocked.value = false;
+  actionError.value = "";
+  trackedTaskId.value = null;
+  drawerTaskId.value = null;
+});
+
 function handleActionError(error: unknown): void {
   const appError = normalizeError(error);
   actionError.value = translateError(translate, appError.code, appError.message);
@@ -106,7 +117,7 @@ const confirmMutation = useMutation({
     actionError.value = "";
   },
   onSuccess: (updated) => {
-    queryClient.setQueryData(queryKeys.plan(planId), updated);
+    queryClient.setQueryData(queryKeys.plan(planId.value), updated);
     void queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot });
     toast.push("success", t("plan.confirm.done"));
     armOpen.value = false;
@@ -200,6 +211,8 @@ const busy = computed(
     cancelMutation.isPending.value,
 );
 
+const dialogOpen = computed(() => executeOpen.value || undoOpen.value || cancelOpen.value);
+
 function openArm(): void {
   if (busy.value) return;
   armOpen.value = true;
@@ -208,7 +221,7 @@ function openArm(): void {
 function confirmArm(): void {
   if (busy.value) return;
   actionLocked.value = true;
-  confirmMutation.mutate(planId);
+  confirmMutation.mutate(planId.value);
 }
 
 function openExecute(): void {
@@ -219,13 +232,13 @@ function openExecute(): void {
 function confirmExecute(): void {
   if (busy.value) return;
   actionLocked.value = true;
-  executeMutation.mutate(planId);
+  executeMutation.mutate(planId.value);
 }
 
 function retryFailed(): void {
   if (busy.value || readOnly.value) return;
   actionLocked.value = true;
-  retryMutation.mutate(planId);
+  retryMutation.mutate(planId.value);
 }
 
 function openUndo(): void {
@@ -236,7 +249,7 @@ function openUndo(): void {
 function confirmUndo(): void {
   if (busy.value) return;
   actionLocked.value = true;
-  undoMutation.mutate(planId);
+  undoMutation.mutate(planId.value);
 }
 
 const activeTaskType = computed<"execute" | "undo" | null>(() => {
@@ -396,7 +409,9 @@ function onCancelOpen(open: boolean): void {
           {{ t("plan.libraryError") }}
         </Banner>
 
-        <p v-if="actionError" class="plan-detail__error" role="alert">{{ actionError }}</p>
+        <p v-if="actionError && !dialogOpen" class="plan-detail__error" role="alert">
+          {{ actionError }}
+        </p>
 
         <PlanActionBar
           :plan="plan"
@@ -433,7 +448,7 @@ function onCancelOpen(open: boolean): void {
       </header>
 
       <PlanSummaryBar :plan="plan" />
-      <PlanLedger :plan="plan" />
+      <PlanLedger :key="plan.id" :plan="plan" />
 
       <ConfirmDialog
         :open="executeOpen"
@@ -444,7 +459,11 @@ function onCancelOpen(open: boolean): void {
         confirm-test-id="plan-execute-confirm"
         @update:open="onExecuteOpen"
         @confirm="confirmExecute"
-      />
+      >
+        <p v-if="actionError" class="plan-detail__dialog-error" role="alert">
+          {{ actionError }}
+        </p>
+      </ConfirmDialog>
 
       <ConfirmDialog
         :open="undoOpen"
@@ -456,7 +475,11 @@ function onCancelOpen(open: boolean): void {
         confirm-test-id="plan-undo-confirm"
         @update:open="onUndoOpen"
         @confirm="confirmUndo"
-      />
+      >
+        <p v-if="actionError" class="plan-detail__dialog-error" role="alert">
+          {{ actionError }}
+        </p>
+      </ConfirmDialog>
 
       <ConfirmDialog
         :open="cancelOpen"
@@ -467,7 +490,11 @@ function onCancelOpen(open: boolean): void {
         confirm-test-id="plan-cancel-confirm"
         @update:open="onCancelOpen"
         @confirm="confirmCancel"
-      />
+      >
+        <p v-if="actionError" class="plan-detail__dialog-error" role="alert">
+          {{ actionError }}
+        </p>
+      </ConfirmDialog>
 
       <TaskDrawer
         :open="drawerTaskId !== null"
@@ -526,6 +553,11 @@ function onCancelOpen(open: boolean): void {
 }
 
 .plan-detail__error {
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.plan-detail__dialog-error {
   color: var(--danger);
   font-size: var(--text-sm);
 }

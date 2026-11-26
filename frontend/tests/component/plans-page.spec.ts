@@ -81,7 +81,8 @@ const confirmedPlan = makePlan(42, "confirmed");
 const completedPlan = makePlan(43, "completed");
 const draftPlan = makePlan(44, "draft");
 const secondDraftPlan = makePlan(45, "draft");
-const allPlans = [confirmedPlan, completedPlan, draftPlan, secondDraftPlan];
+const partialPlan = makePlan(46, "partial");
+const allPlans = [confirmedPlan, completedPlan, draftPlan, secondDraftPlan, partialPlan];
 
 function filteredPage(
   params: {
@@ -195,9 +196,11 @@ describe("PlansPage", () => {
       { ...library, effective_writable: false, read_only_reason: "驱动只读" },
     ]);
     const { wrapper } = await mountPage("/plans?library_id=3");
-    const button = wrapper.get('[data-testid="plan-primary-42"]');
-    expect(button.attributes("disabled")).toBeDefined();
-    expect(button.attributes("title")).toBe("驱动只读");
+    for (const id of [42, 43, 46]) {
+      const button = wrapper.get(`[data-testid="plan-primary-${id}"]`);
+      expect(button.attributes("disabled")).toBeDefined();
+      expect(button.attributes("title")).toBe("驱动只读");
+    }
     expect(wrapper.find('[data-testid="plan-view-42"]').exists()).toBe(true);
   });
 

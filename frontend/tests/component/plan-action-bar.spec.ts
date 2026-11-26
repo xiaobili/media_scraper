@@ -61,6 +61,28 @@ describe("PlanActionBar", () => {
     expect(button.attributes("title")).toBe("驱动只读");
   });
 
+  it("disables retry and undo on a read-only partial plan", () => {
+    const wrapper = mountBar(
+      { ...base, status: "partial" },
+      { readOnly: true, writableKnown: true, readOnlyReason: "驱动只读" },
+    );
+    for (const id of ["plan-action-retry", "plan-action-undo"]) {
+      const button = wrapper.get(`[data-testid="${id}"]`);
+      expect(button.attributes("disabled")).toBeDefined();
+      expect(button.attributes("title")).toBe("驱动只读");
+    }
+  });
+
+  it("disables undo on a read-only completed plan", () => {
+    const wrapper = mountBar(
+      { ...base, status: "completed" },
+      { readOnly: true, writableKnown: true, readOnlyReason: "驱动只读" },
+    );
+    const button = wrapper.get('[data-testid="plan-action-undo"]');
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(button.attributes("title")).toBe("驱动只读");
+  });
+
   it("shows retry and undo for partial plans", () => {
     const wrapper = mountBar(
       { ...base, status: "partial" },

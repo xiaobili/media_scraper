@@ -188,6 +188,21 @@ describe("PlanDetailPage", () => {
     );
   });
 
+  it("disables retry and undo on a read-only partial plan", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "partial" });
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue({
+      ...library,
+      effective_writable: false,
+      read_only_reason: "驱动只读",
+    });
+    const { wrapper } = await mountPage("/plans/42");
+    for (const id of ["plan-action-retry", "plan-action-undo"]) {
+      const button = wrapper.get(`[data-testid="${id}"]`);
+      expect(button.attributes("disabled")).toBeDefined();
+      expect(button.attributes("title")).toContain("驱动只读");
+    }
+  });
+
   it("renders an undo plan with a link to the original plan", async () => {
     vi.mocked(plansApi.getPlan).mockResolvedValue({
       ...plan,
@@ -321,5 +336,41 @@ describe("PlanDetailPage", () => {
     await wrapper.get('[data-testid="plan-task-view"]').trigger("click");
     await flushPromises();
     expect(tasksApi.getTask).toHaveBeenCalledWith(9);
+  });
+
+  it("reacts when the route id changes", async () => {
+    vi.mocked(plansApi.getPlan).mockImplementation(async (id) => {
+      if (id === 43) {
+        return { ...plan, id: 43, kind: "undo", status: "undone", undo_of_plan_id: 41 };
+      }
+      return { ...plan, id: 41, status: "completed" };
+    });
+    const { wrapper, router } = await mountPage("/plans/43");
+    expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("撤销记录 #43");
+
+    await router.push("/plans/41");
+    await flushPromises();
+
+    await vi.waitFor(() =>
+      expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("执行计划 #41"),
+    );
+    expect(plansApi.getPlan).toHaveBeenCalledWith(41);
+  });
+
+  it("shows execute errors inside the confirmation dialog", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue({ ...plan, status: "confirmed" });
+    vi.mocked(plansApi.executePlan).mockRejectedValue(
+      new AppError(40901, "计划状态不允许执行", 409),
+    );
+    const { wrapper } = await mountPage("/plans/42");
+    await wrapper.get('[data-testid="plan-action-execute"]').trigger("click");
+    document.querySelector<HTMLButtonElement>('[data-testid="plan-execute-confirm"]')!.click();
+    await flushPromises();
+
+    await vi.waitFor(() =>
+      expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+        "操作与当前状态冲突",
+      ),
+    );
   });
 });
