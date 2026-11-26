@@ -621,4 +621,13 @@ describe("LibraryDetailPage", () => {
     expect(wrapper.find('[data-testid="exclusions-save"]').exists()).toBe(true);
     expect(wrapper.text()).toContain("未自定义时使用默认规则");
   });
+
+  it("renders the template editor in its tab", async () => {
+    const { wrapper } = await mountPage("/libraries/10?tab=templates");
+    expect(wrapper.find('[data-testid="template-editor"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="template-input-rename_in_place-tv"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.text()).toContain("本地模拟");
+  });
 });

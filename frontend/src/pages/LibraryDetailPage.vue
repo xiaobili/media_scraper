@@ -29,7 +29,6 @@ import AppButton from "@/components/base/AppButton.vue";
 import Banner from "@/components/base/Banner.vue";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import Drawer from "@/components/base/Drawer.vue";
-import EmptyState from "@/components/base/EmptyState.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import PathText from "@/components/base/PathText.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
@@ -40,6 +39,7 @@ import ExclusionsEditor from "@/components/libraries/ExclusionsEditor.vue";
 import LibraryTabs from "@/components/libraries/LibraryTabs.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
+import TemplateEditor from "@/components/libraries/TemplateEditor.vue";
 import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
 import SeriesTable from "@/components/media/SeriesTable.vue";
 import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
@@ -632,12 +632,9 @@ async function confirmDelete(): Promise<void> {
       <section
         v-else-if="tab === 'templates'"
         class="library-detail__section"
-        data-testid="templates-placeholder"
+        data-testid="library-templates-tab"
       >
-        <EmptyState
-          :title="t('library.tabs.templates')"
-          :description="t('library.templates.placeholder')"
-        />
+        <TemplateEditor :library="library" @saved="onLibraryContentSaved" />
       </section>
 
       <section
