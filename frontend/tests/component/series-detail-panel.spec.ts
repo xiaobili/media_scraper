@@ -120,16 +120,18 @@ describe("SeriesDetailPanel", () => {
       });
   });
 
-  it("emits scrape, clear, ignore and candidates", async () => {
+  it("emits scrape, clear, ignore, candidates and generatePlan", async () => {
     const wrapper = mountPanel();
     await wrapper.get("[data-testid='detail-scrape']").trigger("click");
     await wrapper.get("[data-testid='detail-candidates']").trigger("click");
     await wrapper.get("[data-testid='detail-clear']").trigger("click");
     await wrapper.get("[data-testid='detail-ignore']").trigger("click");
+    await wrapper.get("[data-testid='detail-generate-plan']").trigger("click");
     expect(wrapper.emitted("scrape")).toHaveLength(1);
     expect(wrapper.emitted("openCandidates")).toHaveLength(1);
     expect(wrapper.emitted("clearMatch")).toHaveLength(1);
     expect(wrapper.emitted("ignore")).toHaveLength(1);
+    expect(wrapper.emitted("generatePlan")).toHaveLength(1);
   });
 
   it("disables ignore for locked series and scrape without a match", () => {

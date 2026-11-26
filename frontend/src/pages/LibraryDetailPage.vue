@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { deleteLibrary, getLibrary } from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
@@ -19,6 +19,8 @@ import RelativeTime from "@/components/base/RelativeTime.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
+import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
+import { usePlanGeneration } from "@/composables/usePlanGeneration";
 import type { Library } from "@/domain/library";
 import type { PlanSummary } from "@/domain/plan";
 import type { Source } from "@/domain/source";
@@ -97,10 +99,36 @@ const statItems = computed(() => {
 
 const settingsOpen = ref(false);
 const scanOpen = ref(false);
+const planOpen = ref(false);
 const deleteOpen = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
 const deleteRequiresName = computed(() => Boolean(library.value && library.value.stats.series > 0));
+
+const planGeneration = usePlanGeneration({
+  onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
+});
+
+watch(
+  () => route.query.plan,
+  (value) => {
+    if (value !== "new") return;
+    planOpen.value = true;
+    const query = { ...route.query };
+    delete query.plan;
+    void router.replace({ query });
+  },
+  { immediate: true },
+);
+
+function onPlanStarted(task: { id: number }): void {
+  planOpen.value = false;
+  planGeneration.start(task.id);
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot }),
+  ]);
+}
 
 function openSettings(): void {
   settingsOpen.value = true;
@@ -294,7 +322,25 @@ async function confirmDelete(): Promise<void> {
       </section>
 
       <section class="library-detail__section">
-        <h2>{{ t("library.recentPlans") }}</h2>
+        <div class="library-detail__section-head">
+          <h2>{{ t("library.recentPlans") }}</h2>
+          <div class="library-detail__section-actions">
+            <AppButton
+              data-testid="library-generate-plan"
+              variant="primary"
+              @click="planOpen = true"
+            >
+              {{ t("library.generatePlan") }}
+            </AppButton>
+            <RouterLink
+              class="library-detail__link"
+              data-testid="library-all-plans"
+              :to="{ name: 'plans', query: { library_id: libraryId } }"
+            >
+              {{ t("library.allPlans") }}
+            </RouterLink>
+          </div>
+        </div>
         <p v-if="plansLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
         <p v-else-if="plansError" class="library-detail__inline-error">
           {{ plansError.message }}
@@ -342,6 +388,13 @@ async function confirmDelete(): Promise<void> {
         :library="library"
         @update:open="scanOpen = $event"
         @started="onScanStarted"
+      />
+
+      <PlanCreateDialog
+        :open="planOpen"
+        :library="library"
+        @update:open="planOpen = $event"
+        @started="onPlanStarted"
       />
 
       <LibrarySettingsDrawer
@@ -427,6 +480,26 @@ async function confirmDelete(): Promise<void> {
 .library-detail__section h2 {
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
+}
+
+.library-detail__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.library-detail__section-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.library-detail__link {
+  color: var(--info);
+  font-size: var(--text-sm);
 }
 
 .library-detail__stats {

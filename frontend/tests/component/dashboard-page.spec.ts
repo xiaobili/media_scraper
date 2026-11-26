@@ -164,6 +164,7 @@ async function mountPage() {
       { path: "/libraries/new", name: "libraryNew", component: { template: "<div />" } },
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
       { path: "/libraries/:id/review", name: "review", component: { template: "<div />" } },
+      { path: "/plans/:id", name: "planDetail", component: { template: "<div />" } },
       { path: "/sources", name: "sources", component: { template: "<div />" } },
     ],
   });
@@ -242,7 +243,7 @@ describe("DashboardPage", () => {
     expect(wrapper.findComponent(TaskDrawer).props("taskId")).toBe(7);
   });
 
-  it("routes review rows to the workbench and draft plan rows to the library", async () => {
+  it("routes review rows to the workbench and draft plan rows to the plan detail", async () => {
     const { wrapper, router } = await mountPage();
 
     await wrapper.get('[data-testid="dashboard-queue-review-1"]').get("button").trigger("click");
@@ -251,9 +252,11 @@ describe("DashboardPage", () => {
 
     await router.push("/");
     await flushPromises();
-    await wrapper.get('[data-testid="dashboard-queue-plan-42"]').get("button").trigger("click");
+    const planButton = wrapper.get('[data-testid="dashboard-plan-42"]');
+    expect(planButton.text()).toBe("查看计划");
+    await planButton.trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe("/libraries/1");
+    expect(router.currentRoute.value.fullPath).toBe("/plans/42");
   });
 
   it("renders the library shelf with stats, read-only state and scan actions", async () => {

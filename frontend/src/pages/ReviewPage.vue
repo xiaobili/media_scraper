@@ -326,6 +326,14 @@ const ignoreMutation = useMutation({
   onError: showError,
 });
 
+function goGeneratePlan(): void {
+  void router.push({
+    name: "libraryDetail",
+    params: { id: libraryId },
+    query: { plan: "new" },
+  });
+}
+
 function handleScrape(): void {
   if (selectedId.value === null || scrapeMutation.isPending.value) return;
   scrapeMutation.mutate();
@@ -625,6 +633,7 @@ onBeforeUnmount(() => {
             @ignore="handleIgnore"
             @unignore="handleUnignore"
             @open-candidates="candidateOpen = true"
+            @generate-plan="goGeneratePlan"
           />
         </section>
 

@@ -122,6 +122,10 @@ function viewLibrary(id: number): void {
   void router.push({ name: "libraryDetail", params: { id } });
 }
 
+function viewPlan(id: number): void {
+  void router.push({ name: "planDetail", params: { id } });
+}
+
 function goReview(id: number): void {
   void router.push({ name: "review", params: { id } });
 }
@@ -255,9 +259,10 @@ function onDrawerOpen(open: boolean): void {
               </div>
               <AppButton
                 v-if="planLibrary(row.plan)"
-                @click="viewLibrary(planLibrary(row.plan)!.id)"
+                :data-testid="`dashboard-plan-${row.plan.id}`"
+                @click="viewPlan(row.plan.id)"
               >
-                {{ t("dashboard.viewLibrary") }}
+                {{ t("dashboard.viewPlan") }}
               </AppButton>
             </template>
 

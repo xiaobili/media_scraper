@@ -14,11 +14,17 @@ import RelativeTime from "@/components/base/RelativeTime.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import TaskDrawer from "@/components/tasks/TaskDrawer.vue";
 import TaskProgress from "@/components/tasks/TaskProgress.vue";
-import { TASK_STATUSES, TASK_TYPES, type TaskStatus, type TaskType } from "@/domain/task";
+import {
+  TASK_STATUSES,
+  TASK_TYPES,
+  type TaskStatus,
+  type TaskSummary,
+  type TaskType,
+} from "@/domain/task";
 import { translateError } from "@/i18n/errors";
 import { formatCount } from "@/lib/format";
 import { taskStatusLabelKey, taskTypeLabelKey, toneForTaskStatus } from "@/lib/labels";
-import { canCancel, canRetry } from "@/lib/task";
+import { canCancel, canRetry, planIdForTask } from "@/lib/task";
 import { parseTaskFilters, taskFilterQuery, type TaskListFilters } from "@/lib/task-filters";
 import { useToastStore } from "@/stores/toast";
 
@@ -152,6 +158,11 @@ function libraryName(id: number | null | undefined): string {
 
 function onDrawerOpen(open: boolean): void {
   if (!open) drawerTaskId.value = null;
+}
+
+function viewTaskPlan(task: TaskSummary): void {
+  const planId = planIdForTask(task);
+  if (planId !== null) void router.push({ name: "planDetail", params: { id: planId } });
 }
 </script>
 
@@ -301,6 +312,13 @@ function onDrawerOpen(open: boolean): void {
                       @click="retryMutation.mutate(task.id)"
                     >
                       {{ t("task.retry") }}
+                    </AppButton>
+                    <AppButton
+                      v-if="planIdForTask(task) !== null"
+                      :data-testid="`task-plan-${task.id}`"
+                      @click="viewTaskPlan(task)"
+                    >
+                      {{ t("task.viewPlan") }}
                     </AppButton>
                     <AppButton
                       :data-testid="`task-view-${task.id}`"

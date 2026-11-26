@@ -388,6 +388,15 @@ describe("ReviewPage batch and auto-match", () => {
   });
 });
 
+describe("ReviewPage plan entry", () => {
+  it("routes to library plan generation from the detail", async () => {
+    const { wrapper, router } = await mountPage("/libraries/3/review?series=2");
+    await wrapper.get("[data-testid='detail-generate-plan']").trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/libraries/3?plan=new");
+  });
+});
+
 describe("ReviewPage cross-series candidate isolation", () => {
   it("does not carry candidates to a newly selected series", async () => {
     const { wrapper } = await mountPage("/libraries/3/review?series=2");

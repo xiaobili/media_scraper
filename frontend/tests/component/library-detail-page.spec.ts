@@ -30,10 +30,12 @@ vi.mock("@/api/sources", () => ({
 vi.mock("@/api/tasks", () => ({
   listTasks: vi.fn(),
   scanLibrary: vi.fn(),
+  getTask: vi.fn(),
 }));
 
 vi.mock("@/api/plans", () => ({
   listPlanSummaries: vi.fn(),
+  createPlan: vi.fn(),
 }));
 
 const librariesApi = await import("@/api/libraries");
@@ -114,6 +116,25 @@ const scanTask: Task = {
   finished_at_ms: null,
 };
 
+const planTask: Task = {
+  id: 12,
+  type: "plan",
+  library_id: 10,
+  plan_id: null,
+  retry_of_task_id: null,
+  status: "pending",
+  progress: 0,
+  counts: {},
+  params: { mode: "archive" },
+  result: null,
+  error_code: null,
+  error_message: null,
+  cancel_requested: false,
+  created_at_ms: 1,
+  started_at_ms: null,
+  finished_at_ms: null,
+};
+
 const plan: PlanSummary = {
   id: 42,
   library_id: 10,
@@ -128,7 +149,7 @@ const plan: PlanSummary = {
   undone_at_ms: null,
 };
 
-async function mountPage() {
+async function mountPage(path = "/libraries/10") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -140,9 +161,11 @@ async function mountPage() {
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
       { path: "/libraries/:id/review", name: "review", component: { template: "<div />" } },
       { path: "/libraries", name: "libraries", component: { template: "<div />" } },
+      { path: "/plans", name: "plans", component: { template: "<div />" } },
+      { path: "/plans/:id", name: "planDetail", component: { template: "<div />" } },
     ],
   });
-  await router.push("/libraries/10");
+  await router.push(path);
   await router.isReady();
   const queryPlugin = {
     install(app: App) {
@@ -189,6 +212,12 @@ describe("LibraryDetailPage", () => {
       total: 1,
       page: 1,
       page_size: 3,
+    });
+    vi.mocked(plansApi.createPlan).mockResolvedValue(planTask);
+    vi.mocked(tasksApi.getTask).mockResolvedValue({
+      ...planTask,
+      status: "succeeded",
+      result: { plan_id: 42 },
     });
     vi.mocked(librariesApi.updateLibrary).mockResolvedValue(library);
     vi.mocked(librariesApi.deleteLibrary).mockResolvedValue(undefined);
@@ -351,5 +380,27 @@ describe("LibraryDetailPage", () => {
     await retry!.trigger("click");
     await flushPromises();
     expect(librariesApi.getLibrary).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers generate and all-plans entries in the recent plans section", async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.find('[data-testid="library-generate-plan"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="library-all-plans"]').attributes("href")).toBe(
+      "/plans?library_id=10",
+    );
+  });
+
+  it("opens the generate dialog from ?plan=new", async () => {
+    await mountPage("/libraries/10?plan=new");
+    expect(document.querySelector('[data-testid="plan-create-form"]')).not.toBeNull();
+  });
+
+  it("starts generation and navigates to the new plan", async () => {
+    const { wrapper, router } = await mountPage();
+    await wrapper.get('[data-testid="library-generate-plan"]').trigger("click");
+    const form = document.querySelector<HTMLFormElement>('[data-testid="plan-create-form"]')!;
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flushPromises();
+    await vi.waitFor(() => expect(router.currentRoute.value.name).toBe("planDetail"));
   });
 });

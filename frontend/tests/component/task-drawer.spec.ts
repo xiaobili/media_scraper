@@ -2,6 +2,7 @@ import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import type { App } from "vue";
+import { createMemoryHistory, createRouter } from "vue-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
@@ -100,6 +101,12 @@ async function mountDrawer(
   });
   const pinia = createPinia();
   setActivePinia(pinia);
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: "/plans/:id", name: "planDetail", component: { template: "<div />" } }],
+  });
+  await router.push("/");
+  await router.isReady();
   const queryPlugin = {
     install(app: App) {
       app.use(VueQueryPlugin, { queryClient });
@@ -107,7 +114,7 @@ async function mountDrawer(
   };
   const wrapper = mount(TaskDrawer, {
     props: { open: true, taskId: 7 },
-    global: { plugins: [i18n, pinia, queryPlugin] },
+    global: { plugins: [i18n, pinia, queryPlugin, router] },
     attachTo: document.body,
   });
   await flushPromises();
@@ -147,6 +154,12 @@ describe("TaskDrawer", () => {
     expect(bodyText()).toContain("indexed");
     expect(bodyText()).toContain("耗时");
     expect(bodyText()).toContain("5 秒");
+  });
+
+  it("links to the related plan", async () => {
+    await mountDrawer({ task: { plan_id: 4 } });
+    const link = document.querySelector<HTMLAnchorElement>('[data-testid="task-drawer-plan"]');
+    expect(link?.getAttribute("href")).toBe("/plans/4");
   });
 
   it("renders operation logs and their levels", async () => {

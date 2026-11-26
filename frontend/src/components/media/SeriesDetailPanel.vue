@@ -26,6 +26,7 @@ const emit = defineEmits<{
   ignore: [];
   unignore: [];
   openCandidates: [];
+  generatePlan: [];
 }>();
 
 const { t } = useI18n();
@@ -148,6 +149,9 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       </AppButton>
       <AppButton data-testid="detail-candidates" @click="emit('openCandidates')">
         {{ t("review.candidates") }}
+      </AppButton>
+      <AppButton data-testid="detail-generate-plan" @click="emit('generatePlan')">
+        {{ t("review.generatePlan") }}
       </AppButton>
       <AppButton data-testid="detail-clear" @click="emit('clearMatch')">
         {{ t("review.clearMatch") }}

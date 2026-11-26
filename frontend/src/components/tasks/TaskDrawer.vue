@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
 import { computed, onScopeDispose, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
+import { RouterLink } from "vue-router";
 import { cancelTask, getTask, listTaskLogs, retryTask } from "@/api/tasks";
 import { normalizeError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
@@ -13,7 +14,7 @@ import type { Task, TaskLog } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { taskStatusLabelKey, taskTypeLabelKey, toneForTaskStatus } from "@/lib/labels";
-import { activeDurationMs, canCancel, canRetry, durationText } from "@/lib/task";
+import { activeDurationMs, canCancel, canRetry, durationText, planIdForTask } from "@/lib/task";
 import { useToastStore } from "@/stores/toast";
 
 const props = defineProps<{
@@ -138,6 +139,7 @@ const countEntries = computed(() =>
 );
 const paramEntries = computed(() => Object.entries(task.value?.params ?? {}));
 const resultEntries = computed(() => Object.entries(task.value?.result ?? {}));
+const planId = computed(() => (task.value ? planIdForTask(task.value) : null));
 
 const canCancelTask = computed(() => task.value !== null && canCancel(task.value.status));
 const canRetryTask = computed(() => task.value !== null && canRetry(task.value.status));
@@ -286,6 +288,14 @@ function logLevelLabel(level: string): string {
             <dd>{{ displayValue(value) }}</dd>
           </div>
         </dl>
+        <p v-if="planId !== null" class="task-drawer__plan">
+          <RouterLink
+            data-testid="task-drawer-plan"
+            :to="{ name: 'planDetail', params: { id: planId } }"
+          >
+            {{ t("task.viewPlan") }}
+          </RouterLink>
+        </p>
       </section>
 
       <div v-if="canCancelTask || canRetryTask" class="task-drawer__actions">
@@ -386,6 +396,11 @@ function logLevelLabel(level: string): string {
 .task-drawer__section h3 {
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
+}
+
+.task-drawer__plan a {
+  color: var(--info);
+  font-size: var(--text-sm);
 }
 
 .task-drawer__actions {

@@ -87,6 +87,7 @@ const runningTask: TaskSummary = {
   progress: 0.5,
   counts: { done: 5, total: 10 },
   library_id: 1,
+  plan_id: 4,
   error_message: null,
   created_at_ms: now - 60_000,
 };
@@ -123,6 +124,7 @@ async function mountPage(path = "/tasks") {
     routes: [
       { path: "/tasks", name: "tasks", component: { template: "<div />" } },
       { path: "/libraries", name: "libraries", component: { template: "<div />" } },
+      { path: "/plans/:id", name: "planDetail", component: { template: "<div />" } },
     ],
   });
   await router.push(path);
@@ -283,6 +285,13 @@ describe("TasksPage", () => {
 
     expect(wrapper.text()).toContain("还没有后台任务");
     expect(wrapper.text()).toContain("扫描媒体库后会在这里看到进度。");
+  });
+
+  it("links a task to its plan", async () => {
+    const { wrapper, router } = await mountPage();
+    await wrapper.get('[data-testid="task-plan-7"]').trigger("click");
+    await flushPromises();
+    expect(router.currentRoute.value.fullPath).toBe("/plans/4");
   });
 
   it("shows an error state and retries", async () => {
