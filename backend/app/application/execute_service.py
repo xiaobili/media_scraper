@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import os
 import tempfile
+import threading
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path, PurePosixPath
 
 from app.adapters.db.repositories.episodes import EpisodeRepository
@@ -23,6 +25,8 @@ from app.domain.models.library import Library
 from app.domain.models.plan import Plan, PlanItem, SeriesSidecar
 from app.domain.models.season import Season
 from app.domain.models.series import Series
+from app.domain.models.source import SourceEndpoint
+from app.domain.services.execution_policy import effective_execution_workers
 from app.domain.services.nfo_builder import (
     EpisodeNfoEntry,
     build_episode_nfo,
@@ -70,7 +74,10 @@ class ExecuteService:
             raise NotFound("执行计划不存在")
         if plan.kind != "apply":
             raise ValidationError("只能执行 apply 计划")
-        library, storage = self._storage_for(plan.library_id)
+        library, source, storage = self._storage_for(plan.library_id)
+        workers = effective_execution_workers(
+            library.execution_concurrency, source.type
+        )
         now = self._clock()
         if not self._plans.transition_status(
             plan_id, ["confirmed", "partial", "failed"], "executing", now
@@ -78,56 +85,45 @@ class ExecuteService:
             raise Conflict("计划正在执行或状态不允许执行")
 
         try:
-            succeeded = skipped = failed = 0
             total = len(plan.items)
+            counts: dict[str, int] = {
+                "succeeded": 0,
+                "skipped": 0,
+                "failed": 0,
+                "done": 0,
+            }
             series_cache: dict[int, tuple[Series, list[Season], list[Episode]]] = {}
             groups: dict[int | None, list[PlanItem]] = {}
             for item in plan.items:
                 groups.setdefault(item.series_id, []).append(item)
+            sidecars_by_series: dict[int, list[SeriesSidecar]] = {}
+            for sidecar in plan.series_sidecars:
+                sidecars_by_series.setdefault(sidecar.series_id, []).append(sidecar)
+            series_ids = {
+                item.series_id for item in plan.items if item.series_id is not None
+            }
+            series_ids.update(sidecar.series_id for sidecar in plan.series_sidecars)
+            for series_id in series_ids:
+                self._load_series(series_id, series_cache)
+
             sidecar_status = {
                 sidecar.id: sidecar.status for sidecar in plan.series_sidecars
             }
-            index = 0
-            for series_id, items in groups.items():
-                for item in items:
-                    index += 1
-                    if should_cancel is not None and should_cancel():
-                        self._plans.transition_status(
-                            plan_id, ["executing"], "canceled", self._clock(), executed=True
-                        )
-                        return ExecutionSummary(
-                            plan_id=plan_id,
-                            status="canceled",
-                            succeeded=succeeded,
-                            skipped=skipped,
-                            failed=failed,
-                        )
-                    if item.status == "succeeded":
-                        succeeded += 1
-                    elif only_failed and item.status != "failed":
-                        skipped += 1
-                    else:
-                        status, error = self._execute_item(
-                            plan, item, library, storage, series_cache
-                        )
-                        self._plans.update_item_status(
-                            item.id, status, error, self._clock()
-                        )
-                        if status == "succeeded":
-                            succeeded += 1
-                        elif status == "skipped":
-                            skipped += 1
-                        else:
-                            failed += 1
-                    if progress is not None:
-                        progress(index, total, failed)
+            remaining = {
+                series_id: len(items) for series_id, items in groups.items()
+            }
+            state_lock = threading.Lock()
+            dir_lock = threading.Lock()
+            cancel_event = threading.Event()
+            cancel_requested = threading.Event()
+            errors: list[BaseException] = []
 
-                if series_id is None:
-                    continue
-                representative = items[0]
-                for sidecar in plan.series_sidecars:
-                    if sidecar.series_id != series_id:
-                        continue
+            def run_series_sidecars(
+                series_id: int, representative: PlanItem
+            ) -> None:
+                for sidecar in sidecars_by_series.get(series_id, []):
+                    if cancel_event.is_set():
+                        return
                     if only_failed and sidecar_status[sidecar.id] not in {
                         "failed",
                         "pending",
@@ -141,12 +137,83 @@ class ExecuteService:
                         sidecar.id, status, error, self._clock()
                     )
 
+            def run_item(item: PlanItem, series_id: int | None) -> None:
+                if cancel_event.is_set():
+                    return
+                if should_cancel is not None and should_cancel():
+                    cancel_requested.set()
+                    cancel_event.set()
+                    return
+                try:
+                    if item.status == "succeeded":
+                        status = "succeeded"
+                    elif only_failed and item.status != "failed":
+                        status = "skipped"
+                    else:
+                        status, error = self._execute_item(
+                            plan, item, library, storage, series_cache, dir_lock
+                        )
+                        self._plans.update_item_status(
+                            item.id, status, error, self._clock()
+                        )
+                except Exception as exc:
+                    with state_lock:
+                        errors.append(exc)
+                    cancel_event.set()
+                    return
+
+                with state_lock:
+                    counts[status] += 1
+                    counts["done"] += 1
+                    done = counts["done"]
+                    failed_so_far = counts["failed"]
+                    if progress is not None:
+                        progress(done, total, failed_so_far)
+
+                if series_id is None:
+                    return
+                with state_lock:
+                    remaining[series_id] -= 1
+                    trigger = (
+                        remaining[series_id] == 0 and not cancel_event.is_set()
+                    )
+                if trigger:
+                    run_series_sidecars(series_id, groups[series_id][0])
+
+            tasks = [
+                (item, series_id)
+                for series_id, items in groups.items()
+                for item in items
+            ]
+            max_workers = max(1, min(workers, len(tasks)))
+            with ThreadPoolExecutor(max_workers=max_workers) as pool:
+                futures = [
+                    pool.submit(run_item, item, series_id)
+                    for item, series_id in tasks
+                ]
+                for future in futures:
+                    future.result()
+
+            if errors:
+                raise errors[0]
+            if cancel_requested.is_set():
+                self._plans.transition_status(
+                    plan_id, ["executing"], "canceled", self._clock(), executed=True
+                )
+                return ExecutionSummary(
+                    plan_id=plan_id,
+                    status="canceled",
+                    succeeded=counts["succeeded"],
+                    skipped=counts["skipped"],
+                    failed=counts["failed"],
+                )
+
             sidecar_failed = sum(
                 1 for status in sidecar_status.values() if status == "failed"
             )
-            if failed == 0 and sidecar_failed == 0:
+            if counts["failed"] == 0 and sidecar_failed == 0:
                 final = "completed"
-            elif succeeded > 0:
+            elif counts["succeeded"] > 0:
                 final = "partial"
             else:
                 final = "failed"
@@ -161,9 +228,9 @@ class ExecuteService:
         return ExecutionSummary(
             plan_id=plan_id,
             status=final,
-            succeeded=succeeded,
-            skipped=skipped,
-            failed=failed,
+            succeeded=counts["succeeded"],
+            skipped=counts["skipped"],
+            failed=counts["failed"],
         )
 
     def _execute_item(
@@ -173,6 +240,7 @@ class ExecuteService:
         library: Library,
         storage: StorageBackend,
         series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
+        dir_lock: threading.Lock,
     ) -> tuple[str, str | None]:
         if item.src_path is None or item.dst_path is None:
             return "failed", "计划条目缺少源或目标路径"
@@ -215,7 +283,9 @@ class ExecuteService:
                 )
 
         try:
-            self._ensure_dirs(storage, library, plan, item, PurePosixPath(dst).parent)
+            self._ensure_dirs(
+                storage, library, plan, item, PurePosixPath(dst).parent, dir_lock
+            )
             if not source_done:
                 if storage.exists(dst):
                     return "skipped", "目标已存在"
@@ -254,28 +324,30 @@ class ExecuteService:
         plan: Plan,
         item: PlanItem,
         target_dir: PurePosixPath,
+        dir_lock: threading.Lock,
     ) -> None:
         root = PurePosixPath(library.root_path)
         try:
             relative = target_dir.relative_to(root)
         except ValueError as exc:
             raise StorageError("目标路径超出媒体库根路径") from exc
-        current = root
-        for part in relative.parts:
-            current = current / part
-            if not storage.exists(str(current)):
-                created = storage.mkdir(str(current), exist_ok=True)
-                if created:
-                    self._record(
-                        plan,
-                        item,
-                        op_type="mkdir",
-                        src=None,
-                        dst=str(current),
-                        size=None,
-                        mtime=None,
-                        created_object=True,
-                    )
+        with dir_lock:
+            current = root
+            for part in relative.parts:
+                current = current / part
+                if not storage.exists(str(current)):
+                    created = storage.mkdir(str(current), exist_ok=True)
+                    if created:
+                        self._record(
+                            plan,
+                            item,
+                            op_type="mkdir",
+                            src=None,
+                            dst=str(current),
+                            size=None,
+                            mtime=None,
+                            created_object=True,
+                        )
 
     def _write_sidecars(
         self,
@@ -543,7 +615,9 @@ class ExecuteService:
             now_ms=self._clock(),
         )
 
-    def _storage_for(self, library_id: int) -> tuple[Library, StorageBackend]:
+    def _storage_for(
+        self, library_id: int
+    ) -> tuple[Library, SourceEndpoint, StorageBackend]:
         library = self._libraries.get(library_id)
         if library is None:
             raise NotFound("媒体库不存在")
@@ -552,4 +626,4 @@ class ExecuteService:
             raise NotFound("媒体源端点不存在")
         if not source.writable or not source.capabilities.can_write:
             raise PermissionDenied("媒体库为只读，不能执行写入")
-        return library, self._storage_factory.for_source(source)
+        return library, source, self._storage_factory.for_source(source)

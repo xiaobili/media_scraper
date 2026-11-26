@@ -122,7 +122,7 @@ def test_retry_failed_only_retries_failed_items(
     skipped_id, failed_id = item_ids[0], item_ids[1]
     attempts: list[int] = []
 
-    def partial_execute(plan_obj, item, lib, storage, cache):
+    def partial_execute(plan_obj, item, lib, storage, cache, _dir_lock):
         attempts.append(item.id)
         if item.id == failed_id:
             return "failed", "boom"
@@ -146,7 +146,7 @@ def test_retry_failed_only_retries_failed_items(
 
     attempts.clear()
 
-    def successful_execute(plan_obj, item, lib, storage, cache):
+    def successful_execute(plan_obj, item, lib, storage, cache, _dir_lock):
         attempts.append(item.id)
         return "succeeded", None
 
