@@ -10,10 +10,12 @@ from app.api.schemas.enums import (
     PlanItemStatus,
     PlanKind,
     PlanMode,
+    PlanSeriesSidecarKind,
+    PlanSeriesSidecarStatus,
     PlanStatus,
 )
 from app.application.dto import ExecutionSummary
-from app.domain.models.plan import Plan, PlanItem
+from app.domain.models.plan import Plan, PlanItem, SeriesSidecar
 
 
 class PlanCreateRequest(BaseModel):
@@ -49,6 +51,34 @@ class PlanSidecars(OmitNoneModel):
     episode_nfo: PlanSidecarFile | None = None
     series_nfo: PlanSidecarFile | None = None
     images: list[PlanSidecarImage] | None = None
+
+
+class PlanSeriesSidecarOut(BaseModel):
+    id: int
+    series_id: int
+    series_title: str
+    folder_path: str
+    kind: PlanSeriesSidecarKind
+    dst: str
+    url: str | None
+    season: int | None
+    status: PlanSeriesSidecarStatus
+    error_message: str | None
+
+    @classmethod
+    def from_domain(cls, sidecar: SeriesSidecar) -> PlanSeriesSidecarOut:
+        return cls(
+            id=sidecar.id,
+            series_id=sidecar.series_id,
+            series_title=sidecar.series_title,
+            folder_path=sidecar.folder_path,
+            kind=cast(PlanSeriesSidecarKind, sidecar.kind),
+            dst=sidecar.dst,
+            url=sidecar.url,
+            season=sidecar.season,
+            status=cast(PlanSeriesSidecarStatus, sidecar.status),
+            error_message=sidecar.error_message,
+        )
 
 
 class PlanItemOut(BaseModel):
@@ -92,6 +122,7 @@ class PlanOut(BaseModel):
     executed_at_ms: int | None
     undone_at_ms: int | None
     items: list[PlanItemOut]
+    series_sidecars: list[PlanSeriesSidecarOut]
 
     @classmethod
     def from_domain(cls, plan: Plan) -> PlanOut:
@@ -108,6 +139,10 @@ class PlanOut(BaseModel):
             executed_at_ms=plan.executed_at_ms,
             undone_at_ms=plan.undone_at_ms,
             items=[PlanItemOut.from_domain(item) for item in plan.items],
+            series_sidecars=[
+                PlanSeriesSidecarOut.from_domain(sidecar)
+                for sidecar in plan.series_sidecars
+            ],
         )
 
 

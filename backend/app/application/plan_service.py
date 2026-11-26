@@ -11,7 +11,7 @@ from app.adapters.db.repositories.series import SeriesRepository
 from app.clock import now_ms
 from app.domain.models.episode import Episode
 from app.domain.models.plan import Plan
-from app.domain.services.plan_builder import PlanEntry, build_plan_items
+from app.domain.services.plan_builder import PlanEntry, build_plan
 from app.errors import Conflict, NotFound, ValidationError
 
 _MODES = {"rename_in_place", "archive"}
@@ -125,9 +125,10 @@ class PlanService:
         if not entries:
             raise ValidationError("没有可执行的文件，请先完成扫描与匹配")
         try:
-            items = build_plan_items(library, mode, entries)
+            result = build_plan(library, mode, entries)
         except ValueError as exc:
             raise ValidationError(str(exc)) from exc
+        items = result.items
         summary: dict[str, object] = {
             "items": len(items),
             "rename": sum(1 for item in items if item.action == "rename"),
@@ -140,6 +141,7 @@ class PlanService:
             undo_of_plan_id=None,
             summary=summary,
             items=items,
+            series_sidecars=result.series_sidecars,
             now_ms=self._clock(),
         )
 

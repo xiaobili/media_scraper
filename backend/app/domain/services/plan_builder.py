@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 
 from app.domain.models.library import Library
 from app.domain.models.media_file import MediaFile
-from app.domain.models.plan import NewPlanItem
+from app.domain.models.plan import NewPlanItem, NewSeriesSidecar
 from app.domain.models.series import Series
 from app.domain.services.media_layout import series_relative_folder
 from app.domain.services.template_renderer import choose_template, render_template
@@ -21,12 +21,37 @@ class PlanEntry:
     season_poster_url: str | None = None
 
 
-def build_plan_items(
-    library: Library,
-    mode: str,
-    entries: list[PlanEntry],
-) -> list[NewPlanItem]:
+@dataclass(frozen=True, slots=True)
+class PlanBuildResult:
+    items: list[NewPlanItem]
+    series_sidecars: list[NewSeriesSidecar]
+
+
+def build_plan(library: Library, mode: str, entries: list[PlanEntry]) -> PlanBuildResult:
     items: list[NewPlanItem] = []
+    series_files: dict[str, NewSeriesSidecar] = {}
+
+    def add_series_file(
+        entry: PlanEntry,
+        folder: PurePosixPath,
+        kind: str,
+        name: str,
+        *,
+        url: str | None = None,
+        season: int | None = None,
+    ) -> None:
+        dst = str(folder / name)
+        if dst in series_files:
+            return
+        series_files[dst] = NewSeriesSidecar(
+            series_id=entry.series.id,
+            series_title=entry.series.title or entry.series.parsed_title,
+            folder_path=str(folder),
+            kind=kind,
+            dst=dst,
+            url=url,
+            season=season,
+        )
 
     for entry in entries:
         series = entry.series
@@ -99,6 +124,7 @@ def build_plan_items(
         series_has_series_dir = str(series_folder) != library.root_path
         if series_has_series_dir:
             sidecars["series_nfo"] = {"dst": str(series_folder / "tvshow.nfo")}
+            add_series_file(entry, series_folder, "series_nfo", "tvshow.nfo")
             if series.poster_url:
                 images.append(
                     {
@@ -106,6 +132,9 @@ def build_plan_items(
                         "url": series.poster_url,
                         "dst": str(series_folder / "poster.jpg"),
                     }
+                )
+                add_series_file(
+                    entry, series_folder, "poster", "poster.jpg", url=series.poster_url
                 )
             if series.fanart_url:
                 images.append(
@@ -115,6 +144,9 @@ def build_plan_items(
                         "dst": str(series_folder / "fanart.jpg"),
                     }
                 )
+                add_series_file(
+                    entry, series_folder, "fanart", "fanart.jpg", url=series.fanart_url
+                )
 
         if series_has_series_dir and entry.season_poster_url:
             images.append(
@@ -123,6 +155,14 @@ def build_plan_items(
                     "url": entry.season_poster_url,
                     "dst": str(series_folder / f"season{season:02d}-poster.jpg"),
                 }
+            )
+            add_series_file(
+                entry,
+                series_folder,
+                "season_poster",
+                f"season{season:02d}-poster.jpg",
+                url=entry.season_poster_url,
+                season=season,
             )
 
         if images:
@@ -139,7 +179,7 @@ def build_plan_items(
                 expected_mtime_ms=media_file.mtime_ms,
             )
         )
-    return items
+    return PlanBuildResult(items=items, series_sidecars=list(series_files.values()))
 
 
 def _year(series: Series) -> int | None:

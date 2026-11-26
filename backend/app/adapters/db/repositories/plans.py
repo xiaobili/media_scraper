@@ -7,7 +7,13 @@ from sqlalchemy import bindparam, text
 from sqlalchemy.engine import RowMapping
 
 from app.adapters.db.engine import Database
-from app.domain.models.plan import NewPlanItem, Plan, PlanItem
+from app.domain.models.plan import (
+    NewPlanItem,
+    NewSeriesSidecar,
+    Plan,
+    PlanItem,
+    SeriesSidecar,
+)
 
 _PLAN_COLUMNS = (
     "id, library_id, kind, mode, status, undo_of_plan_id, summary_json, "
@@ -22,6 +28,10 @@ _ITEM_COLUMNS_QUALIFIED = (
     "pi.id, pi.plan_id, pi.media_file_id, pi.action, pi.src_path, pi.dst_path, "
     "pi.sidecar_json, pi.expected_size_bytes, pi.expected_mtime_ms, pi.status, "
     "pi.error_message, pi.created_at_ms, pi.updated_at_ms"
+)
+_SERIES_SIDECAR_COLUMNS = (
+    "id, plan_id, series_id, series_title, folder_path, kind, dst_path, url, "
+    "season, status, error_message, created_at_ms, updated_at_ms"
 )
 
 
@@ -39,8 +49,7 @@ def _optional_text(row: RowMapping, key: str) -> str | None:
     return str(value) if value is not None else None
 
 
-def _to_item(row: RowMapping) -> PlanItem:
-    return PlanItem(
+def _to_item(row: RowMapping) -> PlanItem:    return PlanItem(
         id=int(row["id"]),
         plan_id=int(row["plan_id"]),
         media_file_id=int(row["media_file_id"]),
@@ -69,6 +78,26 @@ def _to_item(row: RowMapping) -> PlanItem:
     )
 
 
+def _to_series_sidecar(row: RowMapping) -> SeriesSidecar:
+    return SeriesSidecar(
+        id=int(row["id"]),
+        plan_id=int(row["plan_id"]),
+        series_id=int(row["series_id"]),
+        series_title=str(row["series_title"]),
+        folder_path=str(row["folder_path"]),
+        kind=str(row["kind"]),
+        dst=str(row["dst_path"]),
+        url=str(row["url"]) if row["url"] is not None else None,
+        season=int(row["season"]) if row["season"] is not None else None,
+        status=str(row["status"]),
+        error_message=(
+            str(row["error_message"]) if row["error_message"] is not None else None
+        ),
+        created_at_ms=int(row["created_at_ms"]),
+        updated_at_ms=int(row["updated_at_ms"]),
+    )
+
+
 class PlanRepository:
     def __init__(self, database: Database) -> None:
         self._db = database
@@ -82,6 +111,7 @@ class PlanRepository:
         undo_of_plan_id: int | None,
         summary: dict[str, object],
         items: Sequence[NewPlanItem],
+        series_sidecars: Sequence[NewSeriesSidecar] = (),
         now_ms: int,
     ) -> Plan:
         with self._db.write() as connection:
@@ -139,6 +169,38 @@ class PlanRepository:
                 .mappings()
                 .all()
             )
+            for sidecar in series_sidecars:
+                connection.execute(
+                    text(
+                        "INSERT INTO plan_series_sidecars "
+                        "(plan_id, series_id, series_title, folder_path, kind, dst_path, "
+                        "url, season, status, error_message, created_at_ms, updated_at_ms) "
+                        "VALUES (:plan_id, :series_id, :series_title, :folder_path, :kind, "
+                        ":dst_path, :url, :season, 'pending', NULL, :now_ms, :now_ms)"
+                    ),
+                    {
+                        "plan_id": plan_id,
+                        "series_id": sidecar.series_id,
+                        "series_title": sidecar.series_title,
+                        "folder_path": sidecar.folder_path,
+                        "kind": sidecar.kind,
+                        "dst_path": sidecar.dst,
+                        "url": sidecar.url,
+                        "season": sidecar.season,
+                        "now_ms": now_ms,
+                    },
+                )
+            series_rows = (
+                connection.execute(
+                    text(
+                        f"SELECT {_SERIES_SIDECAR_COLUMNS} FROM plan_series_sidecars "
+                        "WHERE plan_id = :plan_id ORDER BY id"
+                    ),
+                    {"plan_id": plan_id},
+                )
+                .mappings()
+                .all()
+            )
         items_out = tuple(_to_item(item) for item in rows)
         return Plan(
             id=plan_id,
@@ -156,6 +218,7 @@ class PlanRepository:
             undone_at_ms=None,
             updated_at_ms=int(row["updated_at_ms"]),
             items=items_out,
+            series_sidecars=tuple(_to_series_sidecar(item) for item in series_rows),
         )
 
     def get(self, plan_id: int) -> Plan | None:
@@ -186,7 +249,18 @@ class PlanRepository:
                 .mappings()
                 .all()
             )
-        return _to_plan(row, items)
+            series_sidecars = (
+                connection.execute(
+                    text(
+                        f"SELECT {_SERIES_SIDECAR_COLUMNS} FROM plan_series_sidecars "
+                        "WHERE plan_id = :plan_id ORDER BY id"
+                    ),
+                    {"plan_id": plan_id},
+                )
+                .mappings()
+                .all()
+            )
+        return _to_plan(row, items, series_sidecars)
 
     def list_by_library(self, library_id: int) -> list[Plan]:
         with self._db.read() as connection:
@@ -346,8 +420,34 @@ class PlanRepository:
                 },
             )
 
+    def update_series_sidecar_status(
+        self,
+        sidecar_id: int,
+        status: str,
+        error_message: str | None,
+        now_ms: int,
+    ) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE plan_series_sidecars SET status = :status, "
+                    "error_message = :error_message, updated_at_ms = :now_ms "
+                    "WHERE id = :sidecar_id"
+                ),
+                {
+                    "sidecar_id": sidecar_id,
+                    "status": status,
+                    "error_message": error_message,
+                    "now_ms": now_ms,
+                },
+            )
 
-def _to_plan(row: RowMapping, items: Sequence[RowMapping]) -> Plan:
+
+def _to_plan(
+    row: RowMapping,
+    items: Sequence[RowMapping],
+    series_sidecars: Sequence[RowMapping] = (),
+) -> Plan:
     return Plan(
         id=int(row["id"]),
         library_id=int(row["library_id"]),
@@ -370,4 +470,5 @@ def _to_plan(row: RowMapping, items: Sequence[RowMapping]) -> Plan:
         ),
         updated_at_ms=int(row["updated_at_ms"]),
         items=tuple(_to_item(item) for item in items),
+        series_sidecars=tuple(_to_series_sidecar(item) for item in series_sidecars),
     )

@@ -39,3 +39,5 @@ PlanStatus = Literal[
 ]
 PlanAction = Literal["rename", "archive", "undo"]
 PlanItemStatus = Literal["pending", "skipped", "succeeded", "failed", "undone"]
+PlanSeriesSidecarKind = Literal["series_nfo", "poster", "fanart", "season_poster"]
+PlanSeriesSidecarStatus = Literal["pending", "succeeded", "skipped", "failed"]

@@ -198,6 +198,7 @@ class PlanStore:
         undo_of_plan_id: int | None,
         summary: dict[str, object],
         items: list[object],
+        series_sidecars: object = (),
         now_ms: int,
     ) -> Plan:
         self.summary = summary

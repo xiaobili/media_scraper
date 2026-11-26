@@ -150,6 +150,12 @@ def test_archive_plan_execute_and_undo(
     assert item["sidecars"]["episode_nfo"]["dst"].endswith(
         "Show - S01E01 - Pilot.nfo"
     )
+    series_sidecars = plan["series_sidecars"]
+    assert [(sidecar["kind"], sidecar["dst"]) for sidecar in series_sidecars] == [
+        ("series_nfo", str(media_root / "tv/Show (2008)/tvshow.nfo")),
+    ]
+    assert series_sidecars[0]["status"] == "pending"
+    assert series_sidecars[0]["series_title"] == "Show"
 
     executed = run_plan_task(admin_client, plan_id, "execute")
     assert executed["status"] == "succeeded"

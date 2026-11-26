@@ -34,6 +34,34 @@ class PlanItem:
 
 
 @dataclass(frozen=True, slots=True)
+class NewSeriesSidecar:
+    series_id: int
+    series_title: str
+    folder_path: str
+    kind: str
+    dst: str
+    url: str | None = None
+    season: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SeriesSidecar:
+    id: int
+    plan_id: int
+    series_id: int
+    series_title: str
+    folder_path: str
+    kind: str
+    dst: str
+    url: str | None
+    season: int | None
+    status: str
+    error_message: str | None
+    created_at_ms: int
+    updated_at_ms: int
+
+
+@dataclass(frozen=True, slots=True)
 class Plan:
     id: int
     library_id: int
@@ -48,3 +76,4 @@ class Plan:
     undone_at_ms: int | None
     updated_at_ms: int
     items: tuple[PlanItem, ...]
+    series_sidecars: tuple[SeriesSidecar, ...] = ()
