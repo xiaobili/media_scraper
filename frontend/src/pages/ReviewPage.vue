@@ -13,6 +13,7 @@ import {
   listCandidates,
   listSeries,
   listSeriesFiles,
+  matchLibrary,
   matchSeries,
   scrapeSeries,
   unignoreSeries,
@@ -25,9 +26,11 @@ import Drawer from "@/components/base/Drawer.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import CandidatePanel from "@/components/media/CandidatePanel.vue";
+import ReviewBatchStrip from "@/components/media/ReviewBatchStrip.vue";
 import ReviewQueue from "@/components/media/ReviewQueue.vue";
 import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
 import { useMediaQuery } from "@/composables/useMediaQuery";
+import { MAX_BATCH_ITEMS, useReviewBatch } from "@/composables/useReviewBatch";
 import type { Provider } from "@/domain/library";
 import type { Candidate, Series, SeriesState } from "@/domain/series";
 import { translateError } from "@/i18n/errors";
@@ -58,6 +61,18 @@ const candidateActionError = ref<AppError | null>(null);
 const busySubjectId = ref<string | null>(null);
 const queueRef = ref<{ focusSearch: () => void } | null>(null);
 const wide = useMediaQuery("(min-width: 1280px)");
+const batchIds = ref<Set<number>>(new Set());
+const autoMatchOpen = ref(false);
+
+const batch = useReviewBatch({
+  match: (item) =>
+    matchSeries(item.id, {
+      provider: item.provider as Provider,
+      subject_id: item.provider_subject_id as string,
+      lock: true,
+    }),
+  scrape: (item) => scrapeSeries(item.id, {}),
+});
 
 const listFilters = computed<SeriesFilters>(() => {
   const next: SeriesFilters = {
@@ -134,6 +149,10 @@ const candidateQuery = useQuery({
 const library = computed(() => libraryQuery.data.value ?? null);
 const series = computed<Series[]>(() => seriesQuery.data.value?.items ?? []);
 const total = computed(() => seriesQuery.data.value?.total ?? 0);
+const selectedBatchSeries = computed(() =>
+  series.value.filter((item) => batchIds.value.has(item.id)),
+);
+const batchSelectedIds = computed(() => [...batchIds.value]);
 const selectedSeries = computed<Series | null>(() => detailQuery.data.value ?? null);
 const files = computed(() => filesQuery.data.value ?? []);
 const candidates = computed(() => candidateQuery.data.value ?? []);
@@ -174,6 +193,7 @@ watch(selectedId, (id) => {
 });
 
 function updateFilters(patch: Partial<ReturnType<typeof parseReviewFilters>>): void {
+  batchIds.value = new Set();
   const next = changeReviewFilters(filters.value, patch);
   void router.push({ query: reviewFilterQuery(next) });
 }
@@ -196,6 +216,73 @@ function refresh(): void {
 function showError(error: unknown): void {
   const appError = normalizeError(error);
   toast.push("error", translateError(translate, appError.code, appError.message));
+}
+
+const autoMatchMutation = useMutation({
+  mutationFn: () => matchLibrary(libraryId),
+  onSuccess: () => {
+    autoMatchOpen.value = false;
+    toast.push("success", t("review.autoMatchStarted"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+  },
+  onError: showError,
+});
+
+function toggleBatch(id: number): void {
+  if (batch.running.value) return;
+  const item = series.value.find((entry) => entry.id === id);
+  if (!item || !item.provider || !item.provider_subject_id) return;
+
+  const next = new Set(batchIds.value);
+  if (next.has(id)) {
+    next.delete(id);
+  } else {
+    if (next.size >= MAX_BATCH_ITEMS) {
+      toast.push("info", t("review.batchLimit", { max: MAX_BATCH_ITEMS }));
+      return;
+    }
+    next.add(id);
+  }
+  batchIds.value = next;
+}
+
+function clearBatch(): void {
+  if (batch.running.value) return;
+  batchIds.value = new Set();
+  batch.reset();
+}
+
+async function startBatch(): Promise<void> {
+  if (batch.running.value) return;
+  const items = selectedBatchSeries.value;
+  if (items.length === 0) return;
+
+  await batch.start(items);
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.seriesRoot }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
+  ]);
+
+  const done = batch.items.value.filter((item) => item.status === "done").length;
+  const failed = batch.items.value.filter((item) => item.status === "failed").length;
+  toast.push(
+    failed > 0 ? "error" : "success",
+    t("review.batchSummary", { done, failed }),
+  );
+}
+
+function stopBatch(): void {
+  batch.stop();
+  toast.push("info", t("review.batchStopped"));
+}
+
+function openAutoMatch(): void {
+  autoMatchOpen.value = true;
+}
+
+function confirmAutoMatch(): void {
+  if (autoMatchMutation.isPending.value) return;
+  autoMatchMutation.mutate();
 }
 
 const scrapeMutation = useMutation({
@@ -438,14 +525,33 @@ onBeforeUnmount(() => {
             {{ t("review.entryPending", { count: library.stats.review_pending }) }}
           </p>
         </div>
-        <AppButton data-testid="review-refresh" @click="refresh">
-          {{ t("common.refresh") }}
-        </AppButton>
+        <div class="review__header-actions">
+          <AppButton
+            data-testid="review-auto-match"
+            :disabled="autoMatchMutation.isPending.value"
+            @click="openAutoMatch"
+          >
+            {{ t("review.autoMatch") }}
+          </AppButton>
+          <AppButton data-testid="review-refresh" @click="refresh">
+            {{ t("common.refresh") }}
+          </AppButton>
+        </div>
       </header>
 
       <p v-if="library && !library.effective_writable" class="review__readonly">
         {{ library.read_only_reason ?? t("common.readOnly") }} · {{ t("library.readOnlyBody") }}
       </p>
+
+      <ReviewBatchStrip
+        v-if="batchIds.size > 0 || batch.items.value.length > 0"
+        :items="batch.items.value"
+        :selected-count="batchIds.size"
+        :running="batch.running.value"
+        @start="startBatch"
+        @stop="stopBatch"
+        @clear="clearBatch"
+      />
 
       <div class="review__grid">
         <section class="review__queue-column">
@@ -460,8 +566,11 @@ onBeforeUnmount(() => {
             :selected-id="selectedId"
             :unscanned="library ? library.stats.series === 0 : false"
             :library-id="libraryId"
+            :batch-selected-ids="batchSelectedIds"
+            :batch-disabled="batch.running.value"
             @select="selectSeries"
             @change="updateFilters"
+            @toggle-batch="toggleBatch"
           />
         </section>
 
@@ -566,6 +675,19 @@ onBeforeUnmount(() => {
       @confirm="handleClear"
       @cancel="clearOpen = false"
     />
+
+    <ConfirmDialog
+      :open="autoMatchOpen"
+      :title="t('review.autoMatchTitle')"
+      :description="t('review.autoMatchBody')"
+      :confirm-label="t('review.autoMatch')"
+      :cancel-label="t('common.cancel')"
+      confirm-test-id="confirm-auto-match"
+      :confirm-disabled="autoMatchMutation.isPending.value"
+      @update:open="autoMatchOpen = $event"
+      @confirm="confirmAutoMatch"
+      @cancel="autoMatchOpen = false"
+    />
   </div>
 </template>
 
@@ -585,6 +707,12 @@ onBeforeUnmount(() => {
 .review__heading {
   display: grid;
   gap: var(--space-1);
+}
+
+.review__header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .review__back {

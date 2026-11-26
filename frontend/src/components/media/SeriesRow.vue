@@ -9,13 +9,18 @@ import { mediaTypeLabelKey } from "@/lib/labels";
 import { middleTruncate } from "@/lib/format";
 import { seriesDisplayTitle } from "@/lib/review";
 
-const props = defineProps<{
-  series: Series;
-  index: number;
-  selected: boolean;
-}>();
+const props = withDefaults(
+  defineProps<{
+    series: Series;
+    index: number;
+    selected: boolean;
+    batchSelected?: boolean;
+    batchDisabled?: boolean;
+  }>(),
+  { batchSelected: false, batchDisabled: false },
+);
 
-const emit = defineEmits<{ select: [id: number] }>();
+const emit = defineEmits<{ select: [id: number]; toggleBatch: [id: number] }>();
 
 const { t } = useI18n();
 
@@ -28,6 +33,17 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
 
 <template>
   <li class="series-row-item">
+    <input
+      type="checkbox"
+      class="series-row__select"
+      :data-testid="`series-select-${series.id}`"
+      :checked="batchSelected"
+      :disabled="batchDisabled"
+      :title="batchDisabled ? t('review.batchUnmatched') : undefined"
+      :aria-label="`${t('review.batch')} ${title}`"
+      @click.stop
+      @change="emit('toggleBatch', series.id)"
+    />
     <button
       type="button"
       class="series-row"
@@ -61,9 +77,18 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
 
 <style scoped>
 .series-row-item {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.series-row__select {
+  margin: var(--space-2) 0 0;
+  accent-color: var(--accent);
 }
 
 .series-row {

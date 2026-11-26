@@ -23,8 +23,10 @@ const props = withDefaults(
     selectedId: number | null;
     unscanned?: boolean;
     libraryId?: number;
+    batchSelectedIds?: number[];
+    batchDisabled?: boolean;
   }>(),
-  { unscanned: false },
+  { unscanned: false, batchSelectedIds: () => [], batchDisabled: false },
 );
 
 type ReviewQueueChange = { state?: SeriesState; q?: string; page?: number };
@@ -32,6 +34,7 @@ type ReviewQueueChange = { state?: SeriesState; q?: string; page?: number };
 const emit = defineEmits<{
   select: [id: number];
   change: [patch: ReviewQueueChange];
+  toggleBatch: [id: number];
 }>();
 
 const { t } = useI18n();
@@ -158,8 +161,13 @@ defineExpose({ focusSearch });
         :series="item"
         :index="index + 1"
         :selected="selectedId === item.id"
+        :batch-selected="batchSelectedIds.includes(item.id)"
+        :batch-disabled="
+          batchDisabled || !item.provider || !item.provider_subject_id
+        "
         :style="{ animationDelay: `${Math.min(index * 24, 320)}ms` }"
         @select="select"
+        @toggle-batch="emit('toggleBatch', $event)"
       />
     </ul>
 

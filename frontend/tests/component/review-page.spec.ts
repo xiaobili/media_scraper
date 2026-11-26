@@ -98,8 +98,8 @@ async function mountPage(
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: "/libraries/3/review", name: "review", component: ReviewPage },
-      { path: "/libraries/3", name: "libraryDetail", component: { template: "<div />" } },
+      { path: "/libraries/:id/review", name: "review", component: ReviewPage },
+      { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
     ],
   });
   await router.push(path);
@@ -354,5 +354,38 @@ describe("ReviewPage candidates and keyboard", () => {
     pressKey("/");
     await flushPromises();
     expect(document.activeElement).toBe(wrapper.get("[data-testid='review-search'] input").element);
+  });
+});
+
+describe("ReviewPage batch and auto-match", () => {
+  it("selects up to 20 series and starts a serial batch", async () => {
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-select-1']").setValue(true);
+    await wrapper.get("[data-testid='series-select-2']").setValue(true);
+    expect(wrapper.text()).toContain("已选 2 / 20");
+    vi.mocked(seriesApi.matchSeries).mockResolvedValue({
+      ...high,
+      locked: true,
+      match_state: "locked",
+    });
+    vi.mocked(seriesApi.scrapeSeries).mockResolvedValue(task);
+    await wrapper.get("[data-testid='batch-start']").trigger("click");
+    await flushPromises();
+    expect(seriesApi.matchSeries).toHaveBeenCalledTimes(2);
+    expect(seriesApi.scrapeSeries).toHaveBeenCalledTimes(2);
+  });
+
+  it("confirms and starts whole-library auto-match", async () => {
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='review-auto-match']").trigger("click");
+    expect(document.body.textContent).toContain("已锁定的不会被覆盖");
+    vi.mocked(seriesApi.matchLibrary).mockResolvedValue(task);
+    const confirm = document.querySelector<HTMLButtonElement>(
+      "[data-testid='confirm-auto-match']",
+    );
+    expect(confirm).not.toBeNull();
+    confirm!.click();
+    await flushPromises();
+    expect(seriesApi.matchLibrary).toHaveBeenCalledWith(3);
   });
 });
