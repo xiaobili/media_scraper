@@ -34,10 +34,10 @@ def test_initialize_creates_all_tables(tmp_path: Path) -> None:
     assert "users" in names
     assert "media_files" in names
     assert "operations" in names
-    assert len(names) == 16
+    assert len(names) == 17
     assert len(revisions) == 1
     assert integrity == "ok"
-    assert strict == 16
+    assert strict == 17
     db.close()
 
 

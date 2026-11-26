@@ -313,6 +313,26 @@ CREATE TABLE plan_items (
 CREATE INDEX idx_plan_items_plan_status ON plan_items(plan_id, status);
 CREATE INDEX idx_plan_items_media ON plan_items(media_file_id);
 
+CREATE TABLE plan_series_sidecars (
+    id             INTEGER PRIMARY KEY,
+    plan_id        INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
+    series_id      INTEGER NOT NULL REFERENCES series(id) ON DELETE RESTRICT,
+    series_title   TEXT    NOT NULL,
+    folder_path    TEXT    NOT NULL,
+    kind           TEXT    NOT NULL CHECK (kind IN ('series_nfo', 'poster', 'fanart', 'season_poster')),
+    dst_path       TEXT    NOT NULL,
+    url            TEXT,
+    season         INTEGER CHECK (season IS NULL OR season >= 0),
+    status         TEXT    NOT NULL DEFAULT 'pending'
+                           CHECK (status IN ('pending', 'succeeded', 'skipped', 'failed')),
+    error_message  TEXT,
+    created_at_ms  INTEGER NOT NULL,
+    updated_at_ms  INTEGER NOT NULL,
+    UNIQUE (plan_id, dst_path)
+) STRICT;
+
+CREATE INDEX idx_plan_series_sidecars_plan ON plan_series_sidecars(plan_id, id);
+
 CREATE TABLE operations (
     id             INTEGER PRIMARY KEY,
     plan_id        INTEGER NOT NULL REFERENCES plans(id) ON DELETE RESTRICT,

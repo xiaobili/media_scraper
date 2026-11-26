@@ -52,7 +52,7 @@ def test_migration_chain_matches_schema_sql(tmp_path: Path) -> None:
     command.upgrade(alembic_config(migrated_db), "head")
 
     baseline = schema_objects(schema_db)
-    assert len(baseline) == 40  # 16 tables + 23 indexes + 1 view
+    assert len(baseline) == 42  # 17 tables + 24 indexes + 1 view
     assert schema_objects(migrated_db) == baseline
 
 
@@ -89,7 +89,7 @@ def test_initialize_applies_migration_chain(tmp_path: Path) -> None:
     database.close()
 
     assert version == expected
-    assert table_count == 17  # 16 application tables + alembic_version
+    assert table_count == 18  # 17 application tables + alembic_version
 
 
 def test_initialize_stamps_legacy_schema_database(tmp_path: Path) -> None:
@@ -125,3 +125,70 @@ def test_initialize_stamps_legacy_schema_database(tmp_path: Path) -> None:
 
     assert version == expected
     assert kept == "{}"
+
+
+def seed_legacy_plan(database: Path) -> None:
+    connection = sqlite3.connect(database)
+    try:
+        connection.executescript(
+            """
+            INSERT INTO source_endpoints
+                (id, name, type, base_path, capabilities_json, writable,
+                 created_at_ms, updated_at_ms)
+            VALUES (1, 'local', 'local', '/media', '{}', 1, 1, 1);
+            INSERT INTO libraries
+                (id, name, endpoint_id, root_path, root_path_key, media_type,
+                 created_at_ms, updated_at_ms)
+            VALUES (1, 'TV', 1, '/media/tv', '/media/tv', 'tv', 1, 1);
+            INSERT INTO series
+                (id, library_id, folder_path, folder_path_key, parsed_title,
+                 parsed_title_key, media_type, title, created_at_ms, updated_at_ms)
+            VALUES (1, 1, '/media/tv/Show', '/media/tv/show', 'Show', 'show',
+                    'tv', 'Show', 1, 1);
+            INSERT INTO media_files
+                (id, library_id, endpoint_id, series_id, path, path_key, parent_path,
+                 name, ext, size_bytes, mtime_ms, parse_state, created_at_ms, updated_at_ms)
+            VALUES (1, 1, 1, 1, '/media/tv/Show/Show.S01E01.mkv',
+                    '/media/tv/show/show.s01e01.mkv', '/media/tv/Show',
+                    'Show.S01E01.mkv', '.mkv', 1, 1, 'parsed', 1, 1);
+            INSERT INTO plans
+                (id, library_id, mode, status, summary_json, created_at_ms, updated_at_ms)
+            VALUES (1, 1, 'archive', 'completed', '{}', 10, 10);
+            INSERT INTO plan_items
+                (id, plan_id, media_file_id, action, src_path, dst_path, sidecar_json,
+                 status, created_at_ms, updated_at_ms)
+            VALUES (1, 1, 1, 'archive', '/media/tv/Show/Show.S01E01.mkv',
+                    '/media/tv/Show/Season 01/Show - S01E01.mkv',
+                    '{"series_nfo":{"dst":"/media/tv/Show/tvshow.nfo"},"images":[{"kind":"poster","url":"https://img/p.jpg","dst":"/media/tv/Show/poster.jpg"}]}',
+                    'succeeded', 10, 10);
+            INSERT INTO operations
+                (plan_id, plan_item_id, endpoint_id, seq, op_type, dst_path,
+                 created_object, status, created_at_ms)
+            VALUES (1, 1, 1, 1, 'upload', '/media/tv/Show/tvshow.nfo', 1, 'succeeded', 11);
+            """
+        )
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def test_0003_backfills_series_sidecars_from_item_json(tmp_path: Path) -> None:
+    database = tmp_path / "migrated.db"
+    config = alembic_config(database)
+    command.upgrade(config, "0002_task_logs")
+    seed_legacy_plan(database)
+    command.upgrade(config, "head")
+
+    connection = sqlite3.connect(database)
+    try:
+        rows = connection.execute(
+            "SELECT kind, dst_path, url, season, status FROM plan_series_sidecars "
+            "WHERE plan_id = 1 ORDER BY kind"
+        ).fetchall()
+    finally:
+        connection.close()
+
+    assert rows == [
+        ("poster", "/media/tv/Show/poster.jpg", "https://img/p.jpg", None, "skipped"),
+        ("series_nfo", "/media/tv/Show/tvshow.nfo", None, None, "succeeded"),
+    ]
