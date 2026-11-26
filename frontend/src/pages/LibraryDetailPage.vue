@@ -18,6 +18,7 @@ import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import RelativeTime from "@/components/base/RelativeTime.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
+import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import type { Library } from "@/domain/library";
 import type { PlanSummarySummary } from "@/domain/plan";
 import type { Source } from "@/domain/source";
@@ -95,6 +96,7 @@ const statItems = computed(() => {
 });
 
 const settingsOpen = ref(false);
+const scanOpen = ref(false);
 const deleteOpen = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
@@ -123,6 +125,15 @@ async function onSaved(saved: Library): Promise<void> {
   settingsOpen.value = false;
   await Promise.all([
     queryClient.invalidateQueries({ queryKey: queryKeys.library(saved.id) }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.libraries }),
+  ]);
+}
+
+function onScanStarted(): void {
+  scanOpen.value = false;
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.library(libraryId) }),
     queryClient.invalidateQueries({ queryKey: queryKeys.libraries }),
   ]);
 }
@@ -207,6 +218,9 @@ async function confirmDelete(): Promise<void> {
         </dl>
 
         <div class="library-detail__actions">
+          <AppButton data-testid="library-scan" variant="primary" @click="scanOpen = true">
+            {{ t("library.scan") }}
+          </AppButton>
           <AppButton data-testid="library-edit" @click="openSettings">
             {{ t("common.edit") }}
           </AppButton>
@@ -315,6 +329,13 @@ async function confirmDelete(): Promise<void> {
           </table>
         </div>
       </section>
+
+      <ScanDialog
+        :open="scanOpen"
+        :library="library"
+        @update:open="scanOpen = $event"
+        @started="onScanStarted"
+      />
 
       <LibrarySettingsDrawer
         :open="settingsOpen"

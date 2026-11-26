@@ -8,10 +8,11 @@ import { AppError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
+import ScanDialog from "@/components/libraries/ScanDialog.vue";
 import type { Library } from "@/domain/library";
 import type { PlanSummarySummary } from "@/domain/plan";
 import type { Source } from "@/domain/source";
-import type { TaskSummary } from "@/domain/task";
+import type { Task, TaskSummary } from "@/domain/task";
 import { i18n } from "@/i18n";
 import LibraryDetailPage from "@/pages/LibraryDetailPage.vue";
 import { useToastStore } from "@/stores/toast";
@@ -28,6 +29,7 @@ vi.mock("@/api/sources", () => ({
 
 vi.mock("@/api/tasks", () => ({
   listTasks: vi.fn(),
+  scanLibrary: vi.fn(),
 }));
 
 vi.mock("@/api/plans", () => ({
@@ -91,6 +93,25 @@ const task: TaskSummary = {
   progress: 0.5,
   counts: { done: 5, total: 10 },
   created_at_ms: Date.now() - 60_000,
+};
+
+const scanTask: Task = {
+  id: 11,
+  type: "scan",
+  library_id: 10,
+  plan_id: null,
+  retry_of_task_id: null,
+  status: "pending",
+  progress: 0,
+  counts: {},
+  params: { full: false },
+  result: null,
+  error_code: null,
+  error_message: null,
+  cancel_requested: false,
+  created_at_ms: 1,
+  started_at_ms: null,
+  finished_at_ms: null,
 };
 
 const plan: PlanSummarySummary = {
@@ -243,6 +264,24 @@ describe("LibraryDetailPage", () => {
 
     expect(wrapper.text()).toContain("本库还没有任务");
     expect(wrapper.text()).toContain("本库还没有执行计划");
+  });
+
+  it("opens the scan dialog and invalidates task and library queries", async () => {
+    const { wrapper, queryClient } = await mountPage();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    await wrapper.get('[data-testid="library-scan"]').trigger("click");
+    const dialog = wrapper.findComponent(ScanDialog);
+    expect(dialog.props("open")).toBe(true);
+    expect(dialog.props("library")).toMatchObject({ id: 10 });
+
+    dialog.vm.$emit("started", scanTask);
+    await flushPromises();
+
+    expect(dialog.props("open")).toBe(false);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.tasksRoot });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.library(10) });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.libraries });
   });
 
   it("opens the settings drawer and updates the library", async () => {
