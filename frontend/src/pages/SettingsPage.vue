@@ -1,17 +1,31 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { useQuery } from "@tanstack/vue-query";
+import { useQuery, useQueryClient } from "@tanstack/vue-query";
 import { getAuthStatus } from "@/api/auth";
 import { normalizeError } from "@/api/normalize";
+import { getSettings } from "@/api/settings";
 import { getHealth } from "@/api/system";
 import { queryKeys } from "@/api/query-keys";
 import AccountSettings from "@/components/settings/AccountSettings.vue";
 import AppearanceSettings from "@/components/settings/AppearanceSettings.vue";
+import CacheSettings from "@/components/settings/CacheSettings.vue";
+import ProviderSettingsForm from "@/components/settings/ProviderSettingsForm.vue";
+import ProxySettingsForm from "@/components/settings/ProxySettingsForm.vue";
 import SettingsSection from "@/components/settings/SettingsSection.vue";
 import SystemSettings from "@/components/settings/SystemSettings.vue";
+import ErrorState from "@/components/base/ErrorState.vue";
+import type { Settings } from "@/domain/settings";
 
 const { t } = useI18n();
+const queryClient = useQueryClient();
+
+const settingsQuery = useQuery({
+  queryKey: queryKeys.settings,
+  queryFn: getSettings,
+  retry: false,
+  staleTime: 30_000,
+});
 
 const healthQuery = useQuery({
   queryKey: queryKeys.health,
@@ -30,6 +44,15 @@ const authStatusQuery = useQuery({
 const healthError = computed(() =>
   healthQuery.error.value ? normalizeError(healthQuery.error.value) : null,
 );
+
+const settings = computed<Settings | null>(() => settingsQuery.data.value ?? null);
+const settingsError = computed(() =>
+  settingsQuery.error.value ? normalizeError(settingsQuery.error.value) : null,
+);
+
+function onSettingsSaved(saved: Settings): void {
+  queryClient.setQueryData(queryKeys.settings, saved);
+}
 </script>
 
 <template>
@@ -44,15 +67,37 @@ const healthError = computed(() =>
     </SettingsSection>
 
     <SettingsSection id="providers" :title="t('settings.sections.providers')">
-      <p class="settings-page__placeholder">{{ t("settings.loading") }}</p>
+      <ProviderSettingsForm
+        v-if="settings"
+        :settings="settings"
+        @saved="onSettingsSaved"
+      />
+      <ErrorState
+        v-else-if="settingsError"
+        :code="settingsError.code"
+        :title="t('settings.loadError')"
+        :message="settingsError.message"
+        retryable
+        @retry="settingsQuery.refetch()"
+      />
+      <p v-else class="settings-page__placeholder">{{ t("settings.loading") }}</p>
     </SettingsSection>
 
     <SettingsSection id="proxy" :title="t('settings.sections.proxy')">
-      <p class="settings-page__placeholder">{{ t("settings.loading") }}</p>
+      <ProxySettingsForm v-if="settings" :settings="settings" @saved="onSettingsSaved" />
+      <ErrorState
+        v-else-if="settingsError"
+        :code="settingsError.code"
+        :title="t('settings.loadError')"
+        :message="settingsError.message"
+        retryable
+        @retry="settingsQuery.refetch()"
+      />
+      <p v-else class="settings-page__placeholder">{{ t("settings.loading") }}</p>
     </SettingsSection>
 
     <SettingsSection id="cache" :title="t('settings.sections.cache')">
-      <p class="settings-page__placeholder">{{ t("settings.loading") }}</p>
+      <CacheSettings />
     </SettingsSection>
 
     <SettingsSection id="appearance" :title="t('settings.sections.appearance')">

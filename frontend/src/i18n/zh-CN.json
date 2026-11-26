@@ -791,7 +791,8 @@
       "tmdbFallbackLanguage": "回退语言",
       "bangumiToken": "Access Token",
       "bangumiUserAgent": "User-Agent",
-      "bangumiBaseUrl": "Base URL"
+      "bangumiBaseUrl": "Base URL",
+      "userAgentRequired": "Bangumi User-Agent 不能为空"
     },
     "proxy": {
       "httpProxy": "HTTP 代理",
