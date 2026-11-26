@@ -230,6 +230,46 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByTestId("review-detail")).toContainText("已锁定");
   const reviewUrl = page.url();
 
+  // 9c. Plan loop: generate → confirm → execute → undo.
+  await page.goto("/tasks?type=scrape&page_size=50");
+  const scrapeRows = page.locator('[data-testid^="task-row-"]').filter({ hasText: "刮削" });
+  await expect(scrapeRows.first()).toBeVisible();
+  await expect(scrapeRows.filter({ hasText: "已完成" })).toHaveCount(3, { timeout: 30_000 });
+
+  const libraryId = new URL(reviewUrl).pathname.split("/")[2];
+  await page.goto(`/libraries/${libraryId}`);
+  await page.getByTestId("library-generate-plan").click();
+  const planDialog = page.getByRole("dialog");
+  await expect(planDialog.getByTestId("plan-create-form")).toContainText("只生成计划，不写文件");
+  await planDialog.getByTestId("plan-mode").getByText("整理归档").click();
+  await planDialog.getByTestId("plan-create-submit").click();
+  await page.waitForURL(/\/plans\/\d+$/, { timeout: 30_000 });
+  const planUrl = page.url();
+  await expect(page.getByTestId("plan-status")).toContainText("草稿");
+  await expect(page.getByTestId("plan-summary")).toContainText("条目 3");
+  await expect(page.locator('[data-testid^="plan-row-"]')).toHaveCount(3);
+
+  await page.getByTestId("plan-action-confirm").click();
+  await expect(page.getByTestId("confirm-arm")).toBeVisible();
+  await expect(page.getByTestId("confirm-arm-submit")).toBeDisabled();
+  await page.getByTestId("confirm-arm-checkbox").check();
+  await page.getByTestId("confirm-arm-submit").click();
+  await expect(page.getByTestId("plan-status")).toContainText("已确认");
+
+  await page.getByTestId("plan-action-execute").click();
+  const executeDialog = page.getByRole("alertdialog");
+  await expect(executeDialog).toContainText("目标已存在则默认跳过");
+  await page.getByTestId("plan-execute-confirm").click();
+  await expect(page.getByTestId("plan-status")).toContainText("已完成", { timeout: 30_000 });
+  await expect(page.getByTestId("plan-result")).toContainText("成功 3");
+
+  await page.getByTestId("plan-action-undo").click();
+  const undoDialog = page.getByRole("alertdialog");
+  await expect(undoDialog).toContainText("只删除本工具新建的 NFO");
+  await page.getByTestId("plan-undo-confirm").click();
+  await expect(page.getByTestId("plan-status")).toContainText("已撤销", { timeout: 30_000 });
+  await expect(page.getByTestId("plan-action-undo")).toHaveCount(0);
+
   // 10. SSE failure shows the offline pill; reconnect returns to idle.
   await page.route("**/api/v1/events", (route) => route.abort());
   await page.reload();
@@ -281,4 +321,15 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByTestId("review-detail")).toBeVisible();
   await page.getByTestId("review-mobile-back").click();
   await expect(page.getByTestId("review-queue")).toBeVisible();
+
+  // 13. Mobile plan ledger fits 375px and keeps the before/after labels.
+  await page.goto(planUrl);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await expect(page.getByTestId("plan-ledger")).toBeVisible();
+  await expect(page.getByTestId("plan-ledger")).toContainText("执行前");
+  await expect(page.getByTestId("plan-ledger")).toContainText("执行后");
 });
