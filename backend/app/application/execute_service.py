@@ -331,7 +331,23 @@ class ExecuteService:
                 series, seasons, episodes = self._load_series(
                     sidecar.series_id, series_cache
                 )
-                content = build_tvshow_nfo(series, seasons, episodes).encode("utf-8")
+                series_ids_with_poster = {
+                    series_sidecar.series_id
+                    for series_sidecar in plan.series_sidecars
+                    if series_sidecar.kind == "poster"
+                }
+                series_ids_with_fanart = {
+                    series_sidecar.series_id
+                    for series_sidecar in plan.series_sidecars
+                    if series_sidecar.kind == "fanart"
+                }
+                content = build_tvshow_nfo(
+                    series,
+                    seasons,
+                    episodes,
+                    poster=sidecar.series_id in series_ids_with_poster,
+                    fanart=sidecar.series_id in series_ids_with_fanart,
+                ).encode("utf-8")
                 written = self._upload_bytes(
                     plan, representative, storage, sidecar.dst, content
                 )

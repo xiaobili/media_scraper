@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import xml.etree.ElementTree as ET
 from dataclasses import replace
 from pathlib import Path
 
@@ -197,3 +198,53 @@ def test_series_sidecar_failure_makes_plan_partial_then_retry_recovers(
     detail = admin_client.get(f"/api/v1/plans/{plan['id']}").json()["data"]
     assert detail["status"] == "completed"
     assert (media_root / "tv/Show (2008)/tvshow.nfo").exists()
+
+
+def test_write_options_are_snapshotted_into_the_plan(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _series_id = setup_artwork_library(admin_client, media_root)
+    plan = create_confirmed(admin_client, library["id"])
+    admin_client.patch(
+        f"/api/v1/libraries/{library['id']}",
+        json={"write_options": {"images": {"enabled": False}}},
+    )
+    fetcher = FakeImageFetcher()
+    admin_client.app.state.execute_service._image_fetcher = fetcher
+
+    executed = admin_client.post(f"/api/v1/plans/{plan['id']}/execute")
+    task = wait_for_task(admin_client, executed.json()["data"]["id"])
+
+    assert task["status"] == "succeeded"
+    folder = media_root / "tv/Show (2008)"
+    assert (folder / "poster.jpg").exists()
+    assert (folder / "fanart.jpg").exists()
+    assert (folder / "season01-poster.jpg").exists()
+    assert fetcher.calls
+
+
+def test_images_disabled_plan_writes_no_images_and_nfo_omits_references(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _series_id = setup_artwork_library(admin_client, media_root)
+    admin_client.patch(
+        f"/api/v1/libraries/{library['id']}",
+        json={"write_options": {"images": {"enabled": False}}},
+    )
+    plan = create_confirmed(admin_client, library["id"])
+    fetcher = FakeImageFetcher()
+    admin_client.app.state.execute_service._image_fetcher = fetcher
+
+    executed = admin_client.post(f"/api/v1/plans/{plan['id']}/execute")
+    task = wait_for_task(admin_client, executed.json()["data"]["id"])
+
+    assert task["status"] == "succeeded"
+    folder = media_root / "tv/Show (2008)"
+    assert (folder / "tvshow.nfo").exists()
+    assert not (folder / "poster.jpg").exists()
+    assert not (folder / "fanart.jpg").exists()
+    assert not (folder / "season01-poster.jpg").exists()
+    assert fetcher.calls == []
+    root = ET.fromstring((folder / "tvshow.nfo").read_text(encoding="utf-8"))
+    assert root.find("thumb") is None
+    assert root.find("fanart") is None

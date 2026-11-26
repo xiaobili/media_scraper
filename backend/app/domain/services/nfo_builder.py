@@ -24,6 +24,9 @@ def build_tvshow_nfo(
     series: Series,
     seasons: list[Season],
     episodes: list[Episode],
+    *,
+    poster: bool = True,
+    fanart: bool = True,
 ) -> str:
     root = ET.Element("tvshow")
     title = series.title or series.parsed_title
@@ -49,9 +52,11 @@ def build_tvshow_nfo(
         if actor.order is not None:
             _text(actor_node, "order", str(actor.order))
         _text(actor_node, "thumb", actor.thumb_url)
-    _text(root, "thumb", "poster.jpg")
-    fanart = ET.SubElement(root, "fanart")
-    _text(fanart, "thumb", "fanart.jpg")
+    if poster:
+        _text(root, "thumb", "poster.jpg")
+    if fanart:
+        fanart_node = ET.SubElement(root, "fanart")
+        _text(fanart_node, "thumb", "fanart.jpg")
     _text(
         root,
         "season",

@@ -119,3 +119,32 @@ def test_episode_nfo_supports_multiple_blocks() -> None:
     assert "Pilot" in text
     assert "Cat's in the Bag..." in text
     assert "tt0903747" in text
+
+
+def test_tvshow_nfo_omits_image_references_when_disabled() -> None:
+    text = build_tvshow_nfo(
+        make_series(),
+        [make_season()],
+        [make_episode()],
+        poster=False,
+        fanart=False,
+    )
+    root = ET.fromstring(text)
+
+    assert root.find("thumb") is None
+    assert root.find("fanart") is None
+
+
+def test_tvshow_nfo_keeps_enabled_image_references() -> None:
+    root = ET.fromstring(
+        build_tvshow_nfo(
+            make_series(),
+            [make_season()],
+            [make_episode()],
+            poster=True,
+            fanart=False,
+        )
+    )
+
+    assert root.findtext("thumb") == "poster.jpg"
+    assert root.find("fanart") is None
