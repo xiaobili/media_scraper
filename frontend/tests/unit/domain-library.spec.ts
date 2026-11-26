@@ -3,9 +3,11 @@ import {
   choiceFromFallback,
   defaultFallbackFor,
   defaultProviderFor,
+  defaultWriteOptions,
   fallbackFromChoice,
   findRootConflicts,
   librarySchema,
+  writeOptionsEqual,
   type Library,
 } from "@/domain/library";
 
@@ -29,6 +31,8 @@ const library: Library = {
   last_scan_at_ms: null,
   created_at_ms: 1,
   updated_at_ms: 1,
+  execution_concurrency: 4,
+  write_options: defaultWriteOptions(),
 };
 
 describe("library schema", () => {
@@ -73,5 +77,43 @@ describe("root conflicts", () => {
   it("ignores other endpoints and the edited library", () => {
     expect(findRootConflicts("/media/tv", 2, [library])).toEqual([]);
     expect(findRootConflicts("/media/tv", 1, [library], 1)).toEqual([]);
+  });
+});
+
+describe("execution settings", () => {
+  it("defaults execution settings for older payloads", () => {
+    const parsed = librarySchema.parse(library);
+    expect(parsed.execution_concurrency).toBe(4);
+    expect(parsed.write_options).toEqual(defaultWriteOptions());
+  });
+
+  it("parses custom execution settings", () => {
+    const parsed = librarySchema.parse({
+      ...library,
+      execution_concurrency: 8,
+      write_options: {
+        nfo: false,
+        images: {
+          enabled: true,
+          poster: false,
+          fanart: true,
+          season_poster: true,
+          thumb: false,
+        },
+      },
+    });
+    expect(parsed.execution_concurrency).toBe(8);
+    expect(parsed.write_options.images.poster).toBe(false);
+    expect(parsed.write_options.images.fanart).toBe(true);
+  });
+
+  it("compares write options by value", () => {
+    expect(writeOptionsEqual(defaultWriteOptions(), defaultWriteOptions())).toBe(true);
+    expect(
+      writeOptionsEqual(defaultWriteOptions(), {
+        ...defaultWriteOptions(),
+        nfo: false,
+      }),
+    ).toBe(false);
   });
 });

@@ -7026,6 +7026,101 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
+      "ImageWriteOptions": {
+        "properties": {
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Poster"
+          },
+          "fanart": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fanart"
+          },
+          "season_poster": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season Poster"
+          },
+          "thumb": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "ImageWriteOptions"
+      },
+      "ImageWriteOptionsOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "poster": {
+            "type": "boolean",
+            "title": "Poster"
+          },
+          "fanart": {
+            "type": "boolean",
+            "title": "Fanart"
+          },
+          "season_poster": {
+            "type": "boolean",
+            "title": "Season Poster"
+          },
+          "thumb": {
+            "type": "boolean",
+            "title": "Thumb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "poster",
+          "fanart",
+          "season_poster",
+          "thumb"
+        ],
+        "title": "ImageWriteOptionsOut"
+      },
       "LibraryCreate": {
         "properties": {
           "name": {
@@ -7094,6 +7189,16 @@
           },
           "templates": {
             "$ref": "#/components/schemas/LibraryTemplates-Input"
+          },
+          "execution_concurrency": {
+            "type": "integer",
+            "maximum": 16.0,
+            "minimum": 1.0,
+            "title": "Execution Concurrency",
+            "default": 4
+          },
+          "write_options": {
+            "$ref": "#/components/schemas/LibraryWriteOptions"
           },
           "auto_execute": {
             "type": "boolean",
@@ -7248,6 +7353,13 @@
           "templates": {
             "$ref": "#/components/schemas/LibraryTemplates-Output"
           },
+          "execution_concurrency": {
+            "type": "integer",
+            "title": "Execution Concurrency"
+          },
+          "write_options": {
+            "$ref": "#/components/schemas/WriteOptionsOut"
+          },
           "scan_schedule": {
             "anyOf": [
               {
@@ -7318,6 +7430,8 @@
           "language",
           "exclusions",
           "templates",
+          "execution_concurrency",
+          "write_options",
           "scan_schedule",
           "auto_execute",
           "writable",
@@ -7500,6 +7614,29 @@
               }
             ]
           },
+          "execution_concurrency": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 16.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Concurrency"
+          },
+          "write_options": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LibraryWriteOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "auto_execute": {
             "anyOf": [
               {
@@ -7514,6 +7651,34 @@
         },
         "type": "object",
         "title": "LibraryUpdate"
+      },
+      "LibraryWriteOptions": {
+        "properties": {
+          "nfo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nfo"
+          },
+          "images": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImageWriteOptions"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "LibraryWriteOptions"
       },
       "LoginRequest": {
         "properties": {
@@ -9810,6 +9975,23 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "WriteOptionsOut": {
+        "properties": {
+          "nfo": {
+            "type": "boolean",
+            "title": "Nfo"
+          },
+          "images": {
+            "$ref": "#/components/schemas/ImageWriteOptionsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nfo",
+          "images"
+        ],
+        "title": "WriteOptionsOut"
       },
       "ErrorResponse": {
         "properties": {

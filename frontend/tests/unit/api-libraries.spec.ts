@@ -26,6 +26,17 @@ const validLibrary = {
   language: "zh-CN",
   exclusions: {},
   templates: {},
+  execution_concurrency: 4,
+  write_options: {
+    nfo: true,
+    images: {
+      enabled: true,
+      poster: true,
+      fanart: true,
+      season_poster: true,
+      thumb: true,
+    },
+  },
   scan_schedule: null,
   auto_execute: false,
   writable: true,
@@ -68,6 +79,7 @@ describe("libraries api", () => {
       root_path: "/media/tv",
       media_type: "tv",
       language: "zh-CN",
+      execution_concurrency: 4,
       auto_execute: false,
     });
 
@@ -80,6 +92,7 @@ describe("libraries api", () => {
       root_path: "/media/tv",
       media_type: "tv",
       language: "zh-CN",
+      execution_concurrency: 4,
       auto_execute: false,
     });
   });
@@ -121,6 +134,7 @@ describe("libraries api", () => {
         root_path: "/media/tv",
         media_type: "tv",
         language: "zh-CN",
+        execution_concurrency: 4,
         auto_execute: false,
       }),
     ).rejects.toMatchObject({ code: 40902, httpStatus: 409 });

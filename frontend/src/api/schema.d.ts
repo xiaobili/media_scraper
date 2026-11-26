@@ -1073,6 +1073,34 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ImageWriteOptions */
+        ImageWriteOptions: {
+            /** Enabled */
+            enabled?: boolean | null;
+            /** Poster */
+            poster?: boolean | null;
+            /** Fanart */
+            fanart?: boolean | null;
+            /** Season Poster */
+            season_poster?: boolean | null;
+            /** Thumb */
+            thumb?: boolean | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ImageWriteOptionsOut */
+        ImageWriteOptionsOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Poster */
+            poster: boolean;
+            /** Fanart */
+            fanart: boolean;
+            /** Season Poster */
+            season_poster: boolean;
+            /** Thumb */
+            thumb: boolean;
+        };
         /** LibraryCreate */
         LibraryCreate: {
             /** Name */
@@ -1097,6 +1125,12 @@ export interface components {
             language: string;
             exclusions?: components["schemas"]["LibraryExclusions-Input"];
             templates?: components["schemas"]["LibraryTemplates-Input"];
+            /**
+             * Execution Concurrency
+             * @default 4
+             */
+            execution_concurrency: number;
+            write_options?: components["schemas"]["LibraryWriteOptions"];
             /**
              * Auto Execute
              * @default false
@@ -1142,6 +1176,9 @@ export interface components {
             language: string;
             exclusions: components["schemas"]["LibraryExclusions-Output"];
             templates: components["schemas"]["LibraryTemplates-Output"];
+            /** Execution Concurrency */
+            execution_concurrency: number;
+            write_options: components["schemas"]["WriteOptionsOut"];
             /** Scan Schedule */
             scan_schedule: string | null;
             /** Auto Execute */
@@ -1221,8 +1258,19 @@ export interface components {
             language?: string | null;
             exclusions?: components["schemas"]["LibraryExclusions-Input"] | null;
             templates?: components["schemas"]["LibraryTemplates-Input"] | null;
+            /** Execution Concurrency */
+            execution_concurrency?: number | null;
+            write_options?: components["schemas"]["LibraryWriteOptions"] | null;
             /** Auto Execute */
             auto_execute?: boolean | null;
+        };
+        /** LibraryWriteOptions */
+        LibraryWriteOptions: {
+            /** Nfo */
+            nfo?: boolean | null;
+            images?: components["schemas"]["ImageWriteOptions"] | null;
+        } & {
+            [key: string]: unknown;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1856,6 +1904,12 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WriteOptionsOut */
+        WriteOptionsOut: {
+            /** Nfo */
+            nfo: boolean;
+            images: components["schemas"]["ImageWriteOptionsOut"];
         };
         /** ErrorResponse */
         ErrorResponse: {

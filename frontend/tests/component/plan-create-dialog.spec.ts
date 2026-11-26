@@ -34,6 +34,17 @@ const library: Library = {
   last_scan_at_ms: null,
   created_at_ms: 1,
   updated_at_ms: 1,
+  execution_concurrency: 4,
+  write_options: {
+    nfo: true,
+    images: {
+      enabled: true,
+      poster: true,
+      fanart: true,
+      season_poster: true,
+      thumb: true,
+    },
+  },
 };
 
 const task: Task = {

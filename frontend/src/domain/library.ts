@@ -25,6 +25,44 @@ export const templatesSchema = z.looseObject({
   archive: z.record(z.string(), z.string()).optional(),
 });
 
+const DEFAULT_IMAGE_WRITE_OPTIONS = {
+  enabled: true,
+  poster: true,
+  fanart: true,
+  season_poster: true,
+  thumb: true,
+};
+
+export const writeOptionsSchema = z.looseObject({
+  nfo: z.boolean().default(true),
+  images: z
+    .looseObject({
+      enabled: z.boolean().default(true),
+      poster: z.boolean().default(true),
+      fanart: z.boolean().default(true),
+      season_poster: z.boolean().default(true),
+      thumb: z.boolean().default(true),
+    })
+    .default({ ...DEFAULT_IMAGE_WRITE_OPTIONS }),
+});
+
+export type WriteOptions = z.infer<typeof writeOptionsSchema>;
+
+export function defaultWriteOptions(): WriteOptions {
+  return { nfo: true, images: { ...DEFAULT_IMAGE_WRITE_OPTIONS } };
+}
+
+export function writeOptionsEqual(a: WriteOptions, b: WriteOptions): boolean {
+  return (
+    a.nfo === b.nfo &&
+    a.images.enabled === b.images.enabled &&
+    a.images.poster === b.images.poster &&
+    a.images.fanart === b.images.fanart &&
+    a.images.season_poster === b.images.season_poster &&
+    a.images.thumb === b.images.thumb
+  );
+}
+
 const EMPTY_STATS = {
   series: 0,
   episodes: 0,
@@ -52,6 +90,8 @@ export const librarySchema = z.looseObject({
   language: z.string(),
   exclusions: exclusionsSchema,
   templates: templatesSchema,
+  execution_concurrency: z.number().int().min(1).max(16).default(4),
+  write_options: writeOptionsSchema.default(defaultWriteOptions()),
   scan_schedule: z.string().nullable(),
   auto_execute: z.boolean(),
   writable: z.boolean(),
@@ -126,6 +166,7 @@ export function toLibraryCreate(values: LibraryForm): LibraryCreate {
     default_provider: values.default_provider,
     provider_fallback: values.provider_fallback,
     language: values.language,
+    execution_concurrency: 4,
     auto_execute: values.auto_execute,
   };
 }
