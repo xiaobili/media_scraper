@@ -430,6 +430,19 @@ describe("LibraryDetailPage", () => {
     expect(wrapper.text()).toContain("媒体库不存在");
   });
 
+  it("shows a delete error in the confirmation dialog", async () => {
+    vi.mocked(librariesApi.deleteLibrary).mockRejectedValue(
+      new AppError(49999, "删除失败", 500),
+    );
+    const { wrapper } = await mountPage();
+    await wrapper.get('[data-testid="library-delete"]').trigger("click");
+    await flushPromises();
+    await typeConfirmation("剧集库");
+    dialogButtons("删除")[0]!.click();
+    await flushPromises();
+    expect(document.body.textContent).toContain("删除失败");
+  });
+
   it("retries a failed library query", async () => {
     vi.mocked(librariesApi.getLibrary).mockRejectedValue(
       new AppError(50002, "媒体源操作失败", 502),
@@ -502,6 +515,14 @@ describe("LibraryDetailPage", () => {
     const { wrapper } = await mountPage("/libraries/10?tab=plans");
     expect(wrapper.find('[data-testid="library-plans-tab"]').exists()).toBe(true);
     expect(wrapper.text()).toContain("#42");
+  });
+
+  it("shows an error state in the plans tab", async () => {
+    vi.mocked(plansApi.listPlanSummaries).mockRejectedValue(
+      new AppError(49999, "计划读取失败", 500),
+    );
+    const { wrapper } = await mountPage("/libraries/10?tab=plans");
+    expect(wrapper.text()).toContain("计划读取失败");
   });
 
   it("starts auto-match after confirmation", async () => {

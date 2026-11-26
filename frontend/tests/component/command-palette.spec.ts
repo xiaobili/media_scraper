@@ -2,6 +2,7 @@ import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter, type Router } from "vue-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppError } from "@/api/normalize";
 import CommandPalette from "@/components/shell/CommandPalette.vue";
 import type { Library } from "@/domain/library";
 import { i18n } from "@/i18n";
@@ -154,5 +155,14 @@ describe("CommandPalette", () => {
     press("Enter");
     await flushPromises();
     expect(router.currentRoute.value.path).toBe("/review");
+  });
+
+  it("keeps navigation commands when libraries fail to load", async () => {
+    vi.mocked(librariesApi.listLibraries).mockRejectedValue(
+      new AppError(49999, "媒体库读取失败", 500),
+    );
+    await mountPalette();
+    expect(paletteText()).toContain("仪表盘");
+    expect(paletteText()).not.toContain("剧集库");
   });
 });

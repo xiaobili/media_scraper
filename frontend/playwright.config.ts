@@ -6,6 +6,7 @@ const backendUrl = `http://127.0.0.1:${backendPort}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  snapshotPathTemplate: "tests/e2e/screenshots/{arg}{ext}",
   timeout: 60_000,
   workers: 1,
   use: { baseURL: `http://127.0.0.1:${frontendPort}`, trace: "retain-on-failure" },

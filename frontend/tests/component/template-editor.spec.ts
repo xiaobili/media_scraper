@@ -1,6 +1,7 @@
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AppError } from "@/api/normalize";
 import TemplateEditor from "@/components/libraries/TemplateEditor.vue";
 import type { Library } from "@/domain/library";
 import { i18n } from "@/i18n";
@@ -125,6 +126,17 @@ describe("TemplateEditor", () => {
     });
     const toast = useToastStore(pinia);
     expect(toast.toasts.map((item) => item.message)).toContain("模板已保存");
+  });
+
+  it("shows a save error", async () => {
+    vi.mocked(librariesApi.updateLibrary).mockRejectedValue(
+      new AppError(49999, "模板保存失败", 500),
+    );
+    const { wrapper } = mountEditor();
+    await mainInput(wrapper).setValue("{title} - S{season:02}E{episode:02}{ext}");
+    await wrapper.get('[data-testid="templates-save"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.text()).toContain("模板保存失败");
   });
 
   it("shows the mobile hint in the DOM", () => {

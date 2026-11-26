@@ -3,6 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { createPinia, setActivePinia } from "pinia";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AppError } from "@/api/normalize";
 import { i18n } from "@/i18n";
 import SettingsPage from "@/pages/SettingsPage.vue";
 import { useSessionStore } from "@/stores/session";
@@ -138,5 +139,25 @@ describe("settings page", () => {
     await flushPromises();
     expect(authApi.changePassword).toHaveBeenCalledWith("old-password", "new-password");
     expect(wrapper.text()).toContain("密码已修改");
+  });
+
+  it("shows loading while settings are pending", async () => {
+    vi.mocked(settingsApi.getSettings).mockReturnValue(new Promise(() => {}));
+    const wrapper = mountPage();
+    await flushPromises();
+    expect(wrapper.get("[data-testid='settings-providers']").text()).toContain(
+      "正在加载设置",
+    );
+  });
+
+  it("shows an error state with retry when settings fail", async () => {
+    vi.mocked(settingsApi.getSettings).mockRejectedValue(
+      new AppError(49999, "设置读取失败", 500),
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+    const providers = wrapper.get("[data-testid='settings-providers']");
+    expect(providers.text()).toContain("设置读取失败");
+    expect(providers.text()).toContain("重试");
   });
 });

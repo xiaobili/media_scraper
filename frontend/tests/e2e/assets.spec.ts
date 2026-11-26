@@ -27,6 +27,19 @@ async function expectCardTable(page: Page): Promise<void> {
   await expect(page.locator(".data-table--cards thead").first()).toBeHidden();
 }
 
+function screenshotOptions(page: Page) {
+  return {
+    animations: "disabled" as const,
+    caret: "hide" as const,
+    maxDiffPixelRatio: 0.01,
+    mask: [
+      page.locator(".relative-time"),
+      page.getByTestId("activity-pill"),
+      page.locator(".toast-host"),
+    ],
+  };
+}
+
 async function addSource(
   page: Page,
   input: {
@@ -213,6 +226,8 @@ test("asset flow", async ({ page }) => {
   const reviewRows = page.locator('[data-testid^="series-row-"]');
   await expect(reviewRows).toHaveCount(2, { timeout: 30_000 });
   await expectNoSeriousViolations(page, "review workbench");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page).toHaveScreenshot("review.png", screenshotOptions(page));
 
   await page.getByTestId("review-auto-match").click();
   await expect(page.getByRole("alertdialog")).toContainText("已锁定的不会被覆盖");
@@ -297,6 +312,7 @@ test("asset flow", async ({ page }) => {
   await page.getByTestId("plan-execute-confirm").click();
   await expect(page.getByTestId("plan-status")).toContainText("已完成", { timeout: 30_000 });
   await expect(page.getByTestId("plan-result")).toContainText("成功 3");
+  await expect(page).toHaveScreenshot("plan-ledger.png", screenshotOptions(page));
 
   await page.getByTestId("plan-action-undo").click();
   const undoDialog = page.getByRole("alertdialog");
@@ -382,4 +398,5 @@ test("asset flow", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator("#username")).toBeVisible();
   await expectNoSeriousViolations(page, "login");
+  await expect(page).toHaveScreenshot("login.png", screenshotOptions(page));
 });
