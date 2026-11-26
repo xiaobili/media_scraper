@@ -33,9 +33,11 @@ afterEach(() => setCsrfToken(""));
 
 describe("series api", () => {
   it("sends list filters and aborts with the caller signal", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      jsonResponse({ code: 0, data: { items: [series], total: 1, page: 2, page_size: 50 } }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        jsonResponse({ code: 0, data: { items: [series], total: 1, page: 2, page_size: 50 } }),
+      );
     vi.stubGlobal("fetch", fetchMock);
     const controller = new AbortController();
 

@@ -184,6 +184,52 @@ test("asset flow", async ({ page }) => {
   await taskDrawer.getByLabel("关闭").click();
   await expect(taskDrawer).toBeHidden();
 
+  // 9b. Review workbench: auto-match, serial batch lock+scrape, candidates, files.
+  await page.goto("/review");
+  const reviewEntry = page.locator(".review-entry__row").filter({ hasText: "E2E 剧集库" });
+  await reviewEntry.getByRole("button", { name: "进入审核" }).click();
+  await page.waitForURL(/\/libraries\/\d+\/review/);
+  await expect(page.getByTestId("review-root")).toBeVisible();
+
+  const reviewRows = page.locator('[data-testid^="series-row-"]');
+  await expect(reviewRows).toHaveCount(2, { timeout: 30_000 });
+
+  await page.getByTestId("review-auto-match").click();
+  await expect(page.getByRole("alertdialog")).toContainText("已锁定的不会被覆盖");
+  await page.getByTestId("confirm-auto-match").click();
+  await page.getByTestId("review-state-low_confidence").click();
+  await expect(reviewRows).toHaveCount(2, { timeout: 30_000 });
+
+  await page.locator('[data-testid^="series-select-"]').nth(0).check();
+  await page.locator('[data-testid^="series-select-"]').nth(1).check();
+  await expect(page.getByTestId("batch-start")).toBeEnabled();
+  await page.getByTestId("batch-start").click();
+  await expect(page.locator(".batch-strip__item[data-status='done']")).toHaveCount(2, {
+    timeout: 30_000,
+  });
+
+  await page.getByTestId("review-state-locked").click();
+  await expect(reviewRows).toHaveCount(2, { timeout: 30_000 });
+  const showRow = reviewRows.filter({ hasText: "Show" }).filter({ hasNotText: "Second" }).first();
+  await showRow.click();
+  await expect(page.getByTestId("review-detail")).toContainText("解析");
+  await page.getByTestId("detail-tab-files").click();
+  await expect(page.getByTestId("review-detail")).toContainText("Show.S01E01.mkv");
+  await expect(page.getByTestId("review-detail")).toContainText("Show.S01E02.mkv");
+
+  await page.getByTestId("candidate-query").locator("input").fill("Show");
+  await page.getByTestId("candidate-search").click();
+  const candidateCard = page.locator('[data-testid^="candidate-card-"]');
+  await expect(candidateCard).toHaveCount(1, { timeout: 30_000 });
+  await expect(candidateCard).toContainText("已锁定");
+
+  await page.getByTestId("detail-scrape").click();
+  await expect(page.getByText("刮削任务已创建")).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/state=locked/);
+  await expect(page.getByTestId("review-detail")).toContainText("已锁定");
+  const reviewUrl = page.url();
+
   // 10. SSE failure shows the offline pill; reconnect returns to idle.
   await page.route("**/api/v1/events", (route) => route.abort());
   await page.reload();
@@ -220,4 +266,19 @@ test("asset flow", async ({ page }) => {
   await expect(
     page.locator('[data-testid^="task-row-"]').first().getByRole("button", { name: "详情" }),
   ).toBeVisible();
+
+  // 12. Mobile review: queue / detail switch fits 375px.
+  const mobileReviewUrl = new URL(reviewUrl);
+  mobileReviewUrl.searchParams.delete("series");
+  await page.goto(mobileReviewUrl.toString());
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  await expect(page.getByTestId("review-queue")).toBeVisible();
+  await page.locator('[data-testid^="series-row-"]').first().click();
+  await expect(page.getByTestId("review-detail")).toBeVisible();
+  await page.getByTestId("review-mobile-back").click();
+  await expect(page.getByTestId("review-queue")).toBeVisible();
 });

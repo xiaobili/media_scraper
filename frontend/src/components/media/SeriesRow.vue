@@ -54,12 +54,7 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
       @click="emit('select', series.id)"
     >
       <span class="series-row__index" aria-hidden="true">{{ displayIndex }}</span>
-      <PosterFrame
-        :src="series.poster_url"
-        :alt="title"
-        :fallback="fallback"
-        ratio="poster"
-      />
+      <PosterFrame :src="series.poster_url" :alt="title" :fallback="fallback" ratio="poster" />
       <span class="series-row__main">
         <span class="series-row__title">
           {{ title }}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
+import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import type { AppError } from "@/api/normalize";
 import AppButton from "@/components/base/AppButton.vue";
@@ -143,10 +143,7 @@ function submitManual(): void {
       <div v-for="row in 3" :key="row" class="candidate-skeleton" />
     </div>
 
-    <p
-      v-else-if="searched && candidates.length === 0 && !error"
-      class="candidate-panel__empty"
-    >
+    <p v-else-if="searched && candidates.length === 0 && !error" class="candidate-panel__empty">
       {{ t("review.candidateEmpty") }}
     </p>
 

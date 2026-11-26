@@ -152,11 +152,7 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       <AppButton data-testid="detail-clear" @click="emit('clearMatch')">
         {{ t("review.clearMatch") }}
       </AppButton>
-      <AppButton
-        v-if="isIgnored"
-        data-testid="detail-unignore"
-        @click="emit('unignore')"
-      >
+      <AppButton v-if="isIgnored" data-testid="detail-unignore" @click="emit('unignore')">
         {{ t("review.unignore") }}
       </AppButton>
       <AppButton

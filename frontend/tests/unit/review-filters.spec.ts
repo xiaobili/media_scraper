@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  changeReviewFilters,
-  parseReviewFilters,
-  reviewFilterQuery,
-} from "@/lib/review-filters";
+import { changeReviewFilters, parseReviewFilters, reviewFilterQuery } from "@/lib/review-filters";
 
 describe("review filters", () => {
   it("defaults to unmatched, page 1 and page size 50", () => {

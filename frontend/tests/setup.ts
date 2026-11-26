@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, vi } from "vitest";
 
-export function installMatchMedia(
-  prefersDark = true,
-  extra?: (query: string) => boolean,
-): void {
+export function installMatchMedia(prefersDark = true, extra?: (query: string) => boolean): void {
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("dark") ? prefersDark : (extra?.(query) ?? false),
     media: query,

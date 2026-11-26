@@ -35,7 +35,12 @@ import type { Provider } from "@/domain/library";
 import type { Candidate, Series, SeriesState } from "@/domain/series";
 import { translateError } from "@/i18n/errors";
 import { isEditableTarget, nextSeriesId, sortSeriesForReview } from "@/lib/review";
-import { changeReviewFilters, parseReviewFilters, reviewFilterQuery, REVIEW_STATES } from "@/lib/review-filters";
+import {
+  changeReviewFilters,
+  parseReviewFilters,
+  reviewFilterQuery,
+  REVIEW_STATES,
+} from "@/lib/review-filters";
 import { rememberReviewLibrary } from "@/lib/review-entry";
 import { useToastStore } from "@/stores/toast";
 
@@ -95,11 +100,7 @@ const countsQuery = useQuery({
   queryFn: async ({ signal }) => {
     const entries = await Promise.all(
       REVIEW_STATES.map(async (state) => {
-        const page = await listSeries(
-          libraryId,
-          { state, page: 1, page_size: 1 },
-          { signal },
-        );
+        const page = await listSeries(libraryId, { state, page: 1, page_size: 1 }, { signal });
         return [state, page.total] as const;
       }),
     );
@@ -265,10 +266,7 @@ async function startBatch(): Promise<void> {
 
   const done = batch.items.value.filter((item) => item.status === "done").length;
   const failed = batch.items.value.filter((item) => item.status === "failed").length;
-  toast.push(
-    failed > 0 ? "error" : "success",
-    t("review.batchSummary", { done, failed }),
-  );
+  toast.push(failed > 0 ? "error" : "success", t("review.batchSummary", { done, failed }));
 }
 
 function stopBatch(): void {

@@ -274,7 +274,8 @@ describe("LibraryDetailPage", () => {
     expect(router.currentRoute.value.fullPath).toBe("/libraries/10/review");
   });
 
-  it("opens the scan dialog and invalidates task and library queries", async () => {    const { wrapper, queryClient } = await mountPage();
+  it("opens the scan dialog and invalidates task and library queries", async () => {
+    const { wrapper, queryClient } = await mountPage();
     const invalidate = vi.spyOn(queryClient, "invalidateQueries");
 
     await wrapper.get('[data-testid="library-scan"]').trigger("click");

@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  candidateSchema,
-  mediaFileSchema,
-  seriesSchema,
-  seriesStateSchema,
-} from "@/domain/series";
+import { candidateSchema, mediaFileSchema, seriesSchema, seriesStateSchema } from "@/domain/series";
 
 const baseSeries = {
   id: 1,

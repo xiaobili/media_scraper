@@ -26,7 +26,7 @@ const props = withDefaults(
     batchSelectedIds?: number[];
     batchDisabled?: boolean;
   }>(),
-  { unscanned: false, batchSelectedIds: () => [], batchDisabled: false },
+  { unscanned: false, libraryId: 0, batchSelectedIds: () => [], batchDisabled: false },
 );
 
 type ReviewQueueChange = { state?: SeriesState; q?: string; page?: number };
@@ -130,7 +130,7 @@ defineExpose({ focusSearch });
       :description="t('review.emptyLibraryBody')"
     >
       <RouterLink
-        v-if="libraryId !== undefined"
+        v-if="libraryId > 0"
         class="review-queue__link"
         :to="{ name: 'libraryDetail', params: { id: libraryId } }"
       >
@@ -162,9 +162,7 @@ defineExpose({ focusSearch });
         :index="index + 1"
         :selected="selectedId === item.id"
         :batch-selected="batchSelectedIds.includes(item.id)"
-        :batch-disabled="
-          batchDisabled || !item.provider || !item.provider_subject_id
-        "
+        :batch-disabled="batchDisabled || !item.provider || !item.provider_subject_id"
         :style="{ animationDelay: `${Math.min(index * 24, 320)}ms` }"
         @select="select"
         @toggle-batch="emit('toggleBatch', $event)"

@@ -24,7 +24,11 @@ function seasonEpisode(file: MediaFile): string {
 <template>
   <div class="file-table">
     <table v-if="loading || files.length > 0" class="file-table__table">
-      <caption class="sr-only">{{ t("review.files") }}</caption>
+      <caption class="sr-only">
+        {{
+          t("review.files")
+        }}
+      </caption>
       <thead>
         <tr>
           <th scope="col">{{ t("review.fileColumns.file") }}</th>
@@ -36,7 +40,12 @@ function seasonEpisode(file: MediaFile): string {
         </tr>
       </thead>
       <tbody v-if="loading">
-        <tr v-for="row in 3" :key="row" class="file-table__skeleton" data-testid="file-row-skeleton">
+        <tr
+          v-for="row in 3"
+          :key="row"
+          class="file-table__skeleton"
+          data-testid="file-row-skeleton"
+        >
           <td colspan="6"><span class="file-table__skeleton-bar" /></td>
         </tr>
       </tbody>

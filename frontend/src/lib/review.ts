@@ -14,10 +14,7 @@ export function sortSeriesForReview(series: Series[]): Series[] {
 
   const rest = series
     .filter((item) => item.match_state !== "low_confidence")
-    .sort(
-      (a, b) =>
-        a.parsed_title.localeCompare(b.parsed_title, "zh-CN") || a.id - b.id,
-    );
+    .sort((a, b) => a.parsed_title.localeCompare(b.parsed_title, "zh-CN") || a.id - b.id);
 
   return [...lowConfidence, ...rest];
 }

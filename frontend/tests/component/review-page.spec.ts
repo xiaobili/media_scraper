@@ -3,7 +3,7 @@ import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
 import type { App } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
 import type { Library } from "@/domain/library";
@@ -331,7 +331,7 @@ describe("ReviewPage candidates and keyboard", () => {
   });
 
   it("moves selection with J and K and updates the URL", async () => {
-    const { wrapper, router } = await mountPage();
+    const { router } = await mountPage();
     // low_confidence 排在前：当前页顺序为 low(id 2) → high(id 1)。
     pressKey("j");
     await flushPromises();
@@ -380,9 +380,7 @@ describe("ReviewPage batch and auto-match", () => {
     await wrapper.get("[data-testid='review-auto-match']").trigger("click");
     expect(document.body.textContent).toContain("已锁定的不会被覆盖");
     vi.mocked(seriesApi.matchLibrary).mockResolvedValue(task);
-    const confirm = document.querySelector<HTMLButtonElement>(
-      "[data-testid='confirm-auto-match']",
-    );
+    const confirm = document.querySelector<HTMLButtonElement>("[data-testid='confirm-auto-match']");
     expect(confirm).not.toBeNull();
     confirm!.click();
     await flushPromises();

@@ -51,9 +51,8 @@ export function parseReviewFilters(query: Record<string, unknown>): ReviewFilter
   const filters: ReviewFilters = {
     state,
     page,
-    page_size: pageSize !== undefined && PAGE_SIZES.includes(pageSize as 50 | 100 | 200)
-      ? pageSize
-      : 50,
+    page_size:
+      pageSize !== undefined && PAGE_SIZES.includes(pageSize as 50 | 100 | 200) ? pageSize : 50,
   };
   if (qText) filters.q = qText;
   if (series !== undefined) filters.series = series;

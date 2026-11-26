@@ -25,7 +25,9 @@ const title = computed(() => props.candidate.title);
 const mediaType = computed(() => t(mediaTypeLabelKey(props.candidate.media_type)));
 const provider = computed(() => t(providerLabelKey(props.candidate.provider)));
 const lockedNow = computed(() => props.active && props.locked);
-const lockLabel = computed(() => (lockedNow.value ? t("review.candidateLocked") : t("review.candidateLock")));
+const lockLabel = computed(() =>
+  lockedNow.value ? t("review.candidateLocked") : t("review.candidateLock"),
+);
 </script>
 
 <template>
@@ -48,7 +50,9 @@ const lockLabel = computed(() => (lockedNow.value ? t("review.candidateLocked") 
         <span>{{ t("review.episodeCount", { count: candidate.total_episodes ?? "—" }) }}</span>
       </p>
       <p class="candidate-card__meta">
-        <span>{{ t("review.candidateRating") }} {{ candidate.vote_average?.toFixed(1) ?? "—" }}</span>
+        <span
+          >{{ t("review.candidateRating") }} {{ candidate.vote_average?.toFixed(1) ?? "—" }}</span
+        >
         <span>{{ t("review.candidatePopularity") }} {{ candidate.popularity ?? "—" }}</span>
       </p>
       <ConfidenceMeter :confidence="candidate.confidence" />

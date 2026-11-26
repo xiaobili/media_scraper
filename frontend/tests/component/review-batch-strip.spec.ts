@@ -23,7 +23,14 @@ describe("ReviewBatchStrip", () => {
       props: {
         items: [
           { seriesId: 1, title: "A", status: "done", locked: true, error: null, skipReason: null },
-          { seriesId: 2, title: "B", status: "failed", locked: true, error: null, skipReason: null },
+          {
+            seriesId: 2,
+            title: "B",
+            status: "failed",
+            locked: true,
+            error: null,
+            skipReason: null,
+          },
         ],
         selectedCount: 2,
         running: true,
