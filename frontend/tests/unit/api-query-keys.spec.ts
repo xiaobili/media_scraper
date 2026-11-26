@@ -29,4 +29,20 @@ describe("query keys", () => {
     expect(queryKeys.planRoot).toEqual(["plan"]);
     expect(queryKeys.seriesRoot).toEqual(["series"]);
   });
+
+  it("scopes review keys under the series root", () => {
+    expect(queryKeys.seriesList(3, { state: "unmatched", page: 1 })).toEqual([
+      "series",
+      3,
+      { page: 1, state: "unmatched" },
+    ]);
+    expect(queryKeys.series(7)).toEqual(["series", 7]);
+    expect(queryKeys.seriesFiles(7)).toEqual(["series", 7, "files"]);
+    expect(queryKeys.seriesCounts(3)).toEqual(["series", "counts", 3]);
+    expect(queryKeys.candidates(7, { query: "show", provider: "tmdb" })).toEqual([
+      "candidates",
+      7,
+      { provider: "tmdb", query: "show" },
+    ]);
+  });
 });

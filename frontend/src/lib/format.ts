@@ -29,6 +29,23 @@ export function formatCount(value: number): string {
   return new Intl.NumberFormat("zh-CN").format(value);
 }
 
+export function formatConfidence(value: number | null | undefined): string {
+  return typeof value === "number" ? value.toFixed(2) : "—";
+}
+
+const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return "—";
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < BYTE_UNITS.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(1)} ${BYTE_UNITS[unit]}`;
+}
+
 export function middleTruncate(path: string, max = 48): string {
   if (path.length <= max) return path;
   const headLength = Math.max(1, Math.floor(max * 0.4));

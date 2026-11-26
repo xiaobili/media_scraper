@@ -43,7 +43,8 @@
     "tasks": "任务中心",
     "settings": "设置",
     "devTokens": "设计 token",
-    "toggleSidebar": "切换侧栏"
+    "toggleSidebar": "切换侧栏",
+    "review": "审核"
   },
   "auth": {
     "loginTitle": "登录",
@@ -101,7 +102,9 @@
     "noLibrariesTitle": "还没有媒体库",
     "noLibrariesBody": "源端点已经就绪，下一步创建媒体库。",
     "goToLibraries": "创建媒体库",
-    "queueLoadError": "无法加载工作队列"
+    "queueLoadError": "无法加载工作队列",
+    "goReview": "去审核",
+    "review": "审核"
   },
   "task": {
     "title": "任务中心",
@@ -128,13 +131,22 @@
     "retry": "重试",
     "cancelled": "已请求取消，任务将在当前步骤后停止",
     "retried": "已创建重试任务",
-    "filters": { "status": "状态", "type": "类型", "library": "媒体库", "all": "全部" },
+    "filters": {
+      "status": "状态",
+      "type": "类型",
+      "library": "媒体库",
+      "all": "全部"
+    },
     "pageSize": "每页",
     "pagination": "第 {page} / {pages} 页",
     "total": "共 {total} 条",
     "previousPage": "上一页",
     "nextPage": "下一页",
-    "logLevel": { "info": "信息", "warning": "警告", "error": "错误" }
+    "logLevel": {
+      "info": "信息",
+      "warning": "警告",
+      "error": "错误"
+    }
   },
   "taskProgress": {
     "pending": "等待中",
@@ -176,8 +188,15 @@
     "days": "{count} 天前",
     "never": "从未"
   },
-  "mediaType": { "tv": "电视剧", "anime": "动漫", "movie": "电影" },
-  "provider": { "tmdb": "TMDB", "bangumi": "Bangumi" },
+  "mediaType": {
+    "tv": "电视剧",
+    "anime": "动漫",
+    "movie": "电影"
+  },
+  "provider": {
+    "tmdb": "TMDB",
+    "bangumi": "Bangumi"
+  },
   "source": {
     "title": "媒体源端点",
     "description": "本地目录或 OpenList 实例。先验证连接与可写性，再创建媒体库。",
@@ -301,7 +320,8 @@
     "deleteBody": "将删除索引与配置；媒体文件不会被删除。",
     "deleteNamePrompt": "输入库名以确认删除：",
     "readOnlyTitle": "只读媒体库",
-    "readOnlyBody": "该库只能扫描、匹配与生成计划，不能执行写入。"
+    "readOnlyBody": "该库只能扫描、匹配与生成计划，不能执行写入。",
+    "review": "审核"
   },
   "validation": {
     "nameRequired": "请输入名称。",
@@ -350,7 +370,10 @@
     "undone": "已撤销",
     "partially_undone": "部分撤销"
   },
-  "planMode": { "rename_in_place": "原地重命名", "archive": "整理归档" },
+  "planMode": {
+    "rename_in_place": "原地重命名",
+    "archive": "整理归档"
+  },
   "errors": {
     "40001": "参数校验失败。",
     "40101": "登录已失效，请重新登录。",
@@ -364,5 +387,135 @@
     "50002": "媒体源操作失败。",
     "network": "无法连接服务器，请检查网络后重试。",
     "unknown": "操作失败，请重试。"
+  },
+  "seriesState": {
+    "unmatched": "未匹配",
+    "low_confidence": "低置信度",
+    "matched": "已匹配",
+    "locked": "已锁定",
+    "ignored": "已忽略"
+  },
+  "confidence": {
+    "high": "高",
+    "medium": "中",
+    "low": "低",
+    "unknown": "无"
+  },
+  "parseState": {
+    "parsed": "已解析",
+    "unrecognized": "未识别",
+    "manual": "手动",
+    "unknown": "未知"
+  },
+  "indexState": {
+    "active": "正常",
+    "missing": "缺失",
+    "unknown": "未知"
+  },
+  "review": {
+    "title": "审核工作台",
+    "badge": "{count} 个待审核",
+    "entryTitle": "选择媒体库审核",
+    "entryDescription": "选择要审核的媒体库。",
+    "entryRedirecting": "正在打开上次的媒体库…",
+    "entryEmptyTitle": "还没有可审核的媒体库",
+    "entryEmptyBody": "先创建媒体库并扫描。",
+    "entryOpen": "进入审核",
+    "entryPending": "{count} 个待审核",
+    "queue": "审核队列",
+    "queueSortNote": "按当前页排序；跨页排序待后端支持。",
+    "searchPlaceholder": "搜索解析标题",
+    "clearSearch": "清除搜索",
+    "emptyFilterTitle": "这个筛选下没有剧集",
+    "emptyFilterBody": "换一个筛选，清除搜索，或先扫描媒体库。",
+    "emptyLibraryTitle": "先扫描媒体库",
+    "emptyLibraryBody": "扫描后剧集才会出现在审核队列。",
+    "scanLibrary": "去扫描",
+    "selectSeries": "从队列选择一部剧集",
+    "selectSeriesBody": "左侧队列列出需要判断的剧集。",
+    "files": "文件",
+    "seasons": "季 / 集",
+    "noFiles": "没有关联的媒体文件。",
+    "noSeasons": "还没有季 / 集数据。",
+    "parsed": "解析",
+    "matched": "匹配",
+    "parsedTitle": "解析标题",
+    "parsedYear": "解析年份",
+    "matchProvider": "元数据源",
+    "matchSubject": "条目 ID",
+    "confidence": "置信度",
+    "locked": "已锁定",
+    "notLocked": "未锁定",
+    "scrape": "刮削",
+    "scraping": "正在创建刮削任务…",
+    "scrapeStarted": "刮削任务已创建",
+    "clearMatch": "清除匹配",
+    "clearMatchTitle": "清除匹配",
+    "clearMatchBody": "将清除元数据源与条目 ID；不影响已生成的计划。",
+    "clearMatchDone": "匹配已清除",
+    "ignore": "忽略",
+    "unignore": "取消忽略",
+    "ignored": "已忽略",
+    "ignoreDone": "已忽略该剧集",
+    "unignoreDone": "已取消忽略",
+    "ignoreLocked": "已锁定的匹配不能忽略",
+    "candidates": "候选",
+    "openCandidates": "搜索候选",
+    "candidateSearch": "搜索候选",
+    "candidateQuery": "关键词",
+    "candidateProvider": "来源",
+    "candidateAllProviders": "全部来源",
+    "candidateSearchAction": "搜索",
+    "candidateInitial": "输入关键词后搜索候选；不会自动请求。",
+    "candidateEmpty": "没有找到候选。换个关键词，或直接输入 TMDB / Bangumi ID。",
+    "candidateError": "候选搜索失败",
+    "candidateKeepPrevious": "已保留上次的候选。",
+    "candidateLock": "锁定此匹配",
+    "candidateLockAndScrape": "锁定并刮削",
+    "candidateCurrent": "当前匹配",
+    "candidateLocked": "已锁定",
+    "candidateLockedToast": "匹配已锁定",
+    "candidateScrapeFailed": "匹配已锁定，但刮削任务创建失败：{message}",
+    "candidateManual": "直接输入 ID",
+    "candidateManualProvider": "来源",
+    "candidateManualId": "条目 ID",
+    "candidateManualAction": "使用此 ID 锁定",
+    "candidateManualHint": "后端会校验 ID；无效时返回错误。",
+    "candidateManualRequired": "请输入 TMDB / Bangumi ID。",
+    "batch": "批量处理",
+    "batchSelected": "已选 {count} / {max}",
+    "batchAction": "锁定并刮削选中项",
+    "batchStop": "停止",
+    "batchClear": "清除选择",
+    "batchLimit": "最多选择 {max} 项。",
+    "batchUnmatched": "先锁定匹配后才能批量处理。",
+    "batchQueued": "等待",
+    "batchLocking": "锁定中",
+    "batchScraping": "刮削中",
+    "batchDone": "完成",
+    "batchFailed": "失败",
+    "batchSkipped": "已跳过",
+    "batchNoMatch": "没有可锁定的当前匹配",
+    "batchSummary": "已处理 {done} 项，失败 {failed} 项。",
+    "batchStopped": "已停止；已提交的请求仍会完成。",
+    "autoMatch": "整库自动匹配",
+    "autoMatchTitle": "整库自动匹配",
+    "autoMatchBody": "将重新匹配未锁定且未匹配 / 低置信度的剧集；已锁定的不会被覆盖。",
+    "autoMatchStarted": "自动匹配任务已创建",
+    "autoMatchRunning": "正在创建…",
+    "keyboard": {
+      "noCandidate": "还没有候选可锁定；先搜索候选。",
+      "unmatched": "这部剧集还没有匹配，不能刮削。"
+    },
+    "mobileBack": "返回队列",
+    "actions": "操作",
+    "fileColumns": {
+      "file": "文件",
+      "path": "路径",
+      "seasonEpisode": "季 / 集",
+      "size": "大小",
+      "parseState": "解析状态",
+      "indexState": "索引状态"
+    }
   }
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatCount, formatDateTime, middleTruncate, relativeTime } from "@/lib/format";
+import {
+  formatBytes,
+  formatConfidence,
+  formatCount,
+  formatDateTime,
+  middleTruncate,
+  relativeTime,
+} from "@/lib/format";
 
 const now = Date.UTC(2026, 10, 26, 12, 0, 0);
 
@@ -56,5 +63,14 @@ describe("formatting", () => {
     expect(formatDateTime(now)).toBe(
       new Intl.DateTimeFormat("zh-CN", { dateStyle: "medium", timeStyle: "short" }).format(now),
     );
+  });
+
+  it("formats confidence and file sizes honestly", () => {
+    expect(formatConfidence(0.8)).toBe("0.80");
+    expect(formatConfidence(null)).toBe("—");
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(1024)).toBe("1.0 KB");
+    expect(formatBytes(1536)).toBe("1.5 KB");
+    expect(formatBytes(1024 * 1024)).toBe("1.0 MB");
   });
 });

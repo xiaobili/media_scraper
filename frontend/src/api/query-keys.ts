@@ -1,4 +1,5 @@
 import type { PlanFilters } from "@/api/plans";
+import type { CandidateParams, SeriesFilters } from "@/api/series";
 import type { TaskFilters } from "@/api/tasks";
 
 function normalizeFilters(filters: object): Record<string, unknown> {
@@ -27,4 +28,11 @@ export const queryKeys = {
   planRoot: ["plan"] as const,
   plan: (id: number) => ["plan", id] as const,
   seriesRoot: ["series"] as const,
+  seriesList: (libraryId: number, filters: SeriesFilters = {}) =>
+    ["series", libraryId, normalizeFilters(filters)] as const,
+  series: (id: number) => ["series", id] as const,
+  seriesFiles: (id: number) => ["series", id, "files"] as const,
+  seriesCounts: (libraryId: number) => ["series", "counts", libraryId] as const,
+  candidates: (id: number, params: CandidateParams = {}) =>
+    ["candidates", id, normalizeFilters(params)] as const,
 };

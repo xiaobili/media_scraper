@@ -1,4 +1,5 @@
 import type { MediaType, Provider } from "@/domain/library";
+import type { SeriesState } from "@/domain/series";
 
 export type Tone = "success" | "info" | "warning" | "danger" | "muted";
 
@@ -43,6 +44,53 @@ export function taskStatusLabelKey(status: TaskStatus): string {
 
 export function planStatusLabelKey(status: PlanStatus): string {
   return `planStatus.${status}`;
+}
+
+export function seriesStateLabelKey(state: SeriesState): string {
+  return `seriesState.${state}`;
+}
+
+export function toneForSeriesState(state: SeriesState): Tone {
+  switch (state) {
+    case "unmatched":
+      return "danger";
+    case "low_confidence":
+      return "warning";
+    case "matched":
+      return "success";
+    case "locked":
+      return "info";
+    case "ignored":
+      return "muted";
+  }
+}
+
+export function confidenceTone(value: number | null): Tone {
+  if (value === null) return "muted";
+  if (value >= 0.85) return "success";
+  if (value >= 0.6) return "warning";
+  return "danger";
+}
+
+export function confidenceLabelKey(value: number | null): string {
+  if (value === null) return "confidence.unknown";
+  if (value >= 0.85) return "confidence.high";
+  if (value >= 0.6) return "confidence.medium";
+  return "confidence.low";
+}
+
+export function parseStateLabelKey(state: string): string {
+  if (state === "parsed" || state === "unrecognized" || state === "manual") {
+    return `parseState.${state}`;
+  }
+  return "parseState.unknown";
+}
+
+export function indexStateLabelKey(state: string): string {
+  if (state === "active" || state === "missing") {
+    return `indexState.${state}`;
+  }
+  return "indexState.unknown";
 }
 
 export function toneForTaskStatus(status: TaskStatus): Tone {

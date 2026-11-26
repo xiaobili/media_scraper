@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  confidenceLabelKey,
+  confidenceTone,
+  indexStateLabelKey,
   mediaTypeLabelKey,
+  parseStateLabelKey,
   planStatusLabelKey,
   providerLabelKey,
+  seriesStateLabelKey,
   sourceTypeLabelKey,
   taskStatusLabelKey,
   taskTypeLabelKey,
   toneForPlanStatus,
+  toneForSeriesState,
   toneForTaskStatus,
 } from "@/lib/labels";
 import { sourceStatus, type SourceLike } from "@/domain/source-status";
@@ -46,6 +52,25 @@ describe("tone mapping", () => {
     expect(toneForPlanStatus("partial")).toBe("warning");
     expect(toneForPlanStatus("failed")).toBe("danger");
     expect(toneForPlanStatus("partially_undone")).toBe("warning");
+  });
+});
+
+describe("review label mapping", () => {
+  it("maps series states, confidence and file states", () => {
+    expect(seriesStateLabelKey("low_confidence")).toBe("seriesState.low_confidence");
+    expect(toneForSeriesState("unmatched")).toBe("danger");
+    expect(toneForSeriesState("low_confidence")).toBe("warning");
+    expect(toneForSeriesState("matched")).toBe("success");
+    expect(toneForSeriesState("locked")).toBe("info");
+    expect(toneForSeriesState("ignored")).toBe("muted");
+    expect(confidenceTone(0.85)).toBe("success");
+    expect(confidenceTone(0.6)).toBe("warning");
+    expect(confidenceTone(0.59)).toBe("danger");
+    expect(confidenceTone(null)).toBe("muted");
+    expect(confidenceLabelKey(0.9)).toBe("confidence.high");
+    expect(parseStateLabelKey("unrecognized")).toBe("parseState.unrecognized");
+    expect(parseStateLabelKey("mystery")).toBe("parseState.unknown");
+    expect(indexStateLabelKey("missing")).toBe("indexState.missing");
   });
 });
 
