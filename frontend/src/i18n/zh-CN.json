@@ -392,6 +392,7 @@
     "noLibrariesBody": "先创建媒体库，再生成执行计划。",
     "library": "媒体库",
     "backToList": "返回计划列表",
+    "view": "查看",
     "readOnlyUnknown": "无法确认媒体库写入能力，写入动作已禁用。",
     "libraryError": "无法读取媒体库状态；写入动作已禁用。",
     "result": "成功 {succeeded} · 跳过 {skipped} · 失败 {failed}",

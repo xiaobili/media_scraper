@@ -5,6 +5,7 @@ import { PanelLeftClose, PanelLeftOpen } from "@lucide/vue";
 import { useI18n } from "vue-i18n";
 import { useRoute } from "vue-router";
 import { listLibraries } from "@/api/libraries";
+import { listPlanSummaries } from "@/api/plans";
 import { queryKeys } from "@/api/query-keys";
 import { useTaskActivity } from "@/composables/useTaskActivity";
 import { navSections, type NavItem } from "@/navigation";
@@ -21,6 +22,18 @@ const librariesQuery = useQuery({
   staleTime: 60_000,
 });
 
+const draftPlansQuery = useQuery({
+  queryKey: queryKeys.plans({ status: "draft", page_size: 1 }),
+  queryFn: () => listPlanSummaries({ status: "draft", page_size: 1 }),
+  staleTime: 30_000,
+});
+
+const failedPlansQuery = useQuery({
+  queryKey: queryKeys.plans({ status: "failed", page_size: 1 }),
+  queryFn: () => listPlanSummaries({ status: "failed", page_size: 1 }),
+  staleTime: 30_000,
+});
+
 const taskBadge = computed<{ count: number; tone: "danger" | "info" } | null>(() => {
   if (failedCount.value > 0) return { count: failedCount.value, tone: "danger" };
   if (runningCount.value > 0) return { count: runningCount.value, tone: "info" };
@@ -32,6 +45,15 @@ const reviewBadge = computed<{ count: number; tone: "warning" } | null>(() => {
   if (!libraries) return null;
   const count = libraries.reduce((sum, library) => sum + library.stats.review_pending, 0);
   return count > 0 ? { count, tone: "warning" } : null;
+});
+
+const planBadge = computed<{ count: number; tone: "danger" | "info" } | null>(() => {
+  const draft = draftPlansQuery.data.value?.total;
+  const failed = failedPlansQuery.data.value?.total;
+  if (draft === undefined && failed === undefined) return null;
+  const count = (draft ?? 0) + (failed ?? 0);
+  if (count === 0) return null;
+  return { count, tone: (failed ?? 0) > 0 ? "danger" : "info" };
 });
 
 function isActive(item: NavItem): boolean {
@@ -86,6 +108,15 @@ function isActive(item: NavItem): boolean {
               :aria-label="t('review.badge', { count: reviewBadge.count })"
             >
               {{ reviewBadge.count > 99 ? "99+" : reviewBadge.count }}
+            </span>
+            <span
+              v-if="item.badge === 'plans' && planBadge"
+              class="sidebar__badge"
+              data-testid="plan-badge"
+              :data-tone="planBadge.tone"
+              :aria-label="t('plan.badge', { count: planBadge.count })"
+            >
+              {{ planBadge.count > 99 ? "99+" : planBadge.count }}
             </span>
           </a>
         </RouterLink>

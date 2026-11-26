@@ -72,6 +72,16 @@ describe("router guards", () => {
     expect(router.currentRoute.value.query.returnTo).toBe("/libraries/3/review");
   });
 
+  it("registers the plan routes", async () => {
+    const router = makeRouter();
+    expect(router.resolve("/plans").name).toBe("plans");
+    expect(router.resolve("/plans").meta.titleKey).toBe("nav.plans");
+    expect(router.resolve("/plans/42").name).toBe("planDetail");
+    expect(router.resolve("/plans/42").meta.titleKey).toBe("plan.detailTitle");
+    await router.push("/plans/abc");
+    expect(router.currentRoute.value.name).toBe("dashboard");
+  });
+
   it("sends unauthenticated users to login with returnTo", async () => {
     const router = makeRouter();
     installGuards(router, fakeSession("login"));

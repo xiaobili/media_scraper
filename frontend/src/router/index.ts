@@ -88,6 +88,18 @@ export const routes: RouteRecordRaw[] = [
         component: () => import("@/pages/ReviewEntryPage.vue"),
         meta: { titleKey: "nav.review" },
       },
+      {
+        path: "plans",
+        name: "plans",
+        component: () => import("@/pages/PlansPage.vue"),
+        meta: { titleKey: "nav.plans" },
+      },
+      {
+        path: "plans/:id(\\d+)",
+        name: "planDetail",
+        component: () => import("@/pages/PlanDetailPage.vue"),
+        meta: { titleKey: "plan.detailTitle" },
+      },
     ],
   },
   { path: "/:pathMatch(.*)*", redirect: "/" },

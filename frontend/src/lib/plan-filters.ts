@@ -8,6 +8,13 @@ export interface PlanListFilters {
   page_size: number;
 }
 
+export interface PlanFilterPatch {
+  library_id?: number | undefined;
+  status?: PlanStatus | undefined;
+  page?: number;
+  page_size?: number;
+}
+
 const PAGE_SIZES = [50, 100, 200] as const;
 const STATUSES = planStatusSchema.options;
 
@@ -54,9 +61,20 @@ export function planFilterQuery(filters: PlanListFilters): LocationQueryRaw {
 
 export function changePlanFilters(
   filters: PlanListFilters,
-  patch: Partial<PlanListFilters>,
+  patch: PlanFilterPatch,
 ): PlanListFilters {
-  const next: PlanListFilters = { ...filters, ...patch };
+  const next: PlanListFilters = { ...filters };
+
+  if ("library_id" in patch) {
+    if (patch.library_id === undefined) delete next.library_id;
+    else next.library_id = patch.library_id;
+  }
+  if ("status" in patch) {
+    if (patch.status === undefined) delete next.status;
+    else next.status = patch.status;
+  }
+  if (patch.page !== undefined) next.page = patch.page;
+  if (patch.page_size !== undefined) next.page_size = patch.page_size;
   if ("library_id" in patch || "status" in patch) next.page = 1;
   return next;
 }

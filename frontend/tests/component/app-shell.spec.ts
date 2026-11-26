@@ -29,9 +29,14 @@ vi.mock("@/api/libraries", () => ({
   listLibraries: vi.fn(),
 }));
 
+vi.mock("@/api/plans", () => ({
+  listPlanSummaries: vi.fn(),
+}));
+
 const authApi = await import("@/api/auth");
 const tasksApi = await import("@/api/tasks");
 const librariesApi = await import("@/api/libraries");
+const plansApi = await import("@/api/plans");
 
 class FakeEventSource {
   static instances: FakeEventSource[] = [];
@@ -73,6 +78,8 @@ function makeRouter() {
       { path: "/libraries/:id", name: "libraryDetail", component: { template: "<div />" } },
       { path: "/libraries/:id/review", name: "review", component: { template: "<div />" } },
       { path: "/review", name: "reviewEntry", component: { template: "<div />" } },
+      { path: "/plans", name: "plans", component: { template: "<div />" } },
+      { path: "/plans/:id", name: "planDetail", component: { template: "<div />" } },
       { path: "/tasks", name: "tasks", component: { template: "<div />" } },
       { path: "/login", name: "login", component: { template: "<div />" } },
     ],
@@ -110,6 +117,12 @@ describe("AppShell", () => {
       total: 0,
       page: 1,
       page_size: 100,
+    });
+    vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 1,
     });
     vi.mocked(authApi.getMe).mockResolvedValue({
       user: { id: 1, username: "admin", created_at_ms: 0 },
@@ -165,6 +178,21 @@ describe("AppShell", () => {
     const badge = wrapper.get("[data-testid='review-badge']");
     expect(badge.text()).toBe("6");
     expect(badge.attributes("data-tone")).toBe("warning");
+  });
+
+  it("shows draft plus failed plan counts on the plan nav badge", async () => {
+    vi.mocked(plansApi.listPlanSummaries).mockImplementation(async (filters) => {
+      if (filters?.status === "draft") {
+        return { items: [], total: 2, page: 1, page_size: 1 };
+      }
+      return { items: [], total: 1, page: 1, page_size: 1 };
+    });
+    const { wrapper } = await mountShell();
+
+    const badge = wrapper.get("[data-testid='plan-badge']");
+    expect(badge.text()).toBe("3");
+    expect(badge.attributes("data-tone")).toBe("danger");
+    expect(wrapper.text()).toContain("执行计划");
   });
 
   it("prioritizes the failed count on the task nav badge", async () => {

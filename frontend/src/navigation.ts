@@ -1,4 +1,11 @@
-import { ClipboardCheck, LayoutDashboard, LibraryBig, ListTodo, Server } from "@lucide/vue";
+import {
+  ClipboardCheck,
+  ClipboardList,
+  LayoutDashboard,
+  LibraryBig,
+  ListTodo,
+  Server,
+} from "@lucide/vue";
 import type { Component } from "vue";
 
 export interface NavItem {
@@ -9,7 +16,7 @@ export interface NavItem {
   matchPrefix?: string;
   matchNames?: string[];
   excludeNames?: string[];
-  badge?: "tasks" | "review";
+  badge?: "tasks" | "review" | "plans";
 }
 
 export interface NavSection {
@@ -31,6 +38,14 @@ export const navSections: NavSection[] = [
         path: "/review",
         matchNames: ["review", "reviewEntry"],
         badge: "review",
+      },
+      {
+        name: "plans",
+        labelKey: "nav.plans",
+        icon: ClipboardList,
+        path: "/plans",
+        matchNames: ["plans", "planDetail"],
+        badge: "plans",
       },
       {
         name: "tasks",
