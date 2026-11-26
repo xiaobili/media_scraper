@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from app.adapters.storage.local import LocalStorage
 from tests.api.test_plan_gaps import setup_two_file_library
 from tests.api.test_plans import create_confirmed_plan
+from tests.conftest import wait_for_task
 
 
 def set_concurrency(client: TestClient, library_id: int, value: int) -> None:
@@ -203,3 +204,75 @@ def test_concurrent_directory_creation_is_serialized(
         counts[path] = counts.get(path, 0) + 1
     assert counts
     assert all(count == 1 for count in counts.values())
+
+
+def test_storage_error_isolates_to_one_item(
+    admin_client: TestClient, media_root: Path, monkeypatch
+) -> None:
+    library, _series = setup_two_file_library(admin_client, media_root)
+    set_concurrency(admin_client, library["id"], 2)
+    plan_id, plan = create_confirmed_plan(
+        admin_client, library["id"], "rename_in_place"
+    )
+
+    failing_src = plan["items"][0]["src_path"]
+    original = LocalStorage.stat
+
+    def flaky_stat(self, path: str):
+        if path == failing_src:
+            raise OSError("boom")
+        return original(self, path)
+
+    monkeypatch.setattr(LocalStorage, "stat", flaky_stat)
+    summary = admin_client.app.state.execute_service.execute(plan_id)
+
+    assert summary.status == "partial"
+    assert summary.failed == 1
+    assert summary.succeeded == 1
+    detail = admin_client.get(f"/api/v1/plans/{plan_id}").json()["data"]
+    by_src = {item["src_path"]: item["status"] for item in detail["items"]}
+    assert by_src[failing_src] == "failed"
+
+
+def test_retry_failed_retries_pending_items(
+    admin_client: TestClient, media_root: Path, monkeypatch
+) -> None:
+    library, _series = setup_two_file_library(admin_client, media_root)
+    set_concurrency(admin_client, library["id"], 2)
+    plan_id, plan = create_confirmed_plan(
+        admin_client, library["id"], "rename_in_place"
+    )
+    service = admin_client.app.state.execute_service
+    failing_id = plan["items"][0]["id"]
+
+    def first_pass(*args, **kwargs):
+        if args[1].id == failing_id:
+            return "failed", "boom"
+        return "skipped", "not now"
+
+    monkeypatch.setattr(service, "_execute_item", first_pass)
+    first = service.execute(plan_id)
+    assert first.status == "failed"
+
+    detail = admin_client.get(f"/api/v1/plans/{plan_id}").json()["data"]
+    pending_id = next(
+        item["id"] for item in detail["items"] if item["status"] == "skipped"
+    )
+    with admin_client.app.state.database.write() as connection:
+        connection.exec_driver_sql(
+            "UPDATE plan_items SET status = 'pending' WHERE id = ?", (pending_id,)
+        )
+
+    attempts: list[int] = []
+
+    def second_pass(*args, **kwargs):
+        attempts.append(args[1].id)
+        return "succeeded", None
+
+    monkeypatch.setattr(service, "_execute_item", second_pass)
+    retried = admin_client.post(f"/api/v1/plans/{plan_id}/retry-failed")
+    assert retried.status_code == 200, retried.text
+    task = wait_for_task(admin_client, retried.json()["data"]["id"])
+
+    assert task["status"] == "succeeded"
+    assert pending_id in attempts

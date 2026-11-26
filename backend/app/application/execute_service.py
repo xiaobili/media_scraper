@@ -147,7 +147,7 @@ class ExecuteService:
                 try:
                     if item.status == "succeeded":
                         status = "succeeded"
-                    elif only_failed and item.status != "failed":
+                    elif only_failed and item.status not in {"failed", "pending"}:
                         status = "skipped"
                     else:
                         status, error = self._execute_item(
@@ -249,38 +249,41 @@ class ExecuteService:
         source_entry = None
         source_done = False
         try:
-            source_entry = storage.stat(src)
-        except (FileNotFoundError, StorageError):
-            if storage.exists(dst):
-                source_done = True
-            else:
-                return "skipped", "源文件不存在"
+            try:
+                source_entry = storage.stat(src)
+            except (FileNotFoundError, StorageError):
+                if storage.exists(dst):
+                    source_done = True
+                else:
+                    return "skipped", "源文件不存在"
 
-        if source_entry is not None:
-            if (
-                item.expected_size_bytes is not None
-                and source_entry.size_bytes != item.expected_size_bytes
-            ):
-                return "skipped", "源文件大小已变化"
-            if (
-                item.expected_mtime_ms is not None
-                and source_entry.mtime_ms != item.expected_mtime_ms
-            ):
-                return "skipped", "源文件修改时间已变化"
+            if source_entry is not None:
+                if (
+                    item.expected_size_bytes is not None
+                    and source_entry.size_bytes != item.expected_size_bytes
+                ):
+                    return "skipped", "源文件大小已变化"
+                if (
+                    item.expected_mtime_ms is not None
+                    and source_entry.mtime_ms != item.expected_mtime_ms
+                ):
+                    return "skipped", "源文件修改时间已变化"
 
-        if source_done:
-            entry = storage.stat(dst)
-            if not self._has_video_operation(item.id):
-                self._record(
-                    plan,
-                    item,
-                    op_type="move" if item.action == "archive" else "rename",
-                    src=src,
-                    dst=dst,
-                    size=entry.size_bytes,
-                    mtime=entry.mtime_ms,
-                    created_object=False,
-                )
+            if source_done:
+                entry = storage.stat(dst)
+                if not self._has_video_operation(item.id):
+                    self._record(
+                        plan,
+                        item,
+                        op_type="move" if item.action == "archive" else "rename",
+                        src=src,
+                        dst=dst,
+                        size=entry.size_bytes,
+                        mtime=entry.mtime_ms,
+                        created_object=False,
+                    )
+        except Exception as exc:
+            return "failed", str(exc)
 
         try:
             self._ensure_dirs(
