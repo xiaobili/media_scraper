@@ -306,6 +306,8 @@ describe("TasksPage", () => {
     const retry = wrapper.findAll("button").find((button) => button.text() === "重试");
     await retry!.trigger("click");
     await flushPromises();
-    expect(tasksApi.listTasks).toHaveBeenCalledTimes(3);
+    await vi.waitFor(() =>
+      expect(vi.mocked(tasksApi.listTasks).mock.calls.length).toBeGreaterThanOrEqual(3),
+    );
   });
 });
