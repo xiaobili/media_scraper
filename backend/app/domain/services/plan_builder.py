@@ -10,6 +10,7 @@ from app.domain.models.series import Series
 from app.domain.services.media_layout import series_relative_folder
 from app.domain.services.template_renderer import choose_template, render_template
 from app.domain.values.template import TemplateContext
+from app.domain.values.write_options import resolve_write_options
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,6 +31,7 @@ class PlanBuildResult:
 def build_plan(library: Library, mode: str, entries: list[PlanEntry]) -> PlanBuildResult:
     items: list[NewPlanItem] = []
     series_files: dict[str, NewSeriesSidecar] = {}
+    options = resolve_write_options(library.write_options)
 
     def add_series_file(
         entry: PlanEntry,
@@ -93,15 +95,16 @@ def build_plan(library: Library, mode: str, entries: list[PlanEntry]) -> PlanBui
             target = PurePosixPath(library.root_path) / rendered
 
         sidecars: dict[str, object] = {}
-        episode_nfo = target.with_suffix(".nfo")
-        sidecars["episode_nfo"] = {
-            "dst": str(episode_nfo),
-            "season": season,
-            "episode_start": media_file.episode_start,
-            "episode_end": media_file.episode_end,
-        }
+        if options.nfo:
+            episode_nfo = target.with_suffix(".nfo")
+            sidecars["episode_nfo"] = {
+                "dst": str(episode_nfo),
+                "season": season,
+                "episode_start": media_file.episode_start,
+                "episode_end": media_file.episode_end,
+            }
         images: list[dict[str, object]] = []
-        if entry.episode_still_url:
+        if options.images_enabled and options.thumb and entry.episode_still_url:
             images.append(
                 {
                     "kind": "thumb",
@@ -123,17 +126,23 @@ def build_plan(library: Library, mode: str, entries: list[PlanEntry]) -> PlanBui
 
         series_has_series_dir = str(series_folder) != library.root_path
         if series_has_series_dir:
-            add_series_file(entry, series_folder, "series_nfo", "tvshow.nfo")
-            if series.poster_url:
+            if options.nfo:
+                add_series_file(entry, series_folder, "series_nfo", "tvshow.nfo")
+            if options.images_enabled and options.poster and series.poster_url:
                 add_series_file(
                     entry, series_folder, "poster", "poster.jpg", url=series.poster_url
                 )
-            if series.fanart_url:
+            if options.images_enabled and options.fanart and series.fanart_url:
                 add_series_file(
                     entry, series_folder, "fanart", "fanart.jpg", url=series.fanart_url
                 )
 
-        if series_has_series_dir and entry.season_poster_url:
+        if (
+            series_has_series_dir
+            and options.images_enabled
+            and options.season_poster
+            and entry.season_poster_url
+        ):
             add_series_file(
                 entry,
                 series_folder,

@@ -9,7 +9,11 @@ from app.domain.services.plan_builder import PlanEntry, build_plan
 from app.domain.values.media_type import MediaType
 
 
-def make_library(root: str = "/media/tv") -> Library:
+def make_library(
+    root: str = "/media/tv",
+    *,
+    write_options: dict[str, object] | None = None,
+) -> Library:
     return Library(
         id=1,
         name="TV",
@@ -27,6 +31,7 @@ def make_library(root: str = "/media/tv") -> Library:
         last_scan_at_ms=None,
         created_at_ms=1,
         updated_at_ms=1,
+        write_options=write_options or {},
     )
 
 
@@ -167,3 +172,64 @@ def test_season_posters_are_deduped_per_season() -> None:
         ("/media/tv/Show/season01-poster.jpg", 1),
         ("/media/tv/Show/season02-poster.jpg", 2),
     ]
+
+
+def test_nfo_switch_off_omits_episode_and_series_nfo() -> None:
+    entries = [
+        PlanEntry(
+            series=make_series(),
+            media_file=make_media_file(1),
+            episode_still_url="https://img/still1.jpg",
+            season_poster_url="https://img/season1.jpg",
+        )
+    ]
+    result = build_plan(
+        make_library(write_options={"nfo": False}),
+        "archive",
+        entries,
+    )
+
+    assert "episode_nfo" not in result.items[0].sidecars
+    assert all(sidecar.kind != "series_nfo" for sidecar in result.series_sidecars)
+
+
+def test_images_switch_off_omits_all_image_products() -> None:
+    entries = [
+        PlanEntry(
+            series=make_series(),
+            media_file=make_media_file(1),
+            episode_still_url="https://img/still1.jpg",
+            season_poster_url="https://img/season1.jpg",
+        )
+    ]
+    result = build_plan(
+        make_library(write_options={"images": {"enabled": False}}),
+        "archive",
+        entries,
+    )
+
+    assert "images" not in result.items[0].sidecars
+    assert all(
+        sidecar.kind not in {"poster", "fanart", "season_poster"}
+        for sidecar in result.series_sidecars
+    )
+
+
+def test_individual_image_switches_omit_only_matching_products() -> None:
+    entries = [
+        PlanEntry(
+            series=make_series(),
+            media_file=make_media_file(1),
+            episode_still_url="https://img/still1.jpg",
+            season_poster_url="https://img/season1.jpg",
+        )
+    ]
+    result = build_plan(
+        make_library(write_options={"images": {"poster": False, "thumb": False}}),
+        "archive",
+        entries,
+    )
+
+    assert "images" not in result.items[0].sidecars
+    kinds = {sidecar.kind for sidecar in result.series_sidecars}
+    assert kinds == {"series_nfo", "fanart", "season_poster"}
