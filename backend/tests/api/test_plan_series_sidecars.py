@@ -7,6 +7,7 @@ from pathlib import Path
 
 from fastapi.testclient import TestClient
 
+from app.adapters.storage.local import LocalStorage
 from app.domain.values.metadata import EpisodeMetadata, SeasonMetadata
 from app.errors import StorageError
 from tests.api.test_plan_gaps import setup_two_file_library
@@ -137,6 +138,34 @@ def test_existing_series_artifact_is_skipped_without_download(
     }
     assert by_kind["poster"] == "skipped"
     assert (folder / "poster.jpg").read_bytes() == b"existing"
+
+
+def test_storage_exists_error_is_isolated_to_one_series_sidecar(
+    admin_client: TestClient, media_root: Path, monkeypatch
+) -> None:
+    library, _series_id = setup_artwork_library(admin_client, media_root)
+    plan = create_confirmed(admin_client, library["id"])
+    admin_client.app.state.execute_service._image_fetcher = FakeImageFetcher()
+    original = LocalStorage.exists
+
+    def flaky_exists(self, path: str) -> bool:
+        if path.endswith("tvshow.nfo"):
+            raise StorageError("boom")
+        return original(self, path)
+
+    monkeypatch.setattr(LocalStorage, "exists", flaky_exists)
+    executed = admin_client.post(f"/api/v1/plans/{plan['id']}/execute")
+    task = wait_for_task(admin_client, executed.json()["data"]["id"])
+    assert task["status"] == "partial"
+
+    detail = admin_client.get(f"/api/v1/plans/{plan['id']}").json()["data"]
+    assert detail["status"] == "partial"
+    assert all(item["status"] == "succeeded" for item in detail["items"])
+    by_kind = {sidecar["kind"]: sidecar for sidecar in detail["series_sidecars"]}
+    assert by_kind["series_nfo"]["status"] == "failed"
+    assert by_kind["series_nfo"]["error_message"] == "boom"
+    for kind in ("poster", "fanart", "season_poster"):
+        assert by_kind[kind]["status"] == "succeeded"
 
 
 def test_series_sidecar_failure_makes_plan_partial_then_retry_recovers(

@@ -324,9 +324,9 @@ class ExecuteService:
         representative: PlanItem,
         series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
     ) -> tuple[str, str | None]:
-        if storage.exists(sidecar.dst):
-            return "skipped", None
         try:
+            if storage.exists(sidecar.dst):
+                return "skipped", None
             if sidecar.kind == "series_nfo":
                 series, seasons, episodes = self._load_series(
                     sidecar.series_id, series_cache
