@@ -1400,6 +1400,37 @@ export interface components {
             undone_at_ms: number | null;
             /** Items */
             items: components["schemas"]["PlanItemOut"][];
+            /** Series Sidecars */
+            series_sidecars: components["schemas"]["PlanSeriesSidecarOut"][];
+        };
+        /** PlanSeriesSidecarOut */
+        PlanSeriesSidecarOut: {
+            /** Id */
+            id: number;
+            /** Series Id */
+            series_id: number;
+            /** Series Title */
+            series_title: string;
+            /** Folder Path */
+            folder_path: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "series_nfo" | "poster" | "fanart" | "season_poster";
+            /** Dst */
+            dst: string;
+            /** Url */
+            url: string | null;
+            /** Season */
+            season: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "skipped" | "failed";
+            /** Error Message */
+            error_message: string | null;
         };
         PlanSidecarFile: unknown;
         /** PlanSidecarImage */

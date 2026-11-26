@@ -80,6 +80,7 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
 <style scoped>
 .series-sidecars {
   display: grid;
+  min-width: 0;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
@@ -105,6 +106,7 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
 
 .series-sidecars__group {
   display: grid;
+  min-width: 0;
   gap: var(--space-2);
   padding-top: var(--space-2);
   border-top: 1px solid var(--line);
@@ -112,14 +114,21 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
 
 .series-sidecars__group-head {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   font-size: var(--text-sm);
 }
 
+.series-sidecars__group-head :deep(.path-text) {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .series-sidecars__files {
   display: flex;
+  min-width: 0;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
@@ -129,6 +138,8 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
 
 .series-sidecars__file {
   display: inline-flex;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: var(--space-1);
   padding: 2px var(--space-2);
@@ -146,6 +157,8 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
 }
 
 .series-sidecars__file code {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
 }
 </style>

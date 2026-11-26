@@ -8096,6 +8096,13 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "series_sidecars": {
+            "items": {
+              "$ref": "#/components/schemas/PlanSeriesSidecarOut"
+            },
+            "type": "array",
+            "title": "Series Sidecars"
           }
         },
         "type": "object",
@@ -8111,9 +8118,101 @@
           "confirmed_at_ms",
           "executed_at_ms",
           "undone_at_ms",
-          "items"
+          "items",
+          "series_sidecars"
         ],
         "title": "PlanOut"
+      },
+      "PlanSeriesSidecarOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "series_id": {
+            "type": "integer",
+            "title": "Series Id"
+          },
+          "series_title": {
+            "type": "string",
+            "title": "Series Title"
+          },
+          "folder_path": {
+            "type": "string",
+            "title": "Folder Path"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "series_nfo",
+              "poster",
+              "fanart",
+              "season_poster"
+            ],
+            "title": "Kind"
+          },
+          "dst": {
+            "type": "string",
+            "title": "Dst"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "season": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Season"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "succeeded",
+              "skipped",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "series_id",
+          "series_title",
+          "folder_path",
+          "kind",
+          "dst",
+          "url",
+          "season",
+          "status",
+          "error_message"
+        ],
+        "title": "PlanSeriesSidecarOut"
       },
       "PlanSidecarFile": {},
       "PlanSidecarImage": {
