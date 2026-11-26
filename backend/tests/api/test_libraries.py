@@ -216,3 +216,72 @@ def test_library_stats_count_episodes_after_scrape(
     assert fetched["stats"]["review_pending"] == 1
     assert fetched["effective_writable"] is True
     assert fetched["read_only_reason"] is None
+
+
+def test_library_execution_settings_default_and_resolved(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    source = create_local_source(admin_client, media_root)
+    root = media_root / "tv"
+    root.mkdir()
+
+    library = create_library(admin_client, source["id"], root)
+
+    assert library["execution_concurrency"] == 4
+    assert library["write_options"] == {
+        "nfo": True,
+        "images": {
+            "enabled": True,
+            "poster": True,
+            "fanart": True,
+            "season_poster": True,
+            "thumb": True,
+        },
+    }
+
+
+def test_library_update_replaces_write_options(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    source = create_local_source(admin_client, media_root)
+    root = media_root / "tv"
+    root.mkdir()
+    library = create_library(admin_client, source["id"], root)
+
+    response = admin_client.patch(
+        f"/api/v1/libraries/{library['id']}",
+        json={
+            "execution_concurrency": 8,
+            "write_options": {"nfo": False, "images": {"poster": False}},
+        },
+    )
+
+    assert response.status_code == 200, response.text
+    data = response.json()["data"]
+    assert data["execution_concurrency"] == 8
+    assert data["write_options"]["nfo"] is False
+    assert data["write_options"]["images"]["poster"] is False
+    assert data["write_options"]["images"]["fanart"] is True
+    assert data["write_options"]["images"]["enabled"] is True
+
+
+def test_library_rejects_out_of_range_execution_concurrency(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    source = create_local_source(admin_client, media_root)
+    root = media_root / "tv"
+    root.mkdir()
+
+    for value in (0, 17):
+        response = admin_client.post(
+            "/api/v1/libraries",
+            json={
+                "name": "bad",
+                "endpoint_id": source["id"],
+                "root_path": str(root),
+                "media_type": "tv",
+                "execution_concurrency": value,
+            },
+        )
+        assert response.status_code == 400, response.text
+        assert response.json()["code"] == 40001

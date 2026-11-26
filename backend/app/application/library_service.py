@@ -11,6 +11,10 @@ from app.domain.models.library_stats import LibraryStats
 from app.domain.models.source import SourceEndpoint
 from app.domain.values.media_type import MediaType
 from app.domain.values.paths import is_within, normalize_path, overlaps
+from app.domain.values.write_options import (
+    compact_write_options,
+    resolve_write_options,
+)
 from app.errors import (
     LibraryRootOverlap,
     NotFound,
@@ -74,6 +78,8 @@ class LibraryService:
         exclusions: dict[str, object] | None,
         templates: dict[str, object] | None,
         auto_execute: bool,
+        execution_concurrency: int = 4,
+        write_options: dict[str, object] | None = None,
     ) -> Library:
         source = self._get_source(endpoint_id)
         media_type_value = self._parse_media_type(media_type)
@@ -83,6 +89,11 @@ class LibraryService:
 
         provider, fallback = self._provider_config(
             media_type_value, default_provider, provider_fallback
+        )
+        if not 1 <= execution_concurrency <= 16:
+            raise ValidationError("execution_concurrency 必须是 1 到 16 的整数")
+        stored_write_options = compact_write_options(
+            resolve_write_options(write_options)
         )
         return self._libraries.create(
             name=name.strip(),
@@ -95,6 +106,8 @@ class LibraryService:
             exclusions=exclusions or {},
             templates=templates or {},
             auto_execute=auto_execute,
+            execution_concurrency=execution_concurrency,
+            write_options=stored_write_options,
             writable=source.writable,
             now_ms=now_ms(),
         )
@@ -112,6 +125,8 @@ class LibraryService:
         exclusions: dict[str, object] | None = None,
         templates: dict[str, object] | None = None,
         auto_execute: bool | None = None,
+        execution_concurrency: int | None = None,
+        write_options: dict[str, object] | None = None,
     ) -> Library:
         existing = self.get(library_id)
         source = self._get_source(existing.endpoint_id)
@@ -134,6 +149,19 @@ class LibraryService:
         )
         provider, fallback = self._provider_config(new_media_type, provider, fallback)
 
+        new_concurrency = (
+            execution_concurrency
+            if execution_concurrency is not None
+            else existing.execution_concurrency
+        )
+        if not 1 <= new_concurrency <= 16:
+            raise ValidationError("execution_concurrency 必须是 1 到 16 的整数")
+        new_write_options = (
+            compact_write_options(resolve_write_options(write_options))
+            if write_options is not None
+            else existing.write_options
+        )
+
         return self._libraries.update(
             library_id,
             name=(name.strip() if name is not None else existing.name),
@@ -147,6 +175,8 @@ class LibraryService:
             auto_execute=(
                 auto_execute if auto_execute is not None else existing.auto_execute
             ),
+            execution_concurrency=new_concurrency,
+            write_options=new_write_options,
             writable=source.writable,
             now_ms=now_ms(),
         )

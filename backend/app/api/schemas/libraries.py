@@ -8,6 +8,7 @@ from app.api.schemas.base import OmitNoneModel
 from app.api.schemas.enums import MediaTypeValue, ProviderKey
 from app.domain.models.library import Library
 from app.domain.models.library_stats import LibraryStats
+from app.domain.values.write_options import resolve_write_options, write_options_payload
 
 
 class LibraryExclusions(OmitNoneModel):
@@ -25,6 +26,41 @@ class LibraryTemplates(OmitNoneModel):
 
     rename_in_place: dict[str, str] | None = None
     archive: dict[str, str] | None = None
+
+
+class ImageWriteOptions(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    enabled: bool | None = None
+    poster: bool | None = None
+    fanart: bool | None = None
+    season_poster: bool | None = None
+    thumb: bool | None = None
+
+
+class LibraryWriteOptions(OmitNoneModel):
+    model_config = ConfigDict(extra="allow")
+
+    nfo: bool | None = None
+    images: ImageWriteOptions | None = None
+
+
+class ImageWriteOptionsOut(BaseModel):
+    enabled: bool
+    poster: bool
+    fanart: bool
+    season_poster: bool
+    thumb: bool
+
+
+class WriteOptionsOut(BaseModel):
+    nfo: bool
+    images: ImageWriteOptionsOut
+
+    @classmethod
+    def from_domain(cls, raw: dict[str, object]) -> "WriteOptionsOut":
+        payload = write_options_payload(resolve_write_options(raw))
+        return cls.model_validate(payload)
 
 
 class LibraryStatsOut(BaseModel):
@@ -103,6 +139,8 @@ class LibraryCreate(BaseModel):
     language: str = "zh-CN"
     exclusions: LibraryExclusions = Field(default_factory=LibraryExclusions)
     templates: LibraryTemplates = Field(default_factory=LibraryTemplates)
+    execution_concurrency: int = Field(default=4, ge=1, le=16)
+    write_options: LibraryWriteOptions = Field(default_factory=LibraryWriteOptions)
     auto_execute: bool = False
 
 
@@ -115,6 +153,8 @@ class LibraryUpdate(BaseModel):
     language: str | None = None
     exclusions: LibraryExclusions | None = None
     templates: LibraryTemplates | None = None
+    execution_concurrency: int | None = Field(default=None, ge=1, le=16)
+    write_options: LibraryWriteOptions | None = None
     auto_execute: bool | None = None
 
 
@@ -129,6 +169,8 @@ class LibraryOut(BaseModel):
     language: str
     exclusions: LibraryExclusions
     templates: LibraryTemplates
+    execution_concurrency: int
+    write_options: WriteOptionsOut
     scan_schedule: str | None
     auto_execute: bool
     writable: bool
@@ -161,6 +203,8 @@ class LibraryOut(BaseModel):
             language=library.language,
             exclusions=LibraryExclusions.model_validate(library.exclusions),
             templates=LibraryTemplates.model_validate(library.templates),
+            execution_concurrency=library.execution_concurrency,
+            write_options=WriteOptionsOut.from_domain(library.write_options),
             scan_schedule=library.scan_schedule,
             auto_execute=library.auto_execute,
             writable=library.writable,

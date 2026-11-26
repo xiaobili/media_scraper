@@ -28,18 +28,22 @@ from app.domain.models.library import Library
 router = APIRouter(prefix="/api/v1", tags=["libraries"])
 
 
+def _drop_none(value: object) -> object:
+    if isinstance(value, dict):
+        return {
+            key: _drop_none(item)
+            for key, item in value.items()
+            if item is not None
+        }
+    return value
+
+
 def _library_payload(payload: LibraryCreate | LibraryUpdate) -> dict[str, object]:
-    data = payload.model_dump(
-        exclude_unset=isinstance(payload, LibraryUpdate)
-    )
-    for key in ("exclusions", "templates"):
+    data = payload.model_dump(exclude_unset=isinstance(payload, LibraryUpdate))
+    for key in ("exclusions", "templates", "write_options"):
         value = data.get(key)
         if isinstance(value, dict):
-            data[key] = {
-                item_key: item_value
-                for item_key, item_value in value.items()
-                if item_value is not None
-            }
+            data[key] = _drop_none(value)
     return data
 
 
