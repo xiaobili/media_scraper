@@ -516,6 +516,8 @@
       "size": "大小",
       "parseState": "解析状态",
       "indexState": "索引状态"
-    }
+    },
+    "episodeCount": "{count} 集",
+    "runtimeMinutes": "{count} 分钟"
   }
 }

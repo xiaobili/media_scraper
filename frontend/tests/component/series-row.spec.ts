@@ -1,0 +1,68 @@
+import { mount } from "@vue/test-utils";
+import { describe, expect, it } from "vitest";
+import SeriesRow from "@/components/media/SeriesRow.vue";
+import type { Series } from "@/domain/series";
+import { i18n } from "@/i18n";
+
+const series: Series = {
+  id: 7,
+  library_id: 3,
+  folder_path: "/tv/Show",
+  parsed_title: "Show",
+  parsed_year: 2020,
+  media_type: "tv",
+  provider: "tmdb",
+  provider_subject_id: "100",
+  match_state: "low_confidence",
+  confidence: 0.62,
+  locked: false,
+  title: null,
+  original_title: null,
+  overview: null,
+  premiered_date: null,
+  status: null,
+  rating: null,
+  votes: null,
+  genres: [],
+  studios: [],
+  external_ids: {},
+  poster_url: null,
+  fanart_url: null,
+  total_seasons: null,
+  total_episodes: null,
+  last_scraped_at_ms: null,
+  seasons: [],
+};
+
+describe("SeriesRow", () => {
+  it("renders the index, title, confidence and state", () => {
+    const wrapper = mount(SeriesRow, {
+      props: { series, index: 2, selected: false },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.text()).toContain("02");
+    expect(wrapper.text()).toContain("Show");
+    expect(wrapper.text()).toContain("0.62");
+    expect(wrapper.text()).toContain("低置信度");
+    expect(wrapper.get("button").attributes("tabindex")).toBe("-1");
+  });
+
+  it("marks the selected row and emits select", async () => {
+    const wrapper = mount(SeriesRow, {
+      props: { series, index: 2, selected: true },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.get("button").attributes("tabindex")).toBe("0");
+    expect(wrapper.get("button").attributes("aria-current")).toBe("true");
+    await wrapper.get("button").trigger("click");
+    expect(wrapper.emitted("select")).toEqual([[7]]);
+  });
+
+  it("falls back to a type block when the poster is missing", () => {
+    const wrapper = mount(SeriesRow, {
+      props: { series, index: 1, selected: false },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.get("[data-testid='poster-fallback']").text()).toContain("电");
+  });
+});
