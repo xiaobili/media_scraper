@@ -58,7 +58,7 @@ class WriteOptionsOut(BaseModel):
     images: ImageWriteOptionsOut
 
     @classmethod
-    def from_domain(cls, raw: dict[str, object]) -> "WriteOptionsOut":
+    def from_domain(cls, raw: dict[str, object]) -> WriteOptionsOut:
         payload = write_options_payload(resolve_write_options(raw))
         return cls.model_validate(payload)
 
