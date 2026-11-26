@@ -9,8 +9,10 @@ import { queryKeys } from "@/api/query-keys";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
+import SeriesTable from "@/components/media/SeriesTable.vue";
 import type { Library } from "@/domain/library";
 import type { PlanSummary } from "@/domain/plan";
+import type { Series } from "@/domain/series";
 import type { Source } from "@/domain/source";
 import type { Task, TaskSummary } from "@/domain/task";
 import { i18n } from "@/i18n";
@@ -40,6 +42,13 @@ vi.mock("@/api/plans", () => ({
 
 vi.mock("@/api/series", () => ({
   matchLibrary: vi.fn(),
+  listSeries: vi.fn(),
+  getSeries: vi.fn(),
+  listSeriesFiles: vi.fn(),
+  scrapeSeries: vi.fn(),
+  clearSeriesMatch: vi.fn(),
+  ignoreSeries: vi.fn(),
+  unignoreSeries: vi.fn(),
 }));
 
 const librariesApi = await import("@/api/libraries");
@@ -154,6 +163,36 @@ const plan: PlanSummary = {
   undone_at_ms: null,
 };
 
+const series: Series = {
+  id: 7,
+  library_id: 10,
+  folder_path: "/srv/media/tv/Show",
+  parsed_title: "Show",
+  parsed_year: 2020,
+  media_type: "tv",
+  provider: "tmdb",
+  provider_subject_id: "100",
+  match_state: "low_confidence",
+  confidence: 0.62,
+  locked: false,
+  title: null,
+  original_title: null,
+  overview: null,
+  premiered_date: null,
+  status: null,
+  rating: null,
+  votes: null,
+  genres: [],
+  studios: [],
+  external_ids: {},
+  poster_url: null,
+  fanart_url: null,
+  total_seasons: 5,
+  total_episodes: 62,
+  last_scraped_at_ms: Date.now() - 60_000,
+  seasons: [],
+};
+
 async function mountPage(path = "/libraries/10") {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -213,6 +252,21 @@ describe("LibraryDetailPage", () => {
       return { items: [task], total: 1, page: 1, page_size: 5 };
     });
     vi.mocked(seriesApi.matchLibrary).mockResolvedValue(scanTask);
+    vi.mocked(seriesApi.listSeries).mockResolvedValue({
+      items: [series],
+      total: 1,
+      page: 1,
+      page_size: 50,
+    });
+    vi.mocked(seriesApi.getSeries).mockResolvedValue(series);
+    vi.mocked(seriesApi.listSeriesFiles).mockResolvedValue([]);
+    vi.mocked(seriesApi.scrapeSeries).mockResolvedValue(scanTask);
+    vi.mocked(seriesApi.clearSeriesMatch).mockResolvedValue(series);
+    vi.mocked(seriesApi.ignoreSeries).mockResolvedValue({
+      ...series,
+      match_state: "ignored",
+    });
+    vi.mocked(seriesApi.unignoreSeries).mockResolvedValue(series);
     vi.mocked(plansApi.listPlanSummaries).mockResolvedValue({
       items: [plan],
       total: 1,
@@ -484,5 +538,80 @@ describe("LibraryDetailPage", () => {
     expect(
       wrapper.get('[data-testid="library-generate-plan"]').attributes("disabled"),
     ).toBeUndefined();
+  });
+
+  it("passes URL filters to the series query", async () => {
+    await mountPage("/libraries/10?tab=series&state=locked&q=Show&page=2&page_size=100");
+
+    expect(seriesApi.listSeries).toHaveBeenCalledWith(
+      10,
+      { state: "locked", q: "Show", page: 2, page_size: 100 },
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+  });
+
+  it("opens the series drawer and loads files", async () => {
+    const { wrapper } = await mountPage("/libraries/10?tab=series");
+    await wrapper.get('[data-testid="series-table-row-7"]').trigger("click");
+    await flushPromises();
+
+    expect(seriesApi.getSeries).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    expect(seriesApi.listSeriesFiles).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    expect(document.querySelector('[data-testid="detail-tab-files"]')).not.toBeNull();
+    expect(document.body.textContent).toContain("Show");
+  });
+
+  it("resets page and closes the drawer when a filter changes", async () => {
+    const { wrapper, router } = await mountPage(
+      "/libraries/10?tab=series&page=2&series=7",
+    );
+    const table = wrapper.findComponent(SeriesTable);
+    table.vm.$emit("change", { state: "locked" });
+    await flushPromises();
+
+    expect(router.currentRoute.value.query).toMatchObject({
+      tab: "series",
+      state: "locked",
+    });
+    expect(router.currentRoute.value.query.page).toBeUndefined();
+    expect(router.currentRoute.value.query.series).toBeUndefined();
+  });
+
+  it("shows the empty and error states in the series tab", async () => {
+    vi.mocked(seriesApi.listSeries).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 50,
+    });
+    const { wrapper } = await mountPage("/libraries/10?tab=series");
+    expect(wrapper.text()).toContain("还没有剧集");
+
+    vi.mocked(seriesApi.listSeries).mockRejectedValue(
+      new AppError(50002, "媒体源操作失败", 502),
+    );
+    const second = await mountPage("/libraries/10?tab=series");
+    expect(second.wrapper.text()).toContain("媒体源操作失败");
+  });
+
+  it("keeps series actions available on a read-only library", async () => {
+    const { wrapper } = await mountPage("/libraries/10?tab=series");
+    await wrapper.get('[data-testid="series-table-row-7"]').trigger("click");
+    await flushPromises();
+
+    const scrape = document.querySelector<HTMLButtonElement>(
+      '[data-testid="detail-scrape"]',
+    )!;
+    const clear = document.querySelector<HTMLButtonElement>('[data-testid="detail-clear"]')!;
+    const ignore = document.querySelector<HTMLButtonElement>('[data-testid="detail-ignore"]')!;
+    expect(scrape.disabled).toBe(false);
+    expect(clear.disabled).toBe(false);
+    expect(ignore.disabled).toBe(false);
   });
 });

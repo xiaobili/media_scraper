@@ -2,17 +2,33 @@
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/vue-query";
 import { deleteLibrary, getLibrary } from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
 import { listPlanSummaries } from "@/api/plans";
 import { queryKeys } from "@/api/query-keys";
-import { matchLibrary } from "@/api/series";
+import {
+  clearSeriesMatch,
+  getSeries,
+  ignoreSeries,
+  listSeries,
+  listSeriesFiles,
+  matchLibrary,
+  scrapeSeries,
+  unignoreSeries,
+  type SeriesFilters,
+} from "@/api/series";
 import { listSources } from "@/api/sources";
 import { listTasks } from "@/api/tasks";
 import AppButton from "@/components/base/AppButton.vue";
 import Banner from "@/components/base/Banner.vue";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
+import Drawer from "@/components/base/Drawer.vue";
 import EmptyState from "@/components/base/EmptyState.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import PathText from "@/components/base/PathText.vue";
@@ -23,15 +39,23 @@ import DangerZone from "@/components/libraries/DangerZone.vue";
 import LibraryTabs from "@/components/libraries/LibraryTabs.vue";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
+import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
+import SeriesTable from "@/components/media/SeriesTable.vue";
 import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
 import { usePlanGeneration } from "@/composables/usePlanGeneration";
 import type { Library } from "@/domain/library";
 import type { PlanSummary } from "@/domain/plan";
+import type { MediaFile, Series } from "@/domain/series";
 import type { Source } from "@/domain/source";
 import type { TaskSummary } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
 import { formatCount } from "@/lib/format";
 import { parseLibraryTab, tabQuery, type LibraryTab } from "@/lib/library-tabs";
+import {
+  librarySeriesQuery,
+  parseLibrarySeriesFilters,
+  type LibrarySeriesFilters,
+} from "@/lib/library-series-filters";
 import {
   planStatusLabelKey,
   providerLabelKey,
@@ -40,6 +64,7 @@ import {
   toneForPlanStatus,
   toneForTaskStatus,
 } from "@/lib/labels";
+import { seriesDisplayTitle } from "@/lib/review";
 import { useToastStore } from "@/stores/toast";
 
 const { t } = useI18n();
@@ -77,6 +102,36 @@ const plansTabQuery = useQuery({
   enabled: computed(() => tab.value === "plans"),
 });
 
+const seriesFilters = computed<LibrarySeriesFilters>(() =>
+  parseLibrarySeriesFilters(route.query as Record<string, unknown>),
+);
+const selectedSeriesId = computed<number | null>(() => seriesFilters.value.series);
+const serverSeriesFilters = computed<SeriesFilters>(() => {
+  const filters: SeriesFilters = {
+    page: seriesFilters.value.page,
+    page_size: seriesFilters.value.page_size,
+  };
+  if (seriesFilters.value.state !== "all") filters.state = seriesFilters.value.state;
+  if (seriesFilters.value.q) filters.q = seriesFilters.value.q;
+  return filters;
+});
+const seriesQuery = useQuery({
+  queryKey: computed(() => queryKeys.seriesList(libraryId, serverSeriesFilters.value)),
+  queryFn: ({ signal }) => listSeries(libraryId, serverSeriesFilters.value, { signal }),
+  placeholderData: keepPreviousData,
+  enabled: computed(() => tab.value === "series"),
+});
+const detailQuery = useQuery({
+  queryKey: computed(() => queryKeys.series(selectedSeriesId.value ?? 0)),
+  queryFn: ({ signal }) => getSeries(selectedSeriesId.value as number, { signal }),
+  enabled: computed(() => tab.value === "series" && selectedSeriesId.value !== null),
+});
+const filesQuery = useQuery({
+  queryKey: computed(() => queryKeys.seriesFiles(selectedSeriesId.value ?? 0)),
+  queryFn: ({ signal }) => listSeriesFiles(selectedSeriesId.value as number, { signal }),
+  enabled: computed(() => tab.value === "series" && selectedSeriesId.value !== null),
+});
+
 const library = computed<Library | null>(() => libraryQuery.data.value ?? null);
 const sources = computed<Source[]>(() => sourcesQuery.data.value ?? []);
 const tasks = computed<TaskSummary[]>(() => tasksQuery.data.value?.items.slice(0, 5) ?? []);
@@ -84,6 +139,13 @@ const plans = computed<PlanSummary[]>(() => plansQuery.data.value?.items.slice(0
 const plansTabItems = computed<PlanSummary[]>(() => plansTabQuery.data.value?.items ?? []);
 const plansTabTotal = computed<number>(() => plansTabQuery.data.value?.total ?? 0);
 const runningTaskCount = computed<number>(() => runningTasksQuery.data.value?.total ?? 0);
+const seriesItems = computed<Series[]>(() => seriesQuery.data.value?.items ?? []);
+const seriesTotal = computed<number>(() => seriesQuery.data.value?.total ?? 0);
+const selectedSeries = computed<Series | null>(() => detailQuery.data.value ?? null);
+const seriesFiles = computed<MediaFile[]>(() => filesQuery.data.value ?? []);
+const drawerTitle = computed(() =>
+  selectedSeries.value ? seriesDisplayTitle(selectedSeries.value) : "",
+);
 
 const queryError = computed(() =>
   libraryQuery.error.value ? normalizeError(libraryQuery.error.value) : null,
@@ -97,10 +159,22 @@ const plansError = computed(() =>
 const plansTabError = computed(() =>
   plansTabQuery.error.value ? normalizeError(plansTabQuery.error.value) : null,
 );
+const seriesError = computed(() =>
+  seriesQuery.error.value ? normalizeError(seriesQuery.error.value) : null,
+);
+const detailError = computed(() =>
+  detailQuery.error.value ? normalizeError(detailQuery.error.value) : null,
+);
+const filesError = computed(() =>
+  filesQuery.error.value ? normalizeError(filesQuery.error.value) : null,
+);
 const loading = computed(() => libraryQuery.isPending.value);
 const tasksLoading = computed(() => tasksQuery.isPending.value);
 const plansLoading = computed(() => plansQuery.isPending.value);
 const plansTabLoading = computed(() => plansTabQuery.isPending.value);
+const seriesLoading = computed(() => seriesQuery.isPending.value);
+const detailLoading = computed(() => detailQuery.isPending.value);
+const filesLoading = computed(() => filesQuery.isPending.value);
 
 const sourceName = computed(() => {
   if (!library.value) return "—";
@@ -128,6 +202,7 @@ const scanOpen = ref(false);
 const planOpen = ref(false);
 const deleteOpen = ref(false);
 const matchOpen = ref(false);
+const clearOpen = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
 const deleteRequiresName = computed(() => Boolean(library.value && library.value.stats.series > 0));
@@ -147,6 +222,42 @@ const autoMatchMutation = useMutation({
     const appError = normalizeError(error);
     toast.push("error", translateError(translate, appError.code, appError.message));
   },
+});
+
+function showError(error: unknown): void {
+  const appError = normalizeError(error);
+  toast.push("error", translateError(translate, appError.code, appError.message));
+}
+
+const scrapeMutation = useMutation({
+  mutationFn: () => scrapeSeries(selectedSeriesId.value as number, {}),
+  onSuccess: () => {
+    toast.push("success", t("review.scrapeStarted"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot });
+  },
+  onError: showError,
+});
+
+const clearMutation = useMutation({
+  mutationFn: () => clearSeriesMatch(selectedSeriesId.value as number),
+  onSuccess: () => {
+    clearOpen.value = false;
+    toast.push("success", t("review.clearMatchDone"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.seriesRoot });
+  },
+  onError: showError,
+});
+
+const ignoreMutation = useMutation({
+  mutationFn: (ignore: boolean) => {
+    const id = selectedSeriesId.value as number;
+    return ignore ? ignoreSeries(id) : unignoreSeries(id);
+  },
+  onSuccess: (_data, ignore) => {
+    toast.push("success", t(ignore ? "review.ignoreDone" : "review.unignoreDone"));
+    void queryClient.invalidateQueries({ queryKey: queryKeys.seriesRoot });
+  },
+  onError: showError,
 });
 
 watch(
@@ -180,6 +291,50 @@ function openSettings(): void {
 
 function goReview(): void {
   void router.push({ name: "review", params: { id: libraryId } });
+}
+
+function applySeriesChange(patch: Partial<LibrarySeriesFilters>): void {
+  const current = seriesFilters.value;
+  const next: LibrarySeriesFilters = {
+    ...current,
+    ...patch,
+    page: patch.page ?? 1,
+    series: patch.page !== undefined ? current.series : null,
+  };
+  const query = tabQuery({ ...route.query }, "series");
+  for (const key of ["state", "q", "page", "page_size", "series"]) delete query[key];
+  Object.assign(query, librarySeriesQuery(next));
+  void router.replace({ query });
+}
+
+function selectSeries(id: number): void {
+  void router.replace({ query: { ...route.query, series: String(id) } });
+}
+
+function closeDrawer(): void {
+  const query = { ...route.query };
+  delete query.series;
+  void router.replace({ query });
+}
+
+function onDrawerOpen(open: boolean): void {
+  if (!open) closeDrawer();
+}
+
+function reviewSeries(id: number): void {
+  const query: Record<string, string> = { series: String(id) };
+  if (seriesFilters.value.state !== "all") query.state = seriesFilters.value.state;
+  if (seriesFilters.value.q) query.q = seriesFilters.value.q;
+  void router.push({ name: "review", params: { id: libraryId }, query });
+}
+
+function goCandidates(): void {
+  if (selectedSeriesId.value !== null) reviewSeries(selectedSeriesId.value);
+}
+
+function confirmClear(): void {
+  if (clearMutation.isPending.value) return;
+  clearMutation.mutate();
 }
 
 function openDelete(): void {
@@ -446,11 +601,17 @@ async function confirmDelete(): Promise<void> {
       <section
         v-else-if="tab === 'series'"
         class="library-detail__section"
-        data-testid="series-placeholder"
+        data-testid="library-series-tab"
       >
-        <EmptyState
-          :title="t('library.series.emptyTitle')"
-          :description="t('library.series.emptyBody')"
+        <SeriesTable
+          :series="seriesItems"
+          :loading="seriesLoading"
+          :error="seriesError"
+          :filters="seriesFilters"
+          :total="seriesTotal"
+          @select="selectSeries"
+          @change="applySeriesChange"
+          @review="reviewSeries"
         />
       </section>
 
@@ -575,6 +736,48 @@ async function confirmDelete(): Promise<void> {
         :library="library"
         @update:open="onSettingsOpen"
         @saved="onSaved"
+      />
+
+      <Drawer
+        :open="selectedSeriesId !== null"
+        :title="drawerTitle || t('library.series.openDetail')"
+        :description="t('library.series.openDetail')"
+        @update:open="onDrawerOpen"
+      >
+        <p v-if="detailLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
+        <ErrorState
+          v-else-if="detailError"
+          :code="detailError.code"
+          :title="t('library.series.openDetail')"
+          :message="detailError.message"
+          retryable
+          @retry="detailQuery.refetch()"
+        />
+        <SeriesDetailPanel
+          v-else-if="selectedSeries"
+          :series="selectedSeries"
+          :files="seriesFiles"
+          :files-loading="filesLoading"
+          :files-error="filesError"
+          @scrape="scrapeMutation.mutate()"
+          @clear-match="clearOpen = true"
+          @ignore="ignoreMutation.mutate(true)"
+          @unignore="ignoreMutation.mutate(false)"
+          @open-candidates="goCandidates"
+          @generate-plan="planOpen = true"
+        />
+      </Drawer>
+
+      <ConfirmDialog
+        :open="clearOpen"
+        :title="t('review.clearMatchTitle')"
+        :description="t('review.clearMatchBody')"
+        :confirm-label="t('review.clearMatch')"
+        :cancel-label="t('common.cancel')"
+        danger
+        :confirm-disabled="clearMutation.isPending.value"
+        @update:open="clearOpen = $event"
+        @confirm="confirmClear"
       />
 
       <ConfirmDialog
