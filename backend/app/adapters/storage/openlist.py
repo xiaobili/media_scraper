@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import threading
 import uuid
 from collections.abc import Iterator
 from datetime import datetime
@@ -33,6 +34,7 @@ class OpenListStorage:
             timeout=httpx.Timeout(timeout_seconds, connect=10.0)
         )
         self._provider_cache: dict[str, str] = {}
+        self._provider_lock = threading.Lock()
 
     def list_files(self, start: str | None = None) -> Iterator[StorageEntry]:
         root = start or "/"
@@ -200,20 +202,21 @@ class OpenListStorage:
         return True
 
     def _provider_for(self, directory: str) -> str:
-        cached = self._provider_cache.get(directory)
-        if cached is not None:
-            return cached
-        try:
-            data = self._request(
-                "POST", "/api/fs/get", json_body={"path": directory}
-            )
-        except (FileNotFoundError, StorageError):
-            provider = ""
-        else:
-            value = data.get("provider")
-            provider = value if isinstance(value, str) else ""
-        self._provider_cache[directory] = provider
-        return provider
+        with self._provider_lock:
+            cached = self._provider_cache.get(directory)
+            if cached is not None:
+                return cached
+            try:
+                data = self._request(
+                    "POST", "/api/fs/get", json_body={"path": directory}
+                )
+            except (FileNotFoundError, StorageError):
+                provider = ""
+            else:
+                value = data.get("provider")
+                provider = value if isinstance(value, str) else ""
+            self._provider_cache[directory] = provider
+            return provider
 
     def _uploads_directly(self, dst: str) -> bool:
         provider = self._provider_for(str(PurePosixPath(dst).parent)).casefold()
