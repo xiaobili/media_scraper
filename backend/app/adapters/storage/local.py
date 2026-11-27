@@ -27,7 +27,9 @@ class LocalStorage:
             raise StorageError("路径超出本地基础目录")
         return resolved
 
-    def list_files(self, start: str | None = None) -> Iterator[StorageEntry]:
+    def list_files(
+        self, start: str | None = None, *, refresh: bool = False
+    ) -> Iterator[StorageEntry]:
         start_path = self._safe(start) if start else self._base
         if not start_path.exists() or not start_path.is_dir():
             raise StorageError("扫描路径不存在或不是目录")

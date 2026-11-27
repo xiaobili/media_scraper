@@ -95,7 +95,7 @@ class ScanService:
         seen: set[str] = set()
         pending: list[_PendingFile] = []
         now = self._clock()
-        entries = list(storage.list_files(scan_root))
+        entries = list(storage.list_files(scan_root, refresh=True))
         total = len(entries)
         result.scanned_files = total
         library_root = Path(library.root_path).resolve()

@@ -76,6 +76,45 @@ def test_list_files_recurses_and_paginates() -> None:
 
 
 @respx.mock
+def test_list_files_refreshes_directory_before_first_page_only() -> None:
+    page_requests: list[tuple[int, bool]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        page_requests.append((body["page"], body["refresh"]))
+        content = [
+            {
+                "name": f"episode-{index}.mkv",
+                "is_dir": False,
+                "size": 1,
+                "modified": "2025-10-20T15:30:00+08:00",
+            }
+            for index in range(200)
+        ] if body["page"] == 1 else [
+            {
+                "name": "episode-200.mkv",
+                "is_dir": False,
+                "size": 1,
+                "modified": "2025-10-20T15:30:00+08:00",
+            }
+        ]
+        return httpx.Response(
+            200,
+            json={
+                "code": 200,
+                "data": {"content": content, "total": 201},
+            },
+        )
+
+    respx.post("http://nas:5244/api/fs/list").mock(side_effect=handler)
+
+    entries = list(make_storage().list_files("/Show", refresh=True))
+
+    assert len(entries) == 201
+    assert page_requests == [(1, True), (2, False)]
+
+
+@respx.mock
 def test_stat_mkdir_rename_move_and_delete() -> None:
     respx.post("http://nas:5244/api/fs/get").mock(
         return_value=httpx.Response(

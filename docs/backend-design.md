@@ -831,6 +831,7 @@ sequenceDiagram
 
 - 扫描阶段不访问元数据源；匹配是独立任务。
 - 目录遍历流式进行，不把整库文件列表加载进内存。
+- OpenList 扫描强制刷新每个目录的首次列表请求，后续分页不刷新，避免缓存中的已删除条目重新进入索引。
 - 每一批解析与写入后更新进度；取消请求在批次边界检查。
 - 全库扫描结束时，将本库中 `last_scan_task_id != 当前任务` 的 `active` 文件标记为 `missing`；分目录扫描只处理该子树的路径前缀。
 - 增量扫描只解析新增或 `size/mtime` 变化的文件；未变化文件复用索引。
@@ -1081,7 +1082,7 @@ class StorageBackend(Protocol):
 | 操作 | API |
 | --- | --- |
 | 鉴权 | `POST /api/auth/login` → `Authorization: <JWT>`（无 Bearer 前缀） |
-| 列目录 | `POST /api/fs/list`，`path/page/per_page`（默认 200） |
+| 列目录 | `POST /api/fs/list`，`path/page/per_page`（默认 200）；扫描时每个目录首页传 `refresh=true` |
 | 文件信息 | `POST /api/fs/get` |
 | 建目录 | `POST /api/fs/mkdir` |
 | 重命名 | `POST /api/fs/rename` |

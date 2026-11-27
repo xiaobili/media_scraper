@@ -16,7 +16,9 @@ class StorageEntry:
 
 
 class StorageBackend(Protocol):
-    def list_files(self, start: str | None = None) -> Iterable[StorageEntry]: ...
+    def list_files(
+        self, start: str | None = None, *, refresh: bool = False
+    ) -> Iterable[StorageEntry]: ...
 
     def exists(self, path: str) -> bool: ...
 

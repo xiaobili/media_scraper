@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
+from app.adapters.storage.base import StorageEntry
 from tests.api.test_sources import create_local_source
 
 
@@ -121,6 +123,51 @@ def test_rescan_is_idempotent_and_marks_missing_files(
     missing = admin_client.app.state.scan_service.scan_library(library["id"])
 
     assert missing.missing == 1
+    assert db_rows(
+        admin_client,
+        "SELECT index_state FROM media_files WHERE name = 'Show.S01E01.mkv'",
+    ) == [("missing",)]
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_scan_refreshes_cached_listing_before_marking_missing_files(
+    admin_client: TestClient, media_root: Path, monkeypatch, full: bool
+) -> None:
+    source = create_local_source(admin_client, media_root)
+    library_root = media_root / "tv"
+    library_root.mkdir()
+    library = create_library(admin_client, source["id"], library_root)
+    episode = write_file(library_root, "Show/Season 01/Show.S01E01.mkv")
+    admin_client.app.state.scan_service.scan_library(library["id"])
+    stat = episode.stat()
+    episode.unlink()
+
+    stale_entry = StorageEntry(
+        path=episode.as_posix(),
+        relative_path="Show/Season 01/Show.S01E01.mkv",
+        name=episode.name,
+        size_bytes=1,
+        mtime_ms=stat.st_mtime_ns // 1_000_000,
+        ext=".mkv",
+    )
+
+    class CachedListing:
+        def exists(self, path: str) -> bool:
+            return True
+
+        def list_files(
+            self, start: str | None = None, *, refresh: bool = False
+        ) -> list[StorageEntry]:
+            return [] if refresh else [stale_entry]
+
+    service = admin_client.app.state.scan_service
+    monkeypatch.setattr(
+        service._storage_factory, "for_source", lambda _source: CachedListing()
+    )
+
+    result = service.scan_library(library["id"], full=full)
+
+    assert result.missing == 1
     assert db_rows(
         admin_client,
         "SELECT index_state FROM media_files WHERE name = 'Show.S01E01.mkv'",

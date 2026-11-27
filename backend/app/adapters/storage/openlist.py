@@ -36,7 +36,9 @@ class OpenListStorage:
         self._provider_cache: dict[str, str] = {}
         self._provider_lock = threading.Lock()
 
-    def list_files(self, start: str | None = None) -> Iterator[StorageEntry]:
+    def list_files(
+        self, start: str | None = None, *, refresh: bool = False
+    ) -> Iterator[StorageEntry]:
         root = start or "/"
         stack = [root]
         while stack:
@@ -50,7 +52,7 @@ class OpenListStorage:
                         "path": directory,
                         "page": page,
                         "per_page": _LIST_PAGE_SIZE,
-                        "refresh": False,
+                        "refresh": refresh and page == 1,
                     },
                 )
                 content = data.get("content") if isinstance(data, dict) else None
