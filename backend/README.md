@@ -49,6 +49,27 @@ PUID="$(id -u)" PGID="$(id -g)" docker compose up --build
 The image compiles SQLite 3.54.0 and verifies the tarball checksum. The app
 refuses to start if the runtime SQLite is older than 3.51.3 (WAL reset fix).
 
+### Published image
+
+GitHub Actions publishes the image to
+`ghcr.io/<owner>/<repository>` for `linux/amd64` and `linux/arm64`. Replace
+`<owner>/<repository>` with the lowercase owner and repository name on GitHub.
+Pushes to `master` publish `latest` and a `sha-<commit>` tag; `v*` Git tags
+publish the matching image tag. Pull requests build both architectures without
+publishing, and manual workflow runs publish the selected commit's SHA tag
+(`latest` is also updated when run on `master`).
+
+For private packages, authenticate to GHCR before pulling:
+
+```bash
+OWNER=your-github-owner
+REPOSITORY=your-repository
+docker login ghcr.io
+docker pull "ghcr.io/${OWNER}/${REPOSITORY}:latest"
+```
+
+Package visibility is controlled by the package's GitHub settings.
+
 The container starts as root only long enough for `/entrypoint.sh` to
 `chown -R` the data volume to `PUID:PGID`, assert the SQLite version, and run
 `alembic upgrade head`; it then drops privileges with `setpriv` and execs
