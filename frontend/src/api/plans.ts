@@ -57,13 +57,19 @@ export async function getPlan(id: number, options: RequestOptions = {}): Promise
   );
 }
 
-export async function createPlan(libraryId: number, mode: PlanMode): Promise<Task> {
+export async function createPlan(
+  libraryId: number,
+  mode: PlanMode,
+  seriesIds?: number[],
+): Promise<Task> {
+  const body: { mode: PlanMode; series_ids?: number[] } = { mode };
+  if (seriesIds !== undefined) body.series_ids = seriesIds;
   return parseResponse(
     taskDetailSchema,
     await request<unknown>(
       api.POST("/api/v1/libraries/{library_id}/plans", {
         params: { path: { library_id: libraryId } },
-        body: { mode },
+        body,
       }),
     ),
   );

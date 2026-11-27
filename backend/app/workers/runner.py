@@ -177,6 +177,17 @@ class TaskRunner:
         mode = task.params.get("mode")
         if not isinstance(mode, str):
             raise ValueError("计划任务缺少模式")
+        raw_series_ids = task.params.get("series_ids")
+        if raw_series_ids is None:
+            series_ids = None
+        elif isinstance(raw_series_ids, list):
+            series_ids = []
+            for series_id in raw_series_ids:
+                if not isinstance(series_id, int) or isinstance(series_id, bool):
+                    raise ValueError("计划任务包含无效的剧集范围")
+                series_ids.append(series_id)
+        else:
+            raise ValueError("计划任务包含无效的剧集范围")
         if self._tasks.is_cancelled(task.id):
             raise TaskCancelled()
         plan = self._plan_service.build(
@@ -185,6 +196,7 @@ class TaskRunner:
             progress=lambda done, total: self._task_progress(
                 task, done, total, f"生成计划中 {done}/{total}"
             ),
+            series_ids=series_ids,
         )
         self._finish(
             task,

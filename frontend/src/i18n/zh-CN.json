@@ -602,6 +602,7 @@
     "create": {
       "title": "生成执行计划",
       "description": "只生成计划，不写文件。确认与执行是两步。",
+      "selectedSeries": "仅为选中的 {count} 部剧集生成计划",
       "mode": "模式",
       "renameHint": "只重命名视频文件，保持所在目录不变。",
       "archiveHint": "按剧集与季目录整理归档，可能移动文件。",
@@ -654,6 +655,11 @@
   "review": {
     "title": "审核工作台",
     "generatePlan": "去生成执行计划",
+    "planSelect": "计划选择",
+    "planUnmatched": "只有已匹配或已锁定的剧集可以加入计划。",
+    "planSelected": "已选 {count} 部剧集用于生成计划。",
+    "planGenerateSelected": "为选中剧集生成计划",
+    "planClearSelection": "清除计划选择",
     "badge": "{count} 个待审核",
     "entryTitle": "选择媒体库审核",
     "entryDescription": "选择要审核的媒体库。",

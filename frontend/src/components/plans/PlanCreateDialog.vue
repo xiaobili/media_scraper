@@ -16,6 +16,7 @@ import { useToastStore } from "@/stores/toast";
 const props = defineProps<{
   open: boolean;
   library: Library;
+  seriesIds?: number[] | undefined;
 }>();
 
 const emit = defineEmits<{
@@ -56,7 +57,10 @@ async function onSubmit(): Promise<void> {
   formError.value = "";
   submitting.value = true;
   try {
-    const created = await createPlan(props.library.id, mode.value);
+    const created =
+      props.seriesIds === undefined
+        ? await createPlan(props.library.id, mode.value)
+        : await createPlan(props.library.id, mode.value, props.seriesIds);
     toast.push("success", t("plan.create.started"));
     emit("started", created);
     emit("update:open", false);
@@ -81,6 +85,9 @@ async function onSubmit(): Promise<void> {
       <p v-if="formError" class="plan-create__error" role="alert">{{ formError }}</p>
 
       <Banner tone="info">{{ t("plan.create.description") }}</Banner>
+      <Banner v-if="seriesIds !== undefined" tone="info">
+        {{ t("plan.create.selectedSeries", { count: seriesIds.length }) }}
+      </Banner>
       <Banner v-if="!library.effective_writable" tone="warning">
         {{ t("plan.create.readOnlyNote") }}
       </Banner>

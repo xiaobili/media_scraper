@@ -20,6 +20,7 @@ from app.domain.models.plan import Plan, PlanItem, SeriesSidecar
 
 class PlanCreateRequest(BaseModel):
     mode: PlanMode
+    series_ids: list[int] | None = None
 
 
 class PlanSummary(OmitNoneModel):

@@ -27,12 +27,16 @@ import ErrorState from "@/components/base/ErrorState.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import CandidatePanel from "@/components/media/CandidatePanel.vue";
 import ReviewBatchStrip from "@/components/media/ReviewBatchStrip.vue";
+import ReviewPlanStrip from "@/components/media/ReviewPlanStrip.vue";
 import ReviewQueue from "@/components/media/ReviewQueue.vue";
 import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
+import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
 import { useMediaQuery } from "@/composables/useMediaQuery";
 import { MAX_BATCH_ITEMS, useReviewBatch } from "@/composables/useReviewBatch";
+import { usePlanGeneration } from "@/composables/usePlanGeneration";
 import type { Provider } from "@/domain/library";
 import type { Candidate, Series, SeriesState } from "@/domain/series";
+import type { Task } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
 import { isEditableTarget, nextSeriesId, sortSeriesForReview } from "@/lib/review";
 import {
@@ -68,6 +72,9 @@ const busySubjectId = ref<string | null>(null);
 const queueRef = ref<{ focusSearch: () => void } | null>(null);
 const wide = useMediaQuery("(min-width: 1280px)");
 const batchIds = ref<Set<number>>(new Set());
+const planIds = ref<Set<number>>(new Set());
+const planOpen = ref(false);
+const planSeriesIds = ref<number[]>();
 const autoMatchOpen = ref(false);
 
 const batch = useReviewBatch({
@@ -161,6 +168,7 @@ const selectedBatchSeries = computed(() =>
   series.value.filter((item) => batchIds.value.has(item.id)),
 );
 const batchSelectedIds = computed(() => [...batchIds.value]);
+const planSelectedIds = computed(() => [...planIds.value]);
 const selectedSeries = computed<Series | null>(() => detailQuery.data.value ?? null);
 const files = computed(() => filesQuery.data.value ?? []);
 const candidates = computed(() =>
@@ -181,6 +189,9 @@ const emptyCounts: Record<SeriesState, number | null> = {
   ignored: null,
 };
 const counts = computed(() => countsQuery.data.value ?? emptyCounts);
+const planGeneration = usePlanGeneration({
+  onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
+});
 
 const libraryError = computed(() =>
   libraryQuery.error.value ? normalizeError(libraryQuery.error.value) : null,
@@ -271,6 +282,45 @@ function toggleBatch(id: number): void {
   batchIds.value = next;
 }
 
+function togglePlan(id: number): void {
+  const item = series.value.find((entry) => entry.id === id);
+  if (
+    !item ||
+    (item.match_state !== "matched" && item.match_state !== "locked")
+  ) {
+    return;
+  }
+  const next = new Set(planIds.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  planIds.value = next;
+}
+
+function clearPlanSelection(): void {
+  planIds.value = new Set();
+}
+
+function openSelectedPlan(): void {
+  if (planIds.value.size === 0) return;
+  planSeriesIds.value = [...planIds.value];
+  planOpen.value = true;
+}
+
+function openFocusedSeriesPlan(): void {
+  if (selectedId.value === null) return;
+  planSeriesIds.value = [selectedId.value];
+  planOpen.value = true;
+}
+
+function onPlanStarted(task: Task): void {
+  planOpen.value = false;
+  planGeneration.start(task.id);
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot }),
+  ]);
+}
+
 function clearBatch(): void {
   if (batch.running.value) return;
   batchIds.value = new Set();
@@ -337,14 +387,6 @@ const ignoreMutation = useMutation({
   },
   onError: showError,
 });
-
-function goGeneratePlan(): void {
-  void router.push({
-    name: "libraryDetail",
-    params: { id: libraryId },
-    query: { plan: "new" },
-  });
-}
 
 function handleScrape(): void {
   if (selectedId.value === null || scrapeMutation.isPending.value) return;
@@ -584,6 +626,13 @@ onBeforeUnmount(() => {
         @clear="clearBatch"
       />
 
+      <ReviewPlanStrip
+        v-if="planIds.size > 0"
+        :selected-count="planIds.size"
+        @generate="openSelectedPlan"
+        @clear="clearPlanSelection"
+      />
+
       <div class="review__grid">
         <section class="review__queue-column">
           <ReviewQueue
@@ -599,9 +648,11 @@ onBeforeUnmount(() => {
             :library-id="libraryId"
             :batch-selected-ids="batchSelectedIds"
             :batch-disabled="batch.running.value"
+            :plan-selected-ids="planSelectedIds"
             @select="selectSeries"
             @change="updateFilters"
             @toggle-batch="toggleBatch"
+            @toggle-plan="togglePlan"
           />
         </section>
 
@@ -645,7 +696,7 @@ onBeforeUnmount(() => {
             @ignore="handleIgnore"
             @unignore="handleUnignore"
             @open-candidates="candidateOpen = true"
-            @generate-plan="goGeneratePlan"
+            @generate-plan="openFocusedSeriesPlan"
           />
         </section>
 
@@ -695,6 +746,15 @@ onBeforeUnmount(() => {
         />
       </div>
     </Drawer>
+
+    <PlanCreateDialog
+      v-if="library"
+      :open="planOpen"
+      :library="library"
+      :series-ids="planSeriesIds"
+      @update:open="planOpen = $event"
+      @started="onPlanStarted"
+    />
 
     <ConfirmDialog
       :open="clearOpen"

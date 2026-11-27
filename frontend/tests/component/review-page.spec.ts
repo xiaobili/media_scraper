@@ -14,6 +14,8 @@ import ReviewPage from "@/pages/ReviewPage.vue";
 import { installMatchMedia } from "../setup";
 
 vi.mock("@/api/libraries", () => ({ getLibrary: vi.fn(), listLibraries: vi.fn() }));
+vi.mock("@/api/plans", () => ({ createPlan: vi.fn() }));
+vi.mock("@/api/tasks", () => ({ getTask: vi.fn() }));
 vi.mock("@/api/series", () => ({
   listSeries: vi.fn(),
   getSeries: vi.fn(),
@@ -28,6 +30,8 @@ vi.mock("@/api/series", () => ({
 }));
 
 const librariesApi = await import("@/api/libraries");
+const plansApi = await import("@/api/plans");
+const tasksApi = await import("@/api/tasks");
 const seriesApi = await import("@/api/series");
 
 const library = {
@@ -101,6 +105,33 @@ const high = {
   match_state: "matched",
 } satisfies Series;
 
+const locked = {
+  ...high,
+  id: 3,
+  parsed_title: "C",
+  match_state: "locked",
+  locked: true,
+} satisfies Series;
+
+const planTask: Task = {
+  id: 9,
+  type: "plan",
+  library_id: 3,
+  plan_id: null,
+  retry_of_task_id: null,
+  status: "failed",
+  progress: 0,
+  counts: {},
+  params: { mode: "rename_in_place" },
+  result: null,
+  error_code: null,
+  error_message: null,
+  cancel_requested: false,
+  created_at_ms: 1,
+  started_at_ms: null,
+  finished_at_ms: null,
+};
+
 async function mountPage(
   path = "/libraries/3/review?state=unmatched&page=1&page_size=50",
   options: { wide?: boolean } = {},
@@ -137,6 +168,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   document.body.innerHTML = "";
   vi.mocked(librariesApi.getLibrary).mockResolvedValue(library);
+  vi.mocked(plansApi.createPlan).mockResolvedValue(planTask);
+  vi.mocked(tasksApi.getTask).mockResolvedValue(planTask);
   vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
     if (filters?.page_size === 1) {
       return {
@@ -205,6 +238,65 @@ describe("ReviewPage shell", () => {
     expect(wrapper.text()).toContain("只读");
     expect(wrapper.text()).toContain("驱动只读");
     expect(wrapper.get("[data-testid='detail-scrape']").attributes("disabled")).toBeUndefined();
+  });
+
+  it("creates a plan for independently selected review series", async () => {
+    vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
+      if (filters?.page_size === 1) {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return { items: [high, locked], total: 2, page: 1, page_size: 50 };
+    });
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-plan-select-1']").setValue(true);
+    await wrapper.get("[data-testid='series-plan-select-3']").setValue(true);
+    await wrapper.get("[data-testid='review-plan-generate']").trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("仅为选中的 2 部剧集生成计划");
+    document
+      .querySelector<HTMLFormElement>("[data-testid='plan-create-form']")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flushPromises();
+
+    expect(plansApi.createPlan).toHaveBeenCalledWith(3, "rename_in_place", [1, 3]);
+  });
+
+  it("creates a plan for the focused series from its detail action", async () => {
+    vi.mocked(seriesApi.getSeries).mockResolvedValue(high);
+    const { wrapper } = await mountPage(
+      "/libraries/3/review?state=matched&page=1&page_size=50&series=2",
+    );
+    await wrapper.get("[data-testid='detail-generate-plan']").trigger("click");
+    await flushPromises();
+    expect(document.body.textContent).toContain("仅为选中的 1 部剧集生成计划");
+    document
+      .querySelector<HTMLFormElement>("[data-testid='plan-create-form']")
+      ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    await flushPromises();
+    expect(plansApi.createPlan).toHaveBeenCalledWith(3, "rename_in_place", [2]);
+  });
+
+  it("retains plan selection across filters and pages independently of scrape batch selection", async () => {
+    vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
+      if (filters?.page_size === 1) {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return {
+        items: filters?.page === 2 ? [locked] : [high],
+        total: 100,
+        page: filters?.page ?? 1,
+        page_size: 50,
+      };
+    });
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-plan-select-1']").setValue(true);
+    await wrapper.get("[data-testid='series-select-1']").setValue(true);
+    await wrapper.get("[data-testid='review-next']").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.get("[data-testid='review-plan-strip']").text()).toContain("已选 1 部剧集");
+    expect(wrapper.find("[data-testid='series-select-1']").exists()).toBe(false);
+    expect(wrapper.get("[data-testid='review-plan-generate']").attributes("disabled")).toBeUndefined();
   });
 });
 
@@ -406,11 +498,13 @@ describe("ReviewPage batch and auto-match", () => {
 });
 
 describe("ReviewPage plan entry", () => {
-  it("routes to library plan generation from the detail", async () => {
+  it("keeps plan generation in the review page and scopes it to the focused series", async () => {
+    vi.mocked(seriesApi.getSeries).mockResolvedValue(high);
     const { wrapper, router } = await mountPage("/libraries/3/review?series=2");
     await wrapper.get("[data-testid='detail-generate-plan']").trigger("click");
     await flushPromises();
-    expect(router.currentRoute.value.fullPath).toBe("/libraries/3?plan=new");
+    expect(router.currentRoute.value.fullPath).toBe("/libraries/3/review?series=2");
+    expect(document.body.textContent).toContain("仅为选中的 1 部剧集生成计划");
   });
 });
 

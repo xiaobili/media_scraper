@@ -57,7 +57,7 @@ def create_plan(
     _csrf: CsrfDep,
     service: Annotated[TaskService, Depends(get_task_service)],
 ) -> ApiResponse[TaskOut]:
-    task = service.enqueue_plan(library_id, payload.mode)
+    task = service.enqueue_plan(library_id, payload.mode, payload.series_ids)
     return ApiResponse(data=TaskOut.from_domain(task))
 
 

@@ -1385,6 +1385,8 @@ export interface components {
              * @enum {string}
              */
             mode: "rename_in_place" | "archive";
+            /** Series Ids */
+            series_ids?: number[] | null;
         };
         /** PlanItemOut */
         PlanItemOut: {

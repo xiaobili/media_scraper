@@ -56,6 +56,18 @@ describe("plan api", () => {
     expect(await request.json()).toEqual({ mode: "archive" });
   });
 
+  it("creates a scoped plan with the requested series IDs", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: task }));
+    vi.stubGlobal("fetch", fetchMock);
+    await createPlan(3, "rename_in_place", [10, 11]);
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(await request.json()).toEqual({
+      mode: "rename_in_place",
+      series_ids: [10, 11],
+    });
+  });
+
   it("confirms and returns the updated plan", async () => {
     const fetchMock = vi
       .fn()

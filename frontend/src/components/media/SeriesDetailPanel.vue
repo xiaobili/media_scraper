@@ -42,6 +42,9 @@ const provider = computed(() =>
 const canScrape = computed(
   () => props.series.provider !== null && props.series.provider_subject_id !== null,
 );
+const canGeneratePlan = computed(
+  () => props.series.match_state === "matched" || props.series.match_state === "locked",
+);
 const isLocked = computed(() => props.series.locked || props.series.match_state === "locked");
 const isIgnored = computed(() => props.series.match_state === "ignored");
 </script>
@@ -150,7 +153,12 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       <AppButton data-testid="detail-candidates" @click="emit('openCandidates')">
         {{ t("review.candidates") }}
       </AppButton>
-      <AppButton data-testid="detail-generate-plan" @click="emit('generatePlan')">
+      <AppButton
+        data-testid="detail-generate-plan"
+        :disabled="!canGeneratePlan"
+        :title="!canGeneratePlan ? t('review.planUnmatched') : undefined"
+        @click="emit('generatePlan')"
+      >
         {{ t("review.generatePlan") }}
       </AppButton>
       <AppButton data-testid="detail-clear" @click="emit('clearMatch')">

@@ -8050,6 +8050,20 @@
               "archive"
             ],
             "title": "Mode"
+          },
+          "series_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Ids"
           }
         },
         "type": "object",

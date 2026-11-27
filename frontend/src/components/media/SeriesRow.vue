@@ -16,11 +16,17 @@ const props = withDefaults(
     selected: boolean;
     batchSelected?: boolean;
     batchDisabled?: boolean;
+    planSelected?: boolean;
+    planDisabled?: boolean;
   }>(),
-  { batchSelected: false, batchDisabled: false },
+  { batchSelected: false, batchDisabled: false, planSelected: false, planDisabled: false },
 );
 
-const emit = defineEmits<{ select: [id: number]; toggleBatch: [id: number] }>();
+const emit = defineEmits<{
+  select: [id: number];
+  toggleBatch: [id: number];
+  togglePlan: [id: number];
+}>();
 
 const { t } = useI18n();
 
@@ -33,6 +39,17 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
 
 <template>
   <li class="series-row-item">
+    <input
+      type="checkbox"
+      class="series-row__select"
+      :data-testid="`series-plan-select-${series.id}`"
+      :checked="planSelected"
+      :disabled="planDisabled"
+      :title="planDisabled ? t('review.planUnmatched') : undefined"
+      :aria-label="`${t('review.planSelect')} ${title}`"
+      @click.stop
+      @change="emit('togglePlan', series.id)"
+    />
     <input
       type="checkbox"
       class="series-row__select"
@@ -73,7 +90,7 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
 <style scoped>
 .series-row-item {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-columns: 16px 16px minmax(0, 1fr);
   align-items: start;
   gap: var(--space-1);
   margin: 0;

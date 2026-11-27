@@ -212,6 +212,45 @@ def test_in_place_rename_and_undo(
     assert not target.exists()
 
 
+def test_plan_task_only_includes_requested_series_ids(
+    admin_client: TestClient, media_root: Path
+) -> None:
+    library, _source_file, series_id = setup_ready_library(admin_client, media_root)
+    other_file = media_root / "tv/Other/Season 01/Other.2008.S01E01.mkv"
+    other_file.parent.mkdir(parents=True)
+    other_file.write_bytes(b"other video")
+    scan = admin_client.app.state.scan_service.scan_library(library["id"])
+    assert scan.parsed == 1
+
+    series_items = admin_client.get(
+        f"/api/v1/libraries/{library['id']}/series"
+    ).json()["data"]["items"]
+    other_series = next(item for item in series_items if item["id"] != series_id)
+    other_series_id = int(other_series["id"])
+    locked = admin_client.patch(
+        f"/api/v1/series/{other_series_id}/match",
+        json={"provider": "tmdb", "subject_id": "1396", "lock": True},
+    )
+    assert locked.status_code == 200, locked.text
+    scraped = admin_client.post(f"/api/v1/series/{other_series_id}/scrape", json={})
+    assert scraped.status_code == 200, scraped.text
+    assert wait_for_task(admin_client, scraped.json()["data"]["id"])["status"] == "succeeded"
+
+    created = admin_client.post(
+        f"/api/v1/libraries/{library['id']}/plans",
+        json={"mode": "rename_in_place", "series_ids": [series_id]},
+    )
+    assert created.status_code == 200, created.text
+    task = wait_for_task(admin_client, created.json()["data"]["id"])
+
+    assert task["status"] == "succeeded", task
+    assert task["params"]["series_ids"] == [series_id]
+    plan = admin_client.get(
+        f"/api/v1/plans/{task['result']['plan_id']}"
+    ).json()["data"]
+    assert {item["series_id"] for item in plan["items"]} == {series_id}
+
+
 def test_conflict_skips_without_overwriting(
     admin_client: TestClient, media_root: Path
 ) -> None:

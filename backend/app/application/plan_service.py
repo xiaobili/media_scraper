@@ -53,6 +53,7 @@ class PlanService:
         library_id: int,
         mode: str,
         progress: Callable[[int, int], None] | None = None,
+        series_ids: list[int] | None = None,
     ) -> Plan:
         if mode not in _MODES:
             raise ValidationError("mode 必须是 rename_in_place 或 archive")
@@ -80,6 +81,13 @@ class PlanService:
 
         entries: list[PlanEntry] = []
         media_files = self._media_files.list_by_library(library_id)
+        if series_ids is not None:
+            requested_series_ids = set(series_ids)
+            media_files = [
+                media_file
+                for media_file in media_files
+                if media_file.series_id in requested_series_ids
+            ]
         total = len(media_files)
         for index, media_file in enumerate(media_files, start=1):
             if (

@@ -771,6 +771,8 @@ ORDER BY mf.id
 LIMIT :batch;
 ```
 
+计划创建请求可选传入 `series_ids`；省略时使用媒体库内全部可执行剧集，传入时仅在这些 ID 中应用上述文件与匹配状态筛选。空列表不会退化为全库计划。
+
 任务认领：
 
 ```sql
@@ -1154,7 +1156,7 @@ class ErrorResponse(BaseModel):
 | `GET /libraries/{id}/series` | `SeriesQueryService.list` |
 | `GET /series/{id}/candidates` | `MatchService.search_candidates`（同步，带缓存） |
 | `PATCH /series/{id}/match` | `MatchService.lock_or_clear` |
-| `POST /libraries/{id}/plans` | `PlanService.build` |
+| `POST /libraries/{id}/plans`（`mode`、可选 `series_ids`） | `TaskService.enqueue_plan` → `PlanService.build` |
 | `POST /plans/{id}/confirm` | `PlanService.confirm` |
 | `POST /plans/{id}/execute` | `TaskService.enqueue(execute)` |
 | `POST /plans/{id}/undo` | `TaskService.enqueue(undo)` |

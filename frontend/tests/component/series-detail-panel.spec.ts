@@ -138,9 +138,15 @@ describe("SeriesDetailPanel", () => {
     const locked = mountPanel({ series: { ...series, match_state: "locked", locked: true } });
     expect(locked.get("[data-testid='detail-ignore']").attributes("disabled")).toBeDefined();
     const unmatched = mountPanel({
-      series: { ...series, provider: null, provider_subject_id: null },
+      series: {
+        ...series,
+        provider: null,
+        provider_subject_id: null,
+        match_state: "unmatched",
+      },
     });
     expect(unmatched.get("[data-testid='detail-scrape']").attributes("disabled")).toBeDefined();
+    expect(unmatched.get("[data-testid='detail-generate-plan']").attributes("disabled")).toBeDefined();
   });
 
   it("shows the unignore action for an ignored series", async () => {

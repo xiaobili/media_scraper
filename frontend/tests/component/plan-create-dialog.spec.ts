@@ -66,11 +66,14 @@ const task: Task = {
   finished_at_ms: null,
 };
 
-async function mountDialog(overrides: Partial<Library> = {}) {
+async function mountDialog(
+  overrides: Partial<Library> = {},
+  seriesIds?: number[],
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const wrapper = mount(PlanCreateDialog, {
-    props: { open: true, library: { ...library, ...overrides } },
+    props: { open: true, library: { ...library, ...overrides }, seriesIds },
     global: { plugins: [i18n, pinia] },
     attachTo: document.body,
   });
@@ -109,6 +112,13 @@ describe("PlanCreateDialog", () => {
     expect(plansApi.createPlan).toHaveBeenCalledWith(3, "archive");
     expect(wrapper.emitted("started")?.[0]).toEqual([task]);
     expect(useToastStore(pinia).toasts.map((item) => item.message)).toContain("计划生成任务已创建");
+  });
+
+  it("shows the selected series count and submits a scoped plan", async () => {
+    await mountDialog({}, [10, 11]);
+    expect(document.body.textContent).toContain("仅为选中的 2 部剧集生成计划");
+    await submitForm();
+    expect(plansApi.createPlan).toHaveBeenCalledWith(3, "rename_in_place", [10, 11]);
   });
 
   it("shows read-only guidance without disabling generation", async () => {

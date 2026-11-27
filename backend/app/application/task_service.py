@@ -70,16 +70,21 @@ class TaskService:
             now_ms=self._clock(),
         )
 
-    def enqueue_plan(self, library_id: int, mode: str) -> Task:
+    def enqueue_plan(
+        self, library_id: int, mode: str, series_ids: list[int] | None = None
+    ) -> Task:
         if self._libraries.get(library_id) is None:
             raise NotFound("媒体库不存在")
         if mode not in {"rename_in_place", "archive"}:
             raise ValidationError("mode 必须是 rename_in_place 或 archive")
+        params: dict[str, object] = {"mode": mode}
+        if series_ids is not None:
+            params["series_ids"] = series_ids
         return self._tasks.create(
             type="plan",
             library_id=library_id,
             plan_id=None,
-            params={"mode": mode},
+            params=params,
             now_ms=self._clock(),
         )
 
