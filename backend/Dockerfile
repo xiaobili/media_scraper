@@ -1,5 +1,16 @@
 # syntax=docker/dockerfile:1
 
+FROM --platform=$BUILDPLATFORM node:22-slim AS frontend-build
+
+WORKDIR /frontend
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN corepack enable \
+    && pnpm install --frozen-lockfile
+
+COPY frontend/ ./
+RUN pnpm build
+
+
 FROM debian:trixie-slim AS sqlite-build
 
 ARG SQLITE_VERSION=3540000
@@ -38,13 +49,14 @@ RUN useradd --create-home --uid 1000 app \
     && chown app:app /data
 
 WORKDIR /app
-COPY pyproject.toml uv.lock ./
+COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev
 
-COPY app ./app
-COPY alembic.ini ./
-COPY migrations ./migrations
-COPY entrypoint.sh /entrypoint.sh
+COPY backend/app ./app
+COPY backend/alembic.ini ./
+COPY backend/migrations ./migrations
+COPY backend/entrypoint.sh /entrypoint.sh
+COPY --from=frontend-build /frontend/dist ./static
 RUN chown -R app:app /app \
     && chmod 0755 /entrypoint.sh \
     && setpriv --version >/dev/null

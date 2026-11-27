@@ -31,7 +31,7 @@ jobs:
       - name: Build image
         uses: docker/build-push-action@v6
         with:
-          context: backend
+          context: .
           file: backend/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: false
@@ -74,7 +74,7 @@ jobs:
       - name: Build and push image
         uses: docker/build-push-action@v6
         with:
-          context: backend
+          context: .
           file: backend/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true

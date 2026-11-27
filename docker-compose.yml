@@ -1,8 +1,8 @@
 services:
   media-scraper:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     image: media-scraper:dev
     ports:
       - "8080:8080"
