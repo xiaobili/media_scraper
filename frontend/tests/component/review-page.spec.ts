@@ -240,25 +240,77 @@ describe("ReviewPage shell", () => {
     expect(wrapper.get("[data-testid='detail-scrape']").attributes("disabled")).toBeUndefined();
   });
 
-  it("creates a plan for independently selected review series", async () => {
+  it("creates a scoped plan from shared selection using only eligible series", async () => {
     vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
       if (filters?.page_size === 1) {
         return { items: [], total: 0, page: 1, page_size: 1 };
       }
-      return { items: [high, locked], total: 2, page: 1, page_size: 50 };
+      return { items: [low, high, locked], total: 3, page: 1, page_size: 50 };
     });
     const { wrapper } = await mountPage();
-    await wrapper.get("[data-testid='series-plan-select-1']").setValue(true);
-    await wrapper.get("[data-testid='series-plan-select-3']").setValue(true);
-    await wrapper.get("[data-testid='review-plan-generate']").trigger("click");
+    expect(wrapper.findAll("input[type='checkbox']")).toHaveLength(3);
+    await wrapper.get("[data-testid='series-select-1']").setValue(true);
+    await wrapper.get("[data-testid='series-select-2']").setValue(true);
+    await wrapper.get("[data-testid='series-select-3']").setValue(true);
+    await wrapper.get("[data-testid='selection-generate-plan']").trigger("click");
     await flushPromises();
-    expect(document.body.textContent).toContain("仅为选中的 2 部剧集生成计划");
+    expect(document.body.textContent).toContain("已选 3 部剧集");
+    expect(document.body.textContent).toContain("计划包含 2 部");
     document
       .querySelector<HTMLFormElement>("[data-testid='plan-create-form']")
       ?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await flushPromises();
 
     expect(plansApi.createPlan).toHaveBeenCalledWith(3, "rename_in_place", [1, 3]);
+  });
+
+  it("disables plan creation when shared selection has no eligible series", async () => {
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-select-2']").setValue(true);
+
+    expect(wrapper.get("[data-testid='selection-generate-plan']").attributes("disabled")).toBeDefined();
+  });
+
+  it("keeps plan creation available and disables batch above 20 selections", async () => {
+    const seriesItems = Array.from({ length: 21 }, (_, index) => ({
+      ...high,
+      id: index + 1,
+      parsed_title: `Series ${index + 1}`,
+    }));
+    vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
+      if (filters?.page_size === 1) {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return { items: seriesItems, total: 21, page: 1, page_size: 50 };
+    });
+    const { wrapper } = await mountPage();
+    for (const item of seriesItems) {
+      await wrapper.get(`[data-testid='series-select-${item.id}']`).setValue(true);
+    }
+
+    expect(wrapper.get("[data-testid='batch-start']").attributes("disabled")).toBeDefined();
+    expect(wrapper.get("[data-testid='selection-generate-plan']").attributes("disabled")).toBeUndefined();
+    expect(wrapper.text()).toContain("已选 21 部剧集");
+  });
+
+  it("enables lock-and-scrape for exactly 20 selected series", async () => {
+    const seriesItems = Array.from({ length: 20 }, (_, index) => ({
+      ...high,
+      id: index + 1,
+      parsed_title: `Series ${index + 1}`,
+    }));
+    vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
+      if (filters?.page_size === 1) {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return { items: seriesItems, total: 20, page: 1, page_size: 50 };
+    });
+    const { wrapper } = await mountPage();
+    for (const item of seriesItems) {
+      await wrapper.get(`[data-testid='series-select-${item.id}']`).setValue(true);
+    }
+
+    expect(wrapper.get("[data-testid='batch-start']").attributes("disabled")).toBeUndefined();
   });
 
   it("creates a plan for the focused series from its detail action", async () => {
@@ -276,7 +328,7 @@ describe("ReviewPage shell", () => {
     expect(plansApi.createPlan).toHaveBeenCalledWith(3, "rename_in_place", [2]);
   });
 
-  it("retains plan selection across filters and pages independently of scrape batch selection", async () => {
+  it("retains shared selection across pages and filters", async () => {
     vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
       if (filters?.page_size === 1) {
         return { items: [], total: 0, page: 1, page_size: 1 };
@@ -289,14 +341,54 @@ describe("ReviewPage shell", () => {
       };
     });
     const { wrapper } = await mountPage();
-    await wrapper.get("[data-testid='series-plan-select-1']").setValue(true);
     await wrapper.get("[data-testid='series-select-1']").setValue(true);
     await wrapper.get("[data-testid='review-next']").trigger("click");
     await flushPromises();
 
-    expect(wrapper.get("[data-testid='review-plan-strip']").text()).toContain("已选 1 部剧集");
+    expect(wrapper.get("[data-testid='review-selection-strip']").text()).toContain("已选 1 部剧集");
     expect(wrapper.find("[data-testid='series-select-1']").exists()).toBe(false);
-    expect(wrapper.get("[data-testid='review-plan-generate']").attributes("disabled")).toBeUndefined();
+    await wrapper.get("[data-testid='review-state-locked']").trigger("click");
+    await flushPromises();
+    expect(wrapper.get("[data-testid='review-selection-strip']").text()).toContain("已选 1 部剧集");
+    expect(
+      (wrapper.get("[data-testid='series-select-1']").element as HTMLInputElement).checked,
+    ).toBe(true);
+    await wrapper.get("[data-testid='selection-clear']").trigger("click");
+    expect(wrapper.find("[data-testid='review-selection-strip']").exists()).toBe(false);
+  });
+
+  it("starts batch with selected series from prior pages", async () => {
+    vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
+      if (filters?.page_size === 1) {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return {
+        items: filters?.page === 2 ? [locked] : [high],
+        total: 100,
+        page: filters?.page ?? 1,
+        page_size: 50,
+      };
+    });
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-select-1']").setValue(true);
+    await wrapper.get("[data-testid='review-next']").trigger("click");
+    await flushPromises();
+    vi.mocked(seriesApi.matchSeries).mockResolvedValue({
+      ...high,
+      match_state: "locked",
+      locked: true,
+    });
+    vi.mocked(seriesApi.scrapeSeries).mockResolvedValue(task);
+
+    await wrapper.get("[data-testid='batch-start']").trigger("click");
+    await flushPromises();
+
+    expect(seriesApi.matchSeries).toHaveBeenCalledWith(1, {
+      provider: "tmdb",
+      subject_id: "100",
+      lock: true,
+    });
+    expect(seriesApi.scrapeSeries).toHaveBeenCalledWith(1, {});
   });
 });
 
@@ -465,7 +557,7 @@ describe("ReviewPage batch and auto-match", () => {
     const { wrapper } = await mountPage();
     await wrapper.get("[data-testid='series-select-1']").setValue(true);
     await wrapper.get("[data-testid='series-select-2']").setValue(true);
-    expect(wrapper.text()).toContain("已选 2 / 20");
+    expect(wrapper.text()).toContain("已选 2 部剧集");
     vi.mocked(seriesApi.matchSeries).mockResolvedValue({
       ...high,
       locked: true,

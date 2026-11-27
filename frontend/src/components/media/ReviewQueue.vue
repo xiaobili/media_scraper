@@ -23,16 +23,14 @@ const props = withDefaults(
     selectedId: number | null;
     unscanned?: boolean;
     libraryId?: number;
-    batchSelectedIds?: number[];
-    batchDisabled?: boolean;
-    planSelectedIds?: number[];
+    selectedIds?: number[];
+    selectionDisabled?: boolean;
   }>(),
   {
     unscanned: false,
     libraryId: 0,
-    batchSelectedIds: () => [],
-    batchDisabled: false,
-    planSelectedIds: () => [],
+    selectedIds: () => [],
+    selectionDisabled: false,
   },
 );
 
@@ -41,8 +39,7 @@ type ReviewQueueChange = { state?: SeriesState; q?: string; page?: number };
 const emit = defineEmits<{
   select: [id: number];
   change: [patch: ReviewQueueChange];
-  toggleBatch: [id: number];
-  togglePlan: [id: number];
+  toggleSelection: [id: number];
 }>();
 
 const { t } = useI18n();
@@ -89,10 +86,6 @@ onBeforeUnmount(() => {
 
 function select(id: number): void {
   emit("select", id);
-}
-
-function canSelectForPlan(item: Series): boolean {
-  return item.match_state === "matched" || item.match_state === "locked";
 }
 
 function focusSearch(): void {
@@ -175,14 +168,11 @@ defineExpose({ focusSearch });
         :series="item"
         :index="index + 1"
         :selected="selectedId === item.id"
-        :batch-selected="batchSelectedIds.includes(item.id)"
-        :batch-disabled="batchDisabled || !item.provider || !item.provider_subject_id"
-        :plan-selected="planSelectedIds.includes(item.id)"
-        :plan-disabled="!canSelectForPlan(item)"
+        :selection-checked="selectedIds.includes(item.id)"
+        :selection-disabled="selectionDisabled"
         :style="{ animationDelay: `${Math.min(index * 24, 320)}ms` }"
         @select="select"
-        @toggle-batch="emit('toggleBatch', $event)"
-        @toggle-plan="emit('togglePlan', $event)"
+        @toggle-selection="emit('toggleSelection', $event)"
       />
     </ul>
 

@@ -26,9 +26,8 @@ import Drawer from "@/components/base/Drawer.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import CandidatePanel from "@/components/media/CandidatePanel.vue";
-import ReviewBatchStrip from "@/components/media/ReviewBatchStrip.vue";
-import ReviewPlanStrip from "@/components/media/ReviewPlanStrip.vue";
 import ReviewQueue from "@/components/media/ReviewQueue.vue";
+import ReviewSelectionStrip from "@/components/media/ReviewSelectionStrip.vue";
 import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
 import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
 import { useMediaQuery } from "@/composables/useMediaQuery";
@@ -71,10 +70,9 @@ const candidateActionError = ref<AppError | null>(null);
 const busySubjectId = ref<string | null>(null);
 const queueRef = ref<{ focusSearch: () => void } | null>(null);
 const wide = useMediaQuery("(min-width: 1280px)");
-const batchIds = ref<Set<number>>(new Set());
-const planIds = ref<Set<number>>(new Set());
+const selectedSeriesById = ref(new Map<number, Series>());
 const planOpen = ref(false);
-const planSeriesIds = ref<number[]>();
+const planDialogSeriesIds = ref<number[]>();
 const autoMatchOpen = ref(false);
 
 const batch = useReviewBatch({
@@ -164,11 +162,18 @@ const candidateQuery = useQuery({
 const library = computed(() => libraryQuery.data.value ?? null);
 const series = computed<Series[]>(() => seriesQuery.data.value?.items ?? []);
 const total = computed(() => seriesQuery.data.value?.total ?? 0);
-const selectedBatchSeries = computed(() =>
-  series.value.filter((item) => batchIds.value.has(item.id)),
+const selectedQueueSeries = computed(() => [...selectedSeriesById.value.values()]);
+const selectedPlanSeriesIds = computed(() =>
+  selectedQueueSeries.value
+    .filter((item) => item.match_state === "matched" || item.match_state === "locked")
+    .map((item) => item.id),
 );
-const batchSelectedIds = computed(() => [...batchIds.value]);
-const planSelectedIds = computed(() => [...planIds.value]);
+const batchDisabled = computed(
+  () =>
+    batch.running.value ||
+    selectedQueueSeries.value.length === 0 ||
+    selectedQueueSeries.value.length > MAX_BATCH_ITEMS,
+);
 const selectedSeries = computed<Series | null>(() => detailQuery.data.value ?? null);
 const files = computed(() => filesQuery.data.value ?? []);
 const candidates = computed(() =>
@@ -191,6 +196,18 @@ const emptyCounts: Record<SeriesState, number | null> = {
 const counts = computed(() => countsQuery.data.value ?? emptyCounts);
 const planGeneration = usePlanGeneration({
   onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
+});
+
+watch(series, (current) => {
+  const next = new Map(selectedSeriesById.value);
+  let changed = false;
+  for (const item of current) {
+    if (next.has(item.id)) {
+      next.set(item.id, item);
+      changed = true;
+    }
+  }
+  if (changed) selectedSeriesById.value = next;
 });
 
 const libraryError = computed(() =>
@@ -229,7 +246,6 @@ watch(
 );
 
 function updateFilters(patch: Partial<ReturnType<typeof parseReviewFilters>>): void {
-  batchIds.value = new Set();
   const next = changeReviewFilters(filters.value, patch);
   void router.push({ query: reviewFilterQuery(next) });
 }
@@ -264,51 +280,29 @@ const autoMatchMutation = useMutation({
   onError: showError,
 });
 
-function toggleBatch(id: number): void {
+function toggleSelection(id: number): void {
   if (batch.running.value) return;
   const item = series.value.find((entry) => entry.id === id);
   if (!item || !item.provider || !item.provider_subject_id) return;
 
-  const next = new Set(batchIds.value);
+  const next = new Map(selectedSeriesById.value);
   if (next.has(id)) {
     next.delete(id);
   } else {
-    if (next.size >= MAX_BATCH_ITEMS) {
-      toast.push("info", t("review.batchLimit", { max: MAX_BATCH_ITEMS }));
-      return;
-    }
-    next.add(id);
+    next.set(id, item);
   }
-  batchIds.value = next;
-}
-
-function togglePlan(id: number): void {
-  const item = series.value.find((entry) => entry.id === id);
-  if (
-    !item ||
-    (item.match_state !== "matched" && item.match_state !== "locked")
-  ) {
-    return;
-  }
-  const next = new Set(planIds.value);
-  if (next.has(id)) next.delete(id);
-  else next.add(id);
-  planIds.value = next;
-}
-
-function clearPlanSelection(): void {
-  planIds.value = new Set();
+  selectedSeriesById.value = next;
 }
 
 function openSelectedPlan(): void {
-  if (planIds.value.size === 0) return;
-  planSeriesIds.value = [...planIds.value];
+  if (selectedPlanSeriesIds.value.length === 0) return;
+  planDialogSeriesIds.value = [...selectedPlanSeriesIds.value];
   planOpen.value = true;
 }
 
 function openFocusedSeriesPlan(): void {
   if (selectedId.value === null) return;
-  planSeriesIds.value = [selectedId.value];
+  planDialogSeriesIds.value = [selectedId.value];
   planOpen.value = true;
 }
 
@@ -321,16 +315,15 @@ function onPlanStarted(task: Task): void {
   ]);
 }
 
-function clearBatch(): void {
+function clearSelection(): void {
   if (batch.running.value) return;
-  batchIds.value = new Set();
+  selectedSeriesById.value = new Map();
   batch.reset();
 }
 
 async function startBatch(): Promise<void> {
-  if (batch.running.value) return;
-  const items = selectedBatchSeries.value;
-  if (items.length === 0) return;
+  if (batchDisabled.value) return;
+  const items = selectedQueueSeries.value;
 
   await batch.start(items);
   await Promise.all([
@@ -616,21 +609,17 @@ onBeforeUnmount(() => {
         {{ library.read_only_reason ?? t("common.readOnly") }} · {{ t("library.readOnlyBody") }}
       </p>
 
-      <ReviewBatchStrip
-        v-if="batchIds.size > 0 || batch.items.value.length > 0"
+      <ReviewSelectionStrip
+        v-if="selectedSeriesById.size > 0 || batch.items.value.length > 0"
         :items="batch.items.value"
-        :selected-count="batchIds.size"
+        :selected-count="selectedQueueSeries.length"
+        :plan-eligible-count="selectedPlanSeriesIds.length"
         :running="batch.running.value"
+        :batch-disabled="batchDisabled"
         @start="startBatch"
+        @generate-plan="openSelectedPlan"
         @stop="stopBatch"
-        @clear="clearBatch"
-      />
-
-      <ReviewPlanStrip
-        v-if="planIds.size > 0"
-        :selected-count="planIds.size"
-        @generate="openSelectedPlan"
-        @clear="clearPlanSelection"
+        @clear="clearSelection"
       />
 
       <div class="review__grid">
@@ -646,13 +635,11 @@ onBeforeUnmount(() => {
             :selected-id="selectedId"
             :unscanned="library ? library.stats.series === 0 : false"
             :library-id="libraryId"
-            :batch-selected-ids="batchSelectedIds"
-            :batch-disabled="batch.running.value"
-            :plan-selected-ids="planSelectedIds"
+            :selected-ids="[...selectedSeriesById.keys()]"
+            :selection-disabled="batch.running.value"
             @select="selectSeries"
             @change="updateFilters"
-            @toggle-batch="toggleBatch"
-            @toggle-plan="togglePlan"
+            @toggle-selection="toggleSelection"
           />
         </section>
 
@@ -751,7 +738,7 @@ onBeforeUnmount(() => {
       v-if="library"
       :open="planOpen"
       :library="library"
-      :series-ids="planSeriesIds"
+      :series-ids="planDialogSeriesIds"
       @update:open="planOpen = $event"
       @started="onPlanStarted"
     />
