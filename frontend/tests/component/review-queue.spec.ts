@@ -51,6 +51,16 @@ describe("ReviewQueue", () => {
     expect(wrapper.text()).toContain("按当前页排序");
   });
 
+  it("shows a placeholder for counts that have not loaded", async () => {
+    const wrapper = mountQueue();
+    await wrapper.setProps({
+      counts: { unmatched: null, low_confidence: 6, matched: 3, locked: 2, ignored: 1 },
+    });
+
+    expect(wrapper.get("[data-testid='review-state-unmatched']").text()).toContain("—");
+    wrapper.unmount();
+  });
+
   it("debounces search and emits the trimmed value", async () => {
     const wrapper = mountQueue();
     await wrapper.get("[data-testid='review-search'] input").setValue(" show ");

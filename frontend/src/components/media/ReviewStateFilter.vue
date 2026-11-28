@@ -34,11 +34,9 @@ const { t } = useI18n();
 
 <style scoped>
 .review-state-filter {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  border: 1px solid var(--line-strong);
-  background: var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
 }
 
 .review-state-filter__button {
@@ -46,9 +44,11 @@ const { t } = useI18n();
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-1);
+  flex: 0 0 auto;
   min-height: var(--control);
   padding: 0 var(--space-2);
-  border: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
   background: var(--surface-1);
   color: var(--text-muted);
   font-size: var(--text-xs);
@@ -62,6 +62,7 @@ const { t } = useI18n();
 }
 
 .review-state-filter__button.is-active {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--accent-ink);
 }
