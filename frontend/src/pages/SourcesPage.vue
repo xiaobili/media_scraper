@@ -210,72 +210,75 @@ async function onPreflighted(): Promise<void> {
     >
       <AppButton variant="primary" @click="openCreate">{{ t("source.add") }}</AppButton>
     </EmptyState>
-    <div v-else class="table-wrap">
-      <table class="data-table data-table--cards sources-table">
-        <thead>
-          <tr>
-            <th>{{ t("source.name") }}</th>
-            <th>{{ t("source.type") }}</th>
-            <th>{{ t("source.address") }}</th>
-            <th>{{ t("source.capabilities") }}</th>
-            <th>{{ t("common.status") }}</th>
-            <th>{{ t("source.lastChecked") }}</th>
-            <th>{{ t("common.actions") }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="source in sources" :key="source.id" :data-testid="`source-row-${source.id}`">
-            <td class="sources-table__name" :data-label="t('source.name')">{{ source.name }}</td>
-            <td :data-label="t('source.type')">{{ t(sourceTypeLabelKey(source.type)) }}</td>
-            <td :data-label="t('source.address')">
+    <div v-else class="sources-page__grid">
+      <article
+        v-for="source in sources"
+        :key="source.id"
+        class="source-card"
+        :data-testid="`source-card-${source.id}`"
+      >
+        <header class="source-card__header">
+          <h2 class="source-card__name">{{ source.name }}</h2>
+          <div class="source-card__status">
+            <span class="source-card__status-label">{{ t("common.status") }}</span>
+            <SourceStatus :source="source" />
+          </div>
+        </header>
+
+        <dl class="source-card__fields">
+          <div class="source-card__field">
+            <dt>{{ t("source.type") }}</dt>
+            <dd>{{ t(sourceTypeLabelKey(source.type)) }}</dd>
+          </div>
+          <div class="source-card__field source-card__field--address">
+            <dt>{{ t("source.address") }}</dt>
+            <dd>
               <PathText
                 :path="source.type === 'local' ? (source.base_path ?? '') : (source.base_url ?? '')"
               />
-            </td>
-            <td :data-label="t('source.capabilities')">
-              <CapabilityChips :capabilities="source.capabilities" />
-            </td>
-            <td class="sources-table__status" :data-label="t('common.status')">
-              <SourceStatus :source="source" />
-            </td>
-            <td class="sources-table__time" :data-label="t('source.lastChecked')">
-              <RelativeTime :ms="source.last_checked_at_ms" />
-            </td>
-            <td :data-label="t('common.actions')">
-              <div class="sources-table__actions">
-                <AppButton
-                  :data-testid="`source-test-${source.id}`"
-                  variant="ghost"
-                  @click="runTest(source)"
-                >
-                  {{ t("source.testConnection") }}
-                </AppButton>
-                <AppButton
-                  :data-testid="`source-preflight-${source.id}`"
-                  variant="ghost"
-                  @click="openPreflight(source)"
-                >
-                  {{ t("source.preflight") }}
-                </AppButton>
-                <AppButton
-                  :data-testid="`source-edit-${source.id}`"
-                  variant="ghost"
-                  @click="openEdit(source)"
-                >
-                  {{ t("common.edit") }}
-                </AppButton>
-                <AppButton
-                  :data-testid="`source-delete-${source.id}`"
-                  variant="danger"
-                  @click="openDelete(source)"
-                >
-                  {{ t("common.delete") }}
-                </AppButton>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </dd>
+          </div>
+          <div class="source-card__field source-card__field--capabilities">
+            <dt>{{ t("source.capabilities") }}</dt>
+            <dd><CapabilityChips :capabilities="source.capabilities" /></dd>
+          </div>
+          <div class="source-card__field">
+            <dt>{{ t("source.lastChecked") }}</dt>
+            <dd><RelativeTime :ms="source.last_checked_at_ms" /></dd>
+          </div>
+        </dl>
+
+        <div class="source-card__actions">
+          <AppButton
+            :data-testid="`source-test-${source.id}`"
+            variant="ghost"
+            @click="runTest(source)"
+          >
+            {{ t("source.testConnection") }}
+          </AppButton>
+          <AppButton
+            :data-testid="`source-preflight-${source.id}`"
+            variant="ghost"
+            @click="openPreflight(source)"
+          >
+            {{ t("source.preflight") }}
+          </AppButton>
+          <AppButton
+            :data-testid="`source-edit-${source.id}`"
+            variant="ghost"
+            @click="openEdit(source)"
+          >
+            {{ t("common.edit") }}
+          </AppButton>
+          <AppButton
+            :data-testid="`source-delete-${source.id}`"
+            variant="danger"
+            @click="openDelete(source)"
+          >
+            {{ t("common.delete") }}
+          </AppButton>
+        </div>
+      </article>
     </div>
 
     <SourceFormDrawer
@@ -360,50 +363,84 @@ async function onPreflighted(): Promise<void> {
   font-size: var(--text-sm);
 }
 
-.table-wrap {
-  overflow-x: auto;
+.sources-page__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
+.source-card {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
+}
+
+.source-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.source-card__status {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.source-card__status-label {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+
+.source-card__name {
+  min-width: 0;
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+
+.source-card__fields {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.source-card__field {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: var(--space-3);
   font-size: var(--text-sm);
 }
 
-.data-table th,
-.data-table td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.data-table th {
+.source-card__field dt {
   color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
 }
 
-.sources-table__name {
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
+.source-card__field dd {
+  min-width: 0;
+  margin: 0;
 }
 
-.sources-table__status {
-  display: grid;
-  gap: var(--space-1);
+.source-card__field--address dd {
+  overflow: hidden;
 }
 
-.sources-table__time {
-  color: var(--text-faint);
-  font-size: var(--text-2xs);
+.source-card__field--capabilities dd {
+  min-width: 0;
 }
 
-.sources-table__actions {
+.source-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 
 .sources-page__delete-warning {
@@ -418,5 +455,17 @@ async function onPreflighted(): Promise<void> {
 
 .sources-page__delete-error {
   color: var(--danger);
+}
+
+@media (max-width: 1023px) {
+  .sources-page__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .sources-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

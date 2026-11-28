@@ -143,17 +143,31 @@ describe("SourcesPage", () => {
     document.body.innerHTML = "";
   });
 
-  it("renders the source table with paths, capabilities and status", async () => {
+  it("renders labeled source cards with paths, capabilities and status", async () => {
+    const longEndpoint = "https://media.example/library/with/a/long/endpoint/address";
+    vi.mocked(sourcesApi.listSources).mockResolvedValue([
+      { ...openlistSource, base_url: longEndpoint },
+      localSource,
+    ]);
     const { wrapper } = await mountPage();
 
-    expect(wrapper.text()).toContain("本地 NAS");
-    expect(wrapper.text()).toContain("OpenList 主");
-    expect(wrapper.text()).toContain("/srv/media");
-    expect(wrapper.text()).toContain("可写");
-    expect(wrapper.text()).toContain("5 分钟前");
-    expect(wrapper.text()).toContain("OpenList");
-    expect(wrapper.find("thead").text()).toContain("状态");
-    expect(wrapper.find("thead").text()).toContain("地址");
+    expect(wrapper.find("table").exists()).toBe(false);
+    const card = wrapper.get('[data-testid="source-card-2"]');
+    expect(card.text()).toContain("OpenList 主");
+    expect(card.text()).toContain("类型");
+    expect(card.text()).toContain("OpenList");
+    expect(card.text()).toContain("地址");
+    expect(card.get('[data-testid="path-text"]').attributes("title")).toBe(longEndpoint);
+    expect(card.get('[data-testid="path-copy"]').attributes("aria-label")).toBe(
+      `复制 ${longEndpoint}`,
+    );
+    expect(card.text()).toContain("能力");
+    expect(card.text()).toContain("列出");
+    expect(card.text()).toContain("上传");
+    expect(card.findAll(".source-status")).toHaveLength(1);
+    expect(card.get(".source-status .status-badge").text()).toContain("可写");
+    expect(card.text()).toContain("最后检测");
+    expect(card.text()).toContain("5 分钟前");
   });
 
   it("shows an empty state with an add action", async () => {

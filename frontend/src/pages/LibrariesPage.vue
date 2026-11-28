@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
-import { useRouter } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import { deleteLibrary, listLibraries } from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
@@ -61,11 +61,6 @@ function createLibrary(): void {
 
 function openDetail(library: Library): void {
   void router.push({ name: "libraryDetail", params: { id: library.id } });
-}
-
-function onRowKeydown(event: KeyboardEvent, library: Library): void {
-  if (event.target !== event.currentTarget) return;
-  openDetail(library);
 }
 
 function openDelete(library: Library): void {
@@ -131,70 +126,69 @@ async function confirmDelete(): Promise<void> {
     >
       <AppButton variant="primary" @click="createLibrary">{{ t("library.add") }}</AppButton>
     </EmptyState>
-    <div v-else class="table-wrap">
-      <table class="data-table data-table--cards libraries-table">
-        <thead>
-          <tr>
-            <th>{{ t("library.name") }}</th>
-            <th>{{ t("library.mediaType") }}</th>
-            <th>{{ t("library.source") }}</th>
-            <th>{{ t("library.rootPath") }}</th>
-            <th>{{ t("common.status") }}</th>
-            <th>{{ t("library.lastScan") }}</th>
-            <th>{{ t("common.actions") }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="library in libraries"
-            :key="library.id"
-            class="libraries-table__row"
-            tabindex="0"
-            :data-testid="`library-row-${library.id}`"
-            @click="openDetail(library)"
-            @keydown.enter="onRowKeydown($event, library)"
+    <div v-else class="libraries-page__grid">
+      <article
+        v-for="library in libraries"
+        :key="library.id"
+        class="libraries-card"
+        :data-testid="`library-card-${library.id}`"
+        @click="openDetail(library)"
+      >
+        <header class="libraries-card__header">
+          <div class="libraries-card__identity">
+            <RouterLink
+              class="libraries-card__name"
+              :to="{ name: 'libraryDetail', params: { id: library.id } }"
+              @click.stop
+            >
+              {{ library.name }}
+            </RouterLink>
+            <p class="libraries-card__stats">
+              {{ formatCount(library.stats.series) }} {{ t("library.stats.series") }}
+            </p>
+          </div>
+          <ReadOnlyBadge
+            :writable="library.effective_writable"
+            :reason="library.read_only_reason"
+          />
+        </header>
+
+        <dl class="libraries-card__fields">
+          <div class="libraries-card__field">
+            <dt>{{ t("library.mediaType") }}</dt>
+            <dd>{{ t(mediaTypeLabelKey(library.media_type)) }}</dd>
+          </div>
+          <div class="libraries-card__field">
+            <dt>{{ t("library.source") }}</dt>
+            <dd>{{ sourceName(library) }}</dd>
+          </div>
+          <div class="libraries-card__field libraries-card__field--path">
+            <dt>{{ t("library.rootPath") }}</dt>
+            <dd><PathText :path="library.root_path" /></dd>
+          </div>
+          <div class="libraries-card__field">
+            <dt>{{ t("library.lastScan") }}</dt>
+            <dd><RelativeTime :ms="library.last_scan_at_ms" /></dd>
+          </div>
+        </dl>
+
+        <div class="libraries-card__actions">
+          <AppButton
+            :data-testid="`library-view-${library.id}`"
+            variant="ghost"
+            @click.stop="openDetail(library)"
           >
-            <td :data-label="t('library.name')">
-              <div class="libraries-table__name">{{ library.name }}</div>
-              <div class="libraries-table__stats">
-                {{ formatCount(library.stats.series) }} {{ t("library.stats.series") }}
-              </div>
-            </td>
-            <td :data-label="t('library.mediaType')">
-              {{ t(mediaTypeLabelKey(library.media_type)) }}
-            </td>
-            <td :data-label="t('library.source')">{{ sourceName(library) }}</td>
-            <td :data-label="t('library.rootPath')"><PathText :path="library.root_path" /></td>
-            <td :data-label="t('common.status')">
-              <ReadOnlyBadge
-                :writable="library.effective_writable"
-                :reason="library.read_only_reason"
-              />
-            </td>
-            <td :data-label="t('library.lastScan')">
-              <RelativeTime :ms="library.last_scan_at_ms" />
-            </td>
-            <td :data-label="t('common.actions')">
-              <div class="libraries-table__actions">
-                <AppButton
-                  :data-testid="`library-view-${library.id}`"
-                  variant="ghost"
-                  @click.stop="openDetail(library)"
-                >
-                  {{ t("library.overview") }}
-                </AppButton>
-                <AppButton
-                  :data-testid="`library-delete-${library.id}`"
-                  variant="danger"
-                  @click.stop="openDelete(library)"
-                >
-                  {{ t("common.delete") }}
-                </AppButton>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            {{ t("library.overview") }}
+          </AppButton>
+          <AppButton
+            :data-testid="`library-delete-${library.id}`"
+            variant="danger"
+            @click.stop="openDelete(library)"
+          >
+            {{ t("common.delete") }}
+          </AppButton>
+        </div>
+      </article>
     </div>
 
     <ConfirmDialog
@@ -251,56 +245,105 @@ async function confirmDelete(): Promise<void> {
   font-size: var(--text-sm);
 }
 
-.table-wrap {
-  overflow-x: auto;
+.libraries-page__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.data-table th,
-.data-table td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.data-table th {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.libraries-table__row {
+.libraries-card {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface-1);
   cursor: pointer;
 }
 
-.libraries-table__row:hover {
-  background: var(--surface-1);
+.libraries-card:hover {
+  border-color: var(--line-strong);
 }
 
-.libraries-table__name {
+.libraries-card:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.libraries-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.libraries-card__identity {
+  min-width: 0;
+}
+
+.libraries-card__name {
+  color: var(--text);
+  font-size: var(--text-lg);
   font-weight: var(--weight-medium);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-.libraries-table__stats {
-  color: var(--text-faint);
-  font-size: var(--text-2xs);
+.libraries-card__stats {
+  margin-top: var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-xs);
 }
 
-.libraries-table__actions {
+.libraries-card__fields {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.libraries-card__field {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.3fr);
+  align-items: start;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.libraries-card__field dt {
+  color: var(--text-muted);
+}
+
+.libraries-card__field dd {
+  min-width: 0;
+  margin: 0;
+}
+
+.libraries-card__field--path dd {
+  overflow: hidden;
+}
+
+.libraries-card__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1);
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
 }
 
 .libraries-page__delete-error {
   color: var(--danger);
+}
+
+@media (max-width: 1023px) {
+  .libraries-page__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .libraries-page__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

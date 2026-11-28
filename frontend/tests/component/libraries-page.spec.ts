@@ -150,20 +150,32 @@ describe("LibrariesPage", () => {
     document.body.innerHTML = "";
   });
 
-  it("renders libraries with source names, stats and read-only reasons", async () => {
+  it("renders labeled library cards with paths, source names and read-only reasons", async () => {
+    const longRootPath = "/srv/media/television/archived/collections/series-with-a-long-root-path";
+    vi.mocked(librariesApi.listLibraries).mockResolvedValue([
+      { ...library, root_path: longRootPath },
+      readOnlyLibrary,
+    ]);
     const { wrapper } = await mountPage();
 
-    expect(wrapper.text()).toContain("剧集库");
-    expect(wrapper.text()).toContain("电影库");
-    expect(wrapper.text()).toContain("本地 NAS");
-    expect(wrapper.text()).toContain("/srv/media/tv");
-    expect(wrapper.text()).toContain("5 剧集");
-    expect(wrapper.text()).toContain("可写");
-    expect(wrapper.text()).toContain("只读");
-    expect(wrapper.html()).toContain("驱动只读");
-    expect(wrapper.text()).toContain("5 分钟前");
-    expect(wrapper.find("thead").text()).toContain("状态");
-    expect(wrapper.find("thead").text()).not.toContain("可写");
+    expect(wrapper.find("table").exists()).toBe(false);
+    const card = wrapper.get('[data-testid="library-card-10"]');
+    expect(card.text()).toContain("剧集库");
+    expect(card.text()).toContain("5 剧集");
+    expect(card.text()).toContain("电视剧");
+    expect(card.text()).toContain("本地 NAS");
+    expect(card.text()).toContain("媒体源端点");
+    expect(card.text()).toContain("根路径");
+    expect(card.get('[data-testid="path-text"]').attributes("title")).toBe(longRootPath);
+    expect(card.get('[data-testid="path-copy"]').attributes("aria-label")).toBe(
+      `复制 ${longRootPath}`,
+    );
+    expect(card.text()).toContain("可写");
+
+    const readOnlyCard = wrapper.get('[data-testid="library-card-11"]');
+    expect(readOnlyCard.text()).toContain("只读");
+    expect(readOnlyCard.get(".status-badge").attributes("title")).toBe("驱动只读");
+    expect(readOnlyCard.text()).toContain("5 分钟前");
   });
 
   it("shows an empty state and navigates to the wizard", async () => {
