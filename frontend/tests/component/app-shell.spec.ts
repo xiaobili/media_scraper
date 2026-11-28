@@ -268,6 +268,24 @@ describe("AppShell", () => {
     expect(ui.sidebarCollapsed).toBe(true);
   });
 
+  it("renders the spider mark as an icon-only sidebar brand and keeps it collapsed", async () => {
+    const { wrapper } = await mountShell();
+    const brand = wrapper.get('[data-testid="sidebar-brand"]');
+    const icon = brand.get('[data-testid="sidebar-brand-icon"]');
+
+    expect(icon.attributes("src")).toBe("/spider.svg");
+    expect(icon.attributes("alt")).toBe("");
+    expect(icon.attributes("aria-hidden")).toBe("true");
+    expect(brand.text().trim()).toBe("");
+    expect(icon.attributes("width")).toBe("32");
+    expect(icon.attributes("height")).toBe("32");
+
+    await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
+
+    expect(wrapper.get(".sidebar").classes()).toContain("sidebar--collapsed");
+    expect(brand.find('[data-testid="sidebar-brand-icon"]').exists()).toBe(true);
+  });
+
   it("hides logout when authentication is disabled", async () => {
     vi.mocked(authApi.getMe).mockResolvedValue({
       user: { id: 0, username: "admin", created_at_ms: 0 },

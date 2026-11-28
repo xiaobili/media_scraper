@@ -70,6 +70,17 @@ function isActive(item: NavItem): boolean {
 
 <template>
   <aside class="sidebar" :class="{ 'sidebar--collapsed': ui.sidebarCollapsed }">
+    <div class="sidebar__brand" data-testid="sidebar-brand">
+      <img
+        class="sidebar__brand-icon"
+        data-testid="sidebar-brand-icon"
+        src="/spider.svg"
+        width="128"
+        height="128"
+        alt=""
+        aria-hidden="true"
+      />
+    </div>
     <nav class="sidebar__nav" aria-label="主导航">
       <div v-for="section in navSections" :key="section.key" class="sidebar__section">
         <p class="sidebar__section-label">{{ t(section.key) }}</p>
@@ -150,6 +161,25 @@ function isActive(item: NavItem): boolean {
   padding: var(--space-4) var(--space-3);
   border-right: 1px solid var(--line);
   background: var(--surface-1);
+}
+
+.sidebar__brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control);
+}
+
+.sidebar__brand-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: brightness(0) invert(0.9);
+}
+
+:global(html[data-theme="light"]) .sidebar__brand-icon {
+  filter: none;
 }
 
 .sidebar__nav {
