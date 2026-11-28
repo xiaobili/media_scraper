@@ -268,21 +268,32 @@ describe("AppShell", () => {
     expect(ui.sidebarCollapsed).toBe(true);
   });
 
-  it("renders the spider mark as an icon-only sidebar brand and keeps it collapsed", async () => {
+  it("hides navigation badges when the sidebar is collapsed", async () => {
+    const { wrapper } = await mountShell();
+    expect(wrapper.find('[data-testid="review-badge"]').exists()).toBe(true);
+
+    await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
+
+    expect(wrapper.find('[data-testid="review-badge"]').exists()).toBe(false);
+  });
+
+  it("renders the spider mark as an icon-only sidebar brand and sizes it by sidebar state", async () => {
     const { wrapper } = await mountShell();
     const brand = wrapper.get('[data-testid="sidebar-brand"]');
     const icon = brand.get('[data-testid="sidebar-brand-icon"]');
+    const sidebar = wrapper.get(".sidebar");
 
     expect(icon.attributes("src")).toBe("/spider.svg");
     expect(icon.attributes("alt")).toBe("");
     expect(icon.attributes("aria-hidden")).toBe("true");
     expect(brand.text().trim()).toBe("");
-    expect(icon.attributes("width")).toBe("32");
-    expect(icon.attributes("height")).toBe("32");
+    expect(icon.attributes("width")).toBe("128");
+    expect(icon.attributes("height")).toBe("128");
+    expect(sidebar.classes()).not.toContain("sidebar--collapsed");
 
     await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
 
-    expect(wrapper.get(".sidebar").classes()).toContain("sidebar--collapsed");
+    expect(sidebar.classes()).toContain("sidebar--collapsed");
     expect(brand.find('[data-testid="sidebar-brand-icon"]').exists()).toBe(true);
   });
 

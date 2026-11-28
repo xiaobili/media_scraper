@@ -75,8 +75,6 @@ function isActive(item: NavItem): boolean {
         class="sidebar__brand-icon"
         data-testid="sidebar-brand-icon"
         src="/spider.svg"
-        width="128"
-        height="128"
         alt=""
         aria-hidden="true"
       />
@@ -103,7 +101,7 @@ function isActive(item: NavItem): boolean {
             <component :is="item.icon" class="sidebar__icon" :size="18" aria-hidden="true" />
             <span class="sidebar__label">{{ t(item.labelKey) }}</span>
             <span
-              v-if="item.badge === 'tasks' && taskBadge"
+              v-if="item.badge === 'tasks' && taskBadge && !ui.sidebarCollapsed"
               class="sidebar__badge"
               data-testid="task-badge"
               :data-tone="taskBadge.tone"
@@ -112,7 +110,7 @@ function isActive(item: NavItem): boolean {
               {{ taskBadge.count > 99 ? "99+" : taskBadge.count }}
             </span>
             <span
-              v-if="item.badge === 'review' && reviewBadge"
+              v-if="item.badge === 'review' && reviewBadge && !ui.sidebarCollapsed"
               class="sidebar__badge"
               data-testid="review-badge"
               :data-tone="reviewBadge.tone"
@@ -121,7 +119,7 @@ function isActive(item: NavItem): boolean {
               {{ reviewBadge.count > 99 ? "99+" : reviewBadge.count }}
             </span>
             <span
-              v-if="item.badge === 'plans' && planBadge"
+              v-if="item.badge === 'plans' && planBadge && !ui.sidebarCollapsed"
               class="sidebar__badge"
               data-testid="plan-badge"
               :data-tone="planBadge.tone"
@@ -172,10 +170,15 @@ function isActive(item: NavItem): boolean {
 
 .sidebar__brand-icon {
   display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  filter: brightness(0) invert(0.66);
+}
+
+.sidebar--collapsed .sidebar__brand-icon {
   width: 32px;
   height: 32px;
-  object-fit: contain;
-  filter: brightness(0) invert(0.9);
 }
 
 :global(html[data-theme="light"]) .sidebar__brand-icon {
@@ -286,8 +289,14 @@ function isActive(item: NavItem): boolean {
 }
 
 @media (max-width: 1023px) {
+  .sidebar__brand-icon {
+    width: 64px;
+    height: 64px;
+  }
+
   .sidebar__label,
-  .sidebar__section-label {
+  .sidebar__section-label,
+  .sidebar__badge {
     display: none;
   }
 
