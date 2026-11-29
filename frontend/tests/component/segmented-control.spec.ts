@@ -33,6 +33,18 @@ describe("SegmentedControl", () => {
     }
   });
 
+  it("renders daisyUI join buttons and marks the selected option", () => {
+    const wrapper = mount(SegmentedControl, {
+      props: { modelValue: "tv", options, name: "media-type" },
+    });
+
+    expect(wrapper.classes()).toContain("join");
+    const labels = wrapper.findAll(".join-item");
+    expect(labels).toHaveLength(3);
+    expect(labels[0]!.classes()).toContain("btn-primary");
+    expect(labels[1]!.classes()).not.toContain("btn-primary");
+  });
+
   it("applies a test id prefix to each option input", () => {
     const wrapper = mount(SegmentedControl, {
       props: {
