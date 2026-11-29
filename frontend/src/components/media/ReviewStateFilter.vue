@@ -15,61 +15,20 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="review-state-filter" role="group" :aria-label="t('review.queue')">
+  <div class="review-state-filter flex flex-wrap gap-1" role="group" :aria-label="t('review.queue')">
     <button
       v-for="state in REVIEW_STATES"
       :key="state"
       type="button"
-      class="review-state-filter__button"
-      :class="{ 'is-active': modelValue === state }"
+      class="review-state-filter__button btn btn-sm"
+      :class="{ 'is-active': modelValue === state, 'btn-primary': modelValue === state }"
       :aria-pressed="modelValue === state"
       :data-testid="`review-state-${state}`"
       @click="emit('update:modelValue', state)"
     >
       <span>{{ t(seriesStateLabelKey(state)) }}</span>
-      <span class="review-state-filter__count">{{ counts[state] ?? "—" }}</span>
+      <span class="review-state-filter__count font-mono text-2xs tabular-nums">{{ counts[state] ?? "—" }}</span>
     </button>
   </div>
 </template>
 
-<style scoped>
-.review-state-filter {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.review-state-filter__button {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1);
-  flex: 0 0 auto;
-  min-height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  text-align: left;
-  cursor: pointer;
-}
-
-.review-state-filter__button:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.review-state-filter__button.is-active {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.review-state-filter__count {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  font-variant-numeric: tabular-nums;
-}
-</style>

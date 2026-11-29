@@ -186,6 +186,14 @@ beforeEach(() => {
 });
 
 describe("ReviewPage shell", () => {
+  it("renders daisyUI state filter buttons", async () => {
+    const { wrapper } = await mountPage();
+    const filter = wrapper.get(".review-state-filter");
+    const buttons = filter.findAll("button");
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons[0]!.classes()).toContain("btn");
+  });
+
   it("restores filters from the URL and renders the queue and detail", async () => {
     const { wrapper } = await mountPage(
       "/libraries/3/review?state=unmatched&page=1&page_size=50&series=2",
