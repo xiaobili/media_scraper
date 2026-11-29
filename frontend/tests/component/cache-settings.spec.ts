@@ -23,6 +23,7 @@ beforeEach(() => {
 describe("cache settings", () => {
   it("clears all providers by default and shows the count", async () => {
     const wrapper = mountCache();
+    expect(wrapper.find(".select").exists()).toBe(true);
     await wrapper.get("[data-testid='cache-clear']").trigger("click");
     await flushPromises();
     expect(cacheApi.clearProviderCache).toHaveBeenCalledWith(undefined);

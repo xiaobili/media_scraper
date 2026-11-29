@@ -113,7 +113,7 @@ function undoClear(): void {
     <div v-else class="secret-field__entry">
       <input
         :id="id"
-        class="secret-field__input"
+        class="secret-field__input input input-sm w-full font-mono"
         :data-testid="`${id}-input`"
         type="password"
         autocomplete="off"

@@ -43,7 +43,7 @@ async function clear(): Promise<void> {
         id="cache-provider"
         v-model="scope"
         data-testid="cache-provider"
-        class="cache-settings__select"
+        class="cache-settings__select select select-sm"
       >
         <option value="all">{{ t("settings.cache.all") }}</option>
         <option value="tmdb">{{ t("settings.cache.tmdb") }}</option>
