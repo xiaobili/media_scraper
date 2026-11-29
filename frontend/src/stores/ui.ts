@@ -59,7 +59,7 @@ export const useUiStore = defineStore("ui", () => {
 
   function applyTheme(): void {
     const root = document.documentElement;
-    root.dataset.theme = resolvedTheme.value;
+    root.dataset.theme = resolvedTheme.value === "dark" ? "ms-dark" : "ms-light";
     root.dataset.colorScheme = resolvedTheme.value;
   }
 

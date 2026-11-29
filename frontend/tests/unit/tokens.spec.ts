@@ -2,16 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(resolve(process.cwd(), "src/styles/tokens.css"), "utf8");
+const css = readFileSync(resolve(process.cwd(), "src/styles/app.css"), "utf8");
 
 type Tokens = Record<string, string>;
 
-function parseBlock(selectorPart: string): Tokens {
-  const blocks = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
-  const block = blocks.find((match) => match[1]?.includes(selectorPart) ?? false);
-  if (!block) throw new Error(`missing token block: ${selectorPart}`);
+function parseDeclarations(body: string): Tokens {
   const tokens: Tokens = {};
-  for (const declaration of (block[2] ?? "").split(";")) {
+  for (const declaration of body.split(";")) {
     const index = declaration.indexOf(":");
     if (index === -1) continue;
     const name = declaration.slice(0, index).trim();
@@ -19,6 +16,13 @@ function parseBlock(selectorPart: string): Tokens {
     if (name.startsWith("--")) tokens[name] = value;
   }
   return tokens;
+}
+
+function themeBlock(name: string): Tokens {
+  const blocks = [...css.matchAll(/@plugin\s+"daisyui\/theme"\s*\{([^}]*)\}/g)];
+  const body = blocks.map((match) => match[1] ?? "").find((block) => block.includes(`name: "${name}"`));
+  if (!body) throw new Error(`missing theme: ${name}`);
+  return parseDeclarations(body);
 }
 
 function luminance(hex: string): number {
@@ -40,60 +44,75 @@ function contrast(foreground: string, background: string): number {
 }
 
 const REQUIRED = [
-  "--bg",
-  "--surface-1",
-  "--surface-2",
-  "--line",
-  "--text",
-  "--text-muted",
-  "--text-faint",
-  "--accent",
-  "--accent-ink",
-  "--info",
-  "--success",
-  "--warning",
-  "--danger",
+  "--color-base-100",
+  "--color-base-200",
+  "--color-base-300",
+  "--color-base-content",
+  "--color-primary",
+  "--color-primary-content",
+  "--color-secondary",
+  "--color-secondary-content",
+  "--color-accent",
+  "--color-accent-content",
+  "--color-neutral",
+  "--color-neutral-content",
+  "--color-info",
+  "--color-info-content",
+  "--color-success",
+  "--color-success-content",
+  "--color-warning",
+  "--color-warning-content",
+  "--color-error",
+  "--color-error-content",
+  "--ms-surface-3",
+  "--ms-line",
+  "--ms-line-strong",
+  "--ms-muted",
+  "--ms-faint",
+  "--ms-accent-hover",
+  "--ms-danger-hover",
+  "--ms-focus",
+  "--ms-grid",
+  "--ms-sprocket",
 ] as const;
 
-const dark = parseBlock(":root");
-const light = parseBlock('[data-theme="light"]');
+const SURFACES = ["--color-base-100", "--color-base-200", "--color-base-300", "--ms-surface-3"];
 
-describe.each([
-  ["dark", dark],
-  ["light", light],
-])("%s tokens", (_name, tokens) => {
-  it("defines every required color token as a hex value", () => {
+describe.each([["ms-dark"], ["ms-light"]])("%s", (name) => {
+  const tokens = themeBlock(name);
+
+  it("defines every required console token as a hex value", () => {
     for (const token of REQUIRED) {
       expect(tokens[token], token).toMatch(/^#[0-9a-f]{6}$/i);
     }
   });
 
-  it("keeps body and secondary text at WCAG AA on every surface", () => {
-    for (const surface of ["--bg", "--surface-1", "--surface-2"]) {
-      expect(
-        contrast(tokens["--text"]!, tokens[surface]!),
-        `--text on ${surface}`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(tokens["--text-muted"]!, tokens[surface]!),
-        `--text-muted on ${surface}`,
-      ).toBeGreaterThanOrEqual(4.5);
-      expect(
-        contrast(tokens["--text-faint"]!, tokens[surface]!),
-        `--text-faint on ${surface}`,
-      ).toBeGreaterThanOrEqual(4.5);
+  it("keeps text and secondary text at WCAG AA on every surface", () => {
+    for (const surface of SURFACES) {
+      for (const foreground of ["--color-base-content", "--ms-muted", "--ms-faint"]) {
+        expect(
+          contrast(tokens[foreground]!, tokens[surface]!),
+          `${foreground} on ${surface}`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
     }
   });
 
-  it("keeps action and status colors at WCAG AA", () => {
-    for (const token of ["--info", "--success", "--warning", "--danger"]) {
-      expect(contrast(tokens[token]!, tokens["--bg"]!), `${token} on --bg`).toBeGreaterThanOrEqual(
-        4.5,
-      );
+  it("keeps status colors at WCAG AA", () => {
+    for (const token of [
+      "--color-info",
+      "--color-success",
+      "--color-warning",
+      "--color-error",
+    ]) {
+      expect(
+        contrast(tokens[token]!, tokens["--color-base-100"]!),
+        `${token} on --color-base-100`,
+      ).toBeGreaterThanOrEqual(4.5);
     }
     expect(
-      contrast(tokens["--accent-ink"]!, tokens["--accent"]!),
-      "--accent-ink on --accent",
+      contrast(tokens["--color-primary-content"]!, tokens["--color-primary"]!),
+      "--color-primary-content on --color-primary",
     ).toBeGreaterThanOrEqual(4.5);
   });
 });

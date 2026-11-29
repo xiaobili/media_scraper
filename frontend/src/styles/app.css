@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+@plugin "daisyui" {
+  themes: false;
+  logs: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "ms-dark";
+  default: true;
+  prefersdark: false;
+  color-scheme: dark;
+
+  --color-base-100: #020d15;
+  --color-base-200: #04121a;
+  --color-base-300: #071b24;
+  --color-base-content: #cdead5;
+  --color-primary: #e2a24c;
+  --color-primary-content: #1a1206;
+  --color-secondary: #1d4136;
+  --color-secondary-content: #cdead5;
+  --color-accent: #6ddf9a;
+  --color-accent-content: #02110a;
+  --color-neutral: #0a222c;
+  --color-neutral-content: #cdead5;
+  --color-info: #5fc9c0;
+  --color-info-content: #02110a;
+  --color-success: #6ddf9a;
+  --color-success-content: #02110a;
+  --color-warning: #efad32;
+  --color-warning-content: #1a1206;
+  --color-error: #e85840;
+  --color-error-content: #1a0b08;
+
+  --ms-surface-3: #0a222c;
+  --ms-line: #14312f;
+  --ms-line-strong: #1d4136;
+  --ms-muted: #8c9e90;
+  --ms-faint: #7c8f85;
+  --ms-accent-hover: #f0b865;
+  --ms-danger-hover: #e58376;
+  --ms-focus: #f2c879;
+  --ms-grid: #0c2a2a;
+  --ms-overlay: rgb(6 12 11 / 72%);
+  --ms-selection: rgb(226 162 76 / 24%);
+  --ms-sprocket: #2a3d38;
+
+  --radius-selector: 0.125rem;
+  --radius-field: 0.125rem;
+  --radius-box: 0.125rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@plugin "daisyui/theme" {
+  name: "ms-light";
+  default: false;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #e8ede8;
+  --color-base-200: #f2f6f1;
+  --color-base-300: #ffffff;
+  --color-base-content: #0e1f1a;
+  --color-primary: #9c5b16;
+  --color-primary-content: #fff8ea;
+  --color-secondary: #c2d0c6;
+  --color-secondary-content: #0e1f1a;
+  --color-accent: #2a6e47;
+  --color-accent-content: #ffffff;
+  --color-neutral: #dde6de;
+  --color-neutral-content: #0e1f1a;
+  --color-info: #1f6f6a;
+  --color-info-content: #ffffff;
+  --color-success: #2a6e47;
+  --color-success-content: #ffffff;
+  --color-warning: #8a5a12;
+  --color-warning-content: #ffffff;
+  --color-error: #a8432f;
+  --color-error-content: #ffffff;
+
+  --ms-surface-3: #dde6de;
+  --ms-line: #c2d0c6;
+  --ms-line-strong: #9fb2a5;
+  --ms-muted: #4e6259;
+  --ms-faint: #55685e;
+  --ms-accent-hover: #8a5318;
+  --ms-danger-hover: #8e3a2f;
+  --ms-focus: #8a5318;
+  --ms-grid: #cfdad2;
+  --ms-overlay: rgb(23 33 30 / 48%);
+  --ms-selection: rgb(156 91 22 / 18%);
+  --ms-sprocket: #c2c9bf;
+
+  --radius-selector: 0.125rem;
+  --radius-field: 0.125rem;
+  --radius-box: 0.125rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "IBM Plex Sans Variable", "Noto Sans SC Variable", "Microsoft YaHei", sans-serif;
+  --font-display: "Archivo Variable", "Noto Sans SC Variable", sans-serif;
+  --font-mono: "IBM Plex Mono", "Sarasa Mono SC", "Noto Sans Mono CJK SC", monospace;
+  --text-2xs: 11px;
+  --text-2xs--line-height: 1.35;
+}
+
+@theme inline {
+  --color-surface-3: var(--ms-surface-3);
+  --color-line: var(--ms-line);
+  --color-line-strong: var(--ms-line-strong);
+  --color-muted: var(--ms-muted);
+  --color-faint: var(--ms-faint);
+  --color-focus: var(--ms-focus);
+  --color-grid: var(--ms-grid);
+}
+
+@layer base {
+  body {
+    @apply bg-base-100 font-sans text-base-content;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-display;
+  }
+}
+
+@layer utilities {
+  .console-grid {
+    background-image:
+      linear-gradient(to right, var(--ms-grid) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--ms-grid) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+}

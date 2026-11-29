@@ -24,7 +24,7 @@ describe("ui store", () => {
     ui.init();
     expect(ui.themePreference).toBe("system");
     expect(ui.resolvedTheme).toBe("dark");
-    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(document.documentElement.dataset.theme).toBe("ms-dark");
   });
 
   it("restores a stored preference and ignores invalid values", () => {
@@ -50,7 +50,7 @@ describe("ui store", () => {
     expect(localStorage.getItem("ms.theme")).toBe("light");
     expect(localStorage.getItem("ms.density")).toBe("compact");
     expect(localStorage.getItem("ms.sidebarCollapsed")).toBe("1");
-    expect(document.documentElement.dataset.theme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("ms-light");
     expect(document.documentElement.dataset.density).toBe("compact");
   });
 

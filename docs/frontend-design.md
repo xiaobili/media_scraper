@@ -1,5 +1,7 @@
 # 媒体库整理与刮削工具：前端设计文档
 
+> **状态说明（2026-11-30）**：本文的视觉方向（"暗房接触印相"、不引入 UI 组件库）已被 [ADR 0012](./adr/0012-tailwind-daisyui-console.md) 与 [Retro-Futurism 控制台设计](./superpowers/specs/2026-11-30-retro-futurist-redesign-design.md) 取代；信息架构、接口契约与验收部分继续有效。
+
 | 项 | 内容 |
 | --- | --- |
 | 文档版本 | v1.0 |

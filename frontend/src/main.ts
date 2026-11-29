@@ -13,6 +13,7 @@ import { createAppRouter } from "@/router";
 import { installGuards, installUnauthorizedRedirect } from "@/router/guards";
 import { useSessionStore } from "@/stores/session";
 import { useUiStore } from "@/stores/ui";
+import "./styles/app.css";
 import "./styles/tokens.css";
 import "./styles/base.css";
 
