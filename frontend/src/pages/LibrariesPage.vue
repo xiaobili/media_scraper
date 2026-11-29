@@ -126,69 +126,72 @@ async function confirmDelete(): Promise<void> {
     >
       <AppButton variant="primary" @click="createLibrary">{{ t("library.add") }}</AppButton>
     </EmptyState>
-    <div v-else class="libraries-page__grid">
-      <article
-        v-for="library in libraries"
-        :key="library.id"
-        class="libraries-card"
-        :data-testid="`library-row-${library.id}`"
-        @click="openDetail(library)"
-      >
-        <header class="libraries-card__header">
-          <div class="libraries-card__identity">
-            <RouterLink
-              class="libraries-card__name"
-              :to="{ name: 'libraryDetail', params: { id: library.id } }"
-              @click.stop
-            >
-              {{ library.name }}
-            </RouterLink>
-            <p class="libraries-card__stats">
-              {{ formatCount(library.stats.series) }} {{ t("library.stats.series") }}
-            </p>
-          </div>
-          <ReadOnlyBadge
-            :writable="library.effective_writable"
-            :reason="library.read_only_reason"
-          />
-        </header>
-
-        <dl class="libraries-card__fields">
-          <div class="libraries-card__field">
-            <dt>{{ t("library.mediaType") }}</dt>
-            <dd>{{ t(mediaTypeLabelKey(library.media_type)) }}</dd>
-          </div>
-          <div class="libraries-card__field">
-            <dt>{{ t("library.source") }}</dt>
-            <dd>{{ sourceName(library) }}</dd>
-          </div>
-          <div class="libraries-card__field libraries-card__field--path">
-            <dt>{{ t("library.rootPath") }}</dt>
-            <dd><PathText :path="library.root_path" /></dd>
-          </div>
-          <div class="libraries-card__field">
-            <dt>{{ t("library.lastScan") }}</dt>
-            <dd><RelativeTime :ms="library.last_scan_at_ms" /></dd>
-          </div>
-        </dl>
-
-        <div class="libraries-card__actions">
-          <AppButton
-            :data-testid="`library-view-${library.id}`"
-            variant="ghost"
-            @click.stop="openDetail(library)"
+    <div v-else data-testid="libraries-matrix" class="overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>{{ t("library.title") }}</th>
+            <th>{{ t("library.mediaType") }}</th>
+            <th>{{ t("library.source") }}</th>
+            <th>{{ t("library.rootPath") }}</th>
+            <th>{{ t("library.lastScan") }}</th>
+            <th>{{ t("common.status") }}</th>
+            <th class="text-right">{{ t("common.actions") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="library in libraries"
+            :key="library.id"
+            class="cursor-pointer"
+            :data-testid="`library-row-${library.id}`"
+            @click="openDetail(library)"
           >
-            {{ t("library.overview") }}
-          </AppButton>
-          <AppButton
-            :data-testid="`library-delete-${library.id}`"
-            variant="danger"
-            @click.stop="openDelete(library)"
-          >
-            {{ t("common.delete") }}
-          </AppButton>
-        </div>
-      </article>
+            <td class="min-w-44">
+              <RouterLink
+                class="font-semibold"
+                :to="{ name: 'libraryDetail', params: { id: library.id } }"
+                @click.stop
+              >
+                {{ library.name }}
+              </RouterLink>
+              <p class="text-xs text-muted">
+                {{ formatCount(library.stats.series) }} {{ t("library.stats.series") }}
+              </p>
+            </td>
+            <td>{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
+            <td>{{ sourceName(library) }}</td>
+            <td class="min-w-52">
+              <PathText :path="library.root_path" />
+            </td>
+            <td><RelativeTime :ms="library.last_scan_at_ms" /></td>
+            <td>
+              <ReadOnlyBadge
+                :writable="library.effective_writable"
+                :reason="library.read_only_reason"
+              />
+            </td>
+            <td>
+              <div class="flex justify-end gap-2">
+                <AppButton
+                  :data-testid="`library-view-${library.id}`"
+                  variant="ghost"
+                  @click.stop="openDetail(library)"
+                >
+                  {{ t("library.overview") }}
+                </AppButton>
+                <AppButton
+                  :data-testid="`library-delete-${library.id}`"
+                  variant="danger"
+                  @click.stop="openDelete(library)"
+                >
+                  {{ t("common.delete") }}
+                </AppButton>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <ConfirmDialog

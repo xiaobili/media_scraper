@@ -158,14 +158,15 @@ describe("LibrariesPage", () => {
     ]);
     const { wrapper } = await mountPage();
 
-    expect(wrapper.find("table").exists()).toBe(false);
+    expect(wrapper.get("table").classes()).toEqual(
+      expect.arrayContaining(["table", "table-sm"]),
+    );
     const card = wrapper.get('[data-testid="library-row-10"]');
+    expect(card.element.tagName).toBe("TR");
     expect(card.text()).toContain("剧集库");
     expect(card.text()).toContain("5 剧集");
     expect(card.text()).toContain("电视剧");
     expect(card.text()).toContain("本地 NAS");
-    expect(card.text()).toContain("媒体源端点");
-    expect(card.text()).toContain("根路径");
     expect(card.get('[data-testid="path-text"]').attributes("title")).toBe(longRootPath);
     expect(card.get('[data-testid="path-copy"]').attributes("aria-label")).toBe(
       `复制 ${longRootPath}`,
