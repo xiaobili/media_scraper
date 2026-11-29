@@ -268,7 +268,7 @@ describe("PlanDetailPage", () => {
     vi.mocked(plansApi.getPlan).mockRejectedValue(new AppError(40401, "执行计划不存在", 404));
     const { wrapper } = await mountPage("/plans/42");
     await vi.waitFor(() => expect(wrapper.text()).toContain("执行计划不存在"));
-    expect(wrapper.find(".error-state__retry").exists()).toBe(true);
+    expect(wrapper.find(".error-state button").exists()).toBe(true);
   });
 
   it("arms, requires the checkbox and confirms the plan", async () => {

@@ -6,37 +6,11 @@ defineProps<{
 </script>
 
 <template>
-  <div class="empty-state">
-    <h2 class="empty-state__title">{{ title }}</h2>
-    <p v-if="description" class="empty-state__description">{{ description }}</p>
-    <div v-if="$slots.default" class="empty-state__action">
+  <div class="empty-state grid justify-items-start gap-3 rounded-xs border border-line bg-base-200 p-6">
+    <h2 class="text-lg font-semibold">{{ title }}</h2>
+    <p v-if="description" class="max-w-[52ch] text-sm text-muted">{{ description }}</p>
+    <div v-if="$slots.default" class="pt-2">
       <slot />
     </div>
   </div>
 </template>
-
-<style scoped>
-.empty-state {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-3);
-  padding: var(--space-6);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.empty-state__title {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.empty-state__description {
-  max-width: 52ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.empty-state__action {
-  padding-top: var(--space-2);
-}
-</style>

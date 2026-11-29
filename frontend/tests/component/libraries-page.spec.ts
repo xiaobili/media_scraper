@@ -174,7 +174,7 @@ describe("LibrariesPage", () => {
 
     const readOnlyCard = wrapper.get('[data-testid="library-card-11"]');
     expect(readOnlyCard.text()).toContain("只读");
-    expect(readOnlyCard.get(".status-badge").attributes("title")).toBe("驱动只读");
+    expect(readOnlyCard.get('[data-tone="warning"]').attributes("title")).toBe("驱动只读");
     expect(readOnlyCard.text()).toContain("5 分钟前");
   });
 

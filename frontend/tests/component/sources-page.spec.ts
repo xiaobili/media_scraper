@@ -165,7 +165,7 @@ describe("SourcesPage", () => {
     expect(card.text()).toContain("列出");
     expect(card.text()).toContain("上传");
     expect(card.findAll(".source-status")).toHaveLength(1);
-    expect(card.get(".source-status .status-badge").text()).toContain("可写");
+    expect(card.get('.source-status [data-tone="success"]').text()).toContain("可写");
     expect(card.text()).toContain("最后检测");
     expect(card.text()).toContain("5 分钟前");
   });

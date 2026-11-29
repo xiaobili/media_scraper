@@ -22,44 +22,16 @@ const items = computed(() => [
 </script>
 
 <template>
-  <div class="capability-chips">
+  <div class="capability-chips flex flex-wrap items-center gap-1">
     <span
       v-for="item in items"
       :key="item.key"
-      class="capability-chip"
-      :class="{ 'capability-chip--off': !item.enabled }"
+      class="badge badge-sm"
+      :class="item.enabled ? 'badge-outline' : 'badge-ghost line-through'"
       :aria-disabled="item.enabled ? undefined : 'true'"
     >
       {{ item.label }}
     </span>
-    <code class="capability-chips__driver">{{ capabilities.driver }}</code>
+    <code class="font-mono text-2xs text-faint">{{ capabilities.driver }}</code>
   </div>
 </template>
-
-<style scoped>
-.capability-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.capability-chip {
-  padding: 1px var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-}
-
-.capability-chip--off {
-  color: var(--text-faint);
-  text-decoration: line-through;
-}
-
-.capability-chips__driver {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-</style>

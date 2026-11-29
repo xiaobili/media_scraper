@@ -40,6 +40,18 @@ describe("StatusBadge", () => {
     expect(wrapper.text()).toContain("可写");
     expect(wrapper.get('[data-tone="success"]')).toBeTruthy();
   });
+
+  it("maps every tone to a literal daisyUI badge class", () => {
+    const success = mount(StatusBadge, {
+      props: { tone: "success", label: "正常" },
+    });
+    expect(success.classes()).toContain("badge-success");
+
+    const danger = mount(StatusBadge, {
+      props: { tone: "danger", label: "失败" },
+    });
+    expect(danger.classes()).toContain("badge-error");
+  });
 });
 
 describe("ReadOnlyBadge", () => {
@@ -80,6 +92,7 @@ describe("CapabilityChips", () => {
     expect(wrapper.text()).toContain("上传");
     expect(wrapper.text()).toContain("openlist");
     expect(wrapper.findAll('[aria-disabled="true"]')).toHaveLength(2);
+    expect(wrapper.findAll(".badge")).toHaveLength(3);
   });
 });
 

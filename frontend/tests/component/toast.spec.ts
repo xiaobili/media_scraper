@@ -38,8 +38,11 @@ describe("ToastHost", () => {
     toast.push("error", "保存失败");
     await nextTick();
 
+    expect(wrapper.get(".toast-host").classes()).toContain("toast");
     expect(wrapper.get('[role="status"]').text()).toContain("已保存");
+    expect(wrapper.get('[role="status"]').classes()).toContain("alert-success");
     expect(wrapper.get('[role="alert"]').text()).toContain("保存失败");
+    expect(wrapper.get('[role="alert"]').classes()).toContain("alert-error");
     wrapper.unmount();
   });
 });

@@ -6,49 +6,32 @@ defineProps<{
   label: string;
   title?: string | undefined;
 }>();
+
+const badgeClass: Record<Tone, string> = {
+  success: "badge-success",
+  info: "badge-info",
+  warning: "badge-warning",
+  danger: "badge-error",
+  muted: "badge-ghost",
+};
+
+const dotClass: Record<Tone, string> = {
+  success: "status-success",
+  info: "status-info",
+  warning: "status-warning",
+  danger: "status-error",
+  muted: "status-neutral",
+};
 </script>
 
 <template>
-  <span class="status-badge" :class="`status-badge--${tone}`" :data-tone="tone" :title="title">
-    <span class="status-badge__dot" aria-hidden="true" />
+  <span
+    class="badge badge-outline badge-sm gap-2"
+    :class="badgeClass[tone]"
+    :data-tone="tone"
+    :title="title"
+  >
+    <span class="status status-xs" :class="dotClass[tone]" aria-hidden="true" />
     <span>{{ label }}</span>
   </span>
 </template>
-
-<style scoped>
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
-.status-badge__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-faint);
-}
-
-.status-badge--success .status-badge__dot {
-  background: var(--success);
-}
-
-.status-badge--info .status-badge__dot {
-  background: var(--info);
-}
-
-.status-badge--warning .status-badge__dot {
-  background: var(--warning);
-}
-
-.status-badge--danger .status-badge__dot {
-  background: var(--danger);
-}
-
-.status-badge--muted .status-badge__dot {
-  background: var(--text-faint);
-}
-</style>

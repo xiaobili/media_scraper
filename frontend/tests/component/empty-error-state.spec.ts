@@ -14,6 +14,7 @@ describe("EmptyState", () => {
     expect(wrapper.text()).toContain("还没有媒体库");
     expect(wrapper.text()).toContain("先添加一个媒体源端点。");
     expect(wrapper.get("button").text()).toBe("去添加");
+    expect(wrapper.get(".empty-state").classes()).toContain("border");
   });
 });
 
@@ -31,6 +32,7 @@ describe("ErrorState", () => {
 
     expect(wrapper.text()).toContain("50002");
     expect(wrapper.text()).toContain("OpenList 请求失败。");
+    expect(wrapper.get(".error-state").classes()).toContain("border-error");
     await wrapper.get("button").trigger("click");
     expect(wrapper.emitted("retry")).toHaveLength(1);
   });
