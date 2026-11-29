@@ -210,75 +210,66 @@ async function onPreflighted(): Promise<void> {
     >
       <AppButton variant="primary" @click="openCreate">{{ t("source.add") }}</AppButton>
     </EmptyState>
-    <div v-else class="sources-page__grid">
-      <article
-        v-for="source in sources"
-        :key="source.id"
-        class="source-card"
-        :data-testid="`source-row-${source.id}`"
-      >
-        <header class="source-card__header">
-          <h2 class="source-card__name">{{ source.name }}</h2>
-          <div class="source-card__status">
-            <span class="source-card__status-label">{{ t("common.status") }}</span>
-            <SourceStatus :source="source" />
-          </div>
-        </header>
-
-        <dl class="source-card__fields">
-          <div class="source-card__field">
-            <dt>{{ t("source.type") }}</dt>
-            <dd>{{ t(sourceTypeLabelKey(source.type)) }}</dd>
-          </div>
-          <div class="source-card__field source-card__field--address">
-            <dt>{{ t("source.address") }}</dt>
-            <dd>
+    <div v-else data-testid="sources-matrix" class="overflow-x-auto">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th>{{ t("source.title") }}</th>
+            <th>{{ t("source.type") }}</th>
+            <th>{{ t("source.address") }}</th>
+            <th>{{ t("source.capabilities") }}</th>
+            <th>{{ t("source.lastChecked") }}</th>
+            <th>{{ t("common.status") }}</th>
+            <th class="text-right">{{ t("common.actions") }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="source in sources" :key="source.id" :data-testid="`source-row-${source.id}`">
+            <td class="min-w-40 font-semibold">{{ source.name }}</td>
+            <td>{{ t(sourceTypeLabelKey(source.type)) }}</td>
+            <td class="min-w-52">
               <PathText
                 :path="source.type === 'local' ? (source.base_path ?? '') : (source.base_url ?? '')"
               />
-            </dd>
-          </div>
-          <div class="source-card__field source-card__field--capabilities">
-            <dt>{{ t("source.capabilities") }}</dt>
-            <dd><CapabilityChips :capabilities="source.capabilities" /></dd>
-          </div>
-          <div class="source-card__field">
-            <dt>{{ t("source.lastChecked") }}</dt>
-            <dd><RelativeTime :ms="source.last_checked_at_ms" /></dd>
-          </div>
-        </dl>
-
-        <div class="source-card__actions">
-          <AppButton
-            :data-testid="`source-test-${source.id}`"
-            variant="ghost"
-            @click="runTest(source)"
-          >
-            {{ t("source.testConnection") }}
-          </AppButton>
-          <AppButton
-            :data-testid="`source-preflight-${source.id}`"
-            variant="ghost"
-            @click="openPreflight(source)"
-          >
-            {{ t("source.preflight") }}
-          </AppButton>
-          <AppButton
-            :data-testid="`source-edit-${source.id}`"
-            variant="ghost"
-            @click="openEdit(source)"
-          >
-            {{ t("common.edit") }}
-          </AppButton>
-          <AppButton
-            :data-testid="`source-delete-${source.id}`"
-            variant="danger"
-            @click="openDelete(source)"
-          >
-            {{ t("common.delete") }}
-          </AppButton>
-        </div>
-      </article>
+            </td>
+            <td><CapabilityChips :capabilities="source.capabilities" /></td>
+            <td><RelativeTime :ms="source.last_checked_at_ms" /></td>
+            <td><SourceStatus :source="source" /></td>
+            <td>
+              <div class="flex flex-wrap justify-end gap-2">
+                <AppButton
+                  :data-testid="`source-test-${source.id}`"
+                  variant="ghost"
+                  @click="runTest(source)"
+                >
+                  {{ t("source.testConnection") }}
+                </AppButton>
+                <AppButton
+                  :data-testid="`source-preflight-${source.id}`"
+                  variant="ghost"
+                  @click="openPreflight(source)"
+                >
+                  {{ t("source.preflight") }}
+                </AppButton>
+                <AppButton
+                  :data-testid="`source-edit-${source.id}`"
+                  variant="ghost"
+                  @click="openEdit(source)"
+                >
+                  {{ t("common.edit") }}
+                </AppButton>
+                <AppButton
+                  :data-testid="`source-delete-${source.id}`"
+                  variant="danger"
+                  @click="openDelete(source)"
+                >
+                  {{ t("common.delete") }}
+                </AppButton>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
 
     <SourceFormDrawer

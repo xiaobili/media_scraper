@@ -151,22 +151,21 @@ describe("SourcesPage", () => {
     ]);
     const { wrapper } = await mountPage();
 
-    expect(wrapper.find("table").exists()).toBe(false);
+    expect(wrapper.get("table").classes()).toEqual(
+      expect.arrayContaining(["table", "table-sm"]),
+    );
     const card = wrapper.get('[data-testid="source-row-2"]');
+    expect(card.element.tagName).toBe("TR");
     expect(card.text()).toContain("OpenList 主");
-    expect(card.text()).toContain("类型");
     expect(card.text()).toContain("OpenList");
-    expect(card.text()).toContain("地址");
     expect(card.get('[data-testid="path-text"]').attributes("title")).toBe(longEndpoint);
     expect(card.get('[data-testid="path-copy"]').attributes("aria-label")).toBe(
       `复制 ${longEndpoint}`,
     );
-    expect(card.text()).toContain("能力");
     expect(card.text()).toContain("列出");
     expect(card.text()).toContain("上传");
     expect(card.findAll(".source-status")).toHaveLength(1);
     expect(card.get('.source-status [data-tone="success"]').text()).toContain("可写");
-    expect(card.text()).toContain("最后检测");
     expect(card.text()).toContain("5 分钟前");
   });
 
