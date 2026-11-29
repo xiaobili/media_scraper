@@ -24,7 +24,7 @@ import type { Library } from "@/domain/library";
 import type { PlanSummary } from "@/domain/plan";
 import type { TaskSummary } from "@/domain/task";
 import { formatCount } from "@/lib/format";
-import { mediaTypeLabelKey, taskTypeLabelKey } from "@/lib/labels";
+import { mediaTypeLabelKey, taskStatusLabelKey, taskTypeLabelKey } from "@/lib/labels";
 
 const { t } = useI18n();
 const router = useRouter();
@@ -55,12 +55,19 @@ const plansQuery = useQuery({
   queryFn: () => listPlanSummaries({ status: "draft", page_size: 5 }),
   staleTime: 5_000,
 });
+const recentQuery = useQuery({
+  queryKey: queryKeys.tasks({ page_size: 5 }),
+  queryFn: () => listTasks({ page_size: 5 }),
+  staleTime: 5_000,
+});
 
 const libraries = computed<Library[]>(() => librariesQuery.data.value ?? []);
 const sources = computed(() => sourcesQuery.data.value ?? []);
 const runningTasks = computed<TaskSummary[]>(() => runningQuery.data.value?.items ?? []);
 const failedTasks = computed<TaskSummary[]>(() => failedQuery.data.value?.items ?? []);
 const draftPlans = computed<PlanSummary[]>(() => plansQuery.data.value?.items ?? []);
+const recentTasks = computed<TaskSummary[]>(() => recentQuery.data.value?.items ?? []);
+const activeTab = ref<"recent" | "failed">("recent");
 
 const librariesLoading = computed(() => librariesQuery.isPending.value);
 const librariesError = computed(() => {
@@ -214,7 +221,12 @@ function onDrawerOpen(open: boolean): void {
 
       <StatStrip :items="kpiItems" />
 
-      <section class="dashboard__section" aria-labelledby="dashboard-queue-title">
+      <div class="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <section
+        class="dashboard__section order-1 xl:order-2"
+        data-testid="dashboard-queue"
+        aria-labelledby="dashboard-queue-title"
+      >
         <h2 id="dashboard-queue-title">{{ t("dashboard.workQueue") }}</h2>
 
         <dl class="dashboard__counts">
@@ -243,6 +255,37 @@ function onDrawerOpen(open: boolean): void {
             </dd>
           </div>
         </dl>
+
+        <div
+          data-testid="dashboard-progress"
+          class="flex items-center gap-4 rounded-xs border border-line bg-base-200 p-3"
+        >
+          <template v-if="runningTasks.length > 0">
+            <div
+              v-if="(runningTasks[0]?.progress ?? 0) > 0"
+              class="radial-progress text-info"
+              :style="{ '--value': Math.round((runningTasks[0]?.progress ?? 0) * 100) }"
+              role="progressbar"
+              :aria-valuenow="Math.round((runningTasks[0]?.progress ?? 0) * 100)"
+            >
+              {{ Math.round((runningTasks[0]?.progress ?? 0) * 100) }}%
+            </div>
+            <div class="min-w-0">
+              <p class="text-2xs uppercase tracking-[0.08em] text-muted">
+                {{ t("dashboard.running") }}
+              </p>
+              <p class="truncate font-mono text-sm">
+                {{
+                  t("dashboard.taskRunningRow", {
+                    id: runningTasks[0]?.id ?? 0,
+                    type: t(taskTypeLabelKey(runningTasks[0]?.type ?? "scan")),
+                  })
+                }}
+              </p>
+            </div>
+          </template>
+          <p v-else class="text-sm text-muted">{{ t("dashboard.noRunning") }}</p>
+        </div>
 
         <p v-if="queueError" class="dashboard__error" role="alert">
           {{ t("dashboard.queueLoadError") }}
@@ -333,7 +376,10 @@ function onDrawerOpen(open: boolean): void {
         </ul>
       </section>
 
-      <section class="dashboard__section" aria-labelledby="dashboard-libraries-title">
+      <section
+        class="dashboard__section order-2 xl:order-1"
+        aria-labelledby="dashboard-libraries-title"
+      >
         <h2 id="dashboard-libraries-title">{{ t("dashboard.libraries") }}</h2>
 
         <p v-if="librariesLoading" class="dashboard__muted">{{ t("common.loading") }}</p>
@@ -359,64 +405,123 @@ function onDrawerOpen(open: boolean): void {
           </EmptyState>
         </template>
 
-        <ul v-else class="dashboard__shelf">
-          <li
-            v-for="library in libraries"
-            :key="library.id"
-            class="dashboard__shelf-row"
-            :data-testid="`dashboard-library-row-${library.id}`"
+        <div v-else data-testid="library-matrix" class="overflow-x-auto">
+          <table class="table table-sm">
+            <thead>
+              <tr>
+                <th>{{ t("dashboard.libraries") }}</th>
+                <th>{{ t("common.type") }}</th>
+                <th>{{ t("nav.sources") }}</th>
+                <th>{{ t("dashboard.stats") }}</th>
+                <th>{{ t("common.status") }}</th>
+                <th class="text-right">{{ t("common.actions") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="library in libraries"
+                :key="library.id"
+                :data-testid="`dashboard-library-row-${library.id}`"
+              >
+                <td class="min-w-52">
+                  <p class="font-semibold">{{ library.name }}</p>
+                  <PathText :path="library.root_path" />
+                </td>
+                <td>{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
+                <td>{{ sourceName(library.endpoint_id) }}</td>
+                <td class="font-mono text-xs tabular-nums">
+                  {{
+                    t("dashboard.libraryMeta", {
+                      series: formatCount(library.stats.series),
+                      episodes: formatCount(library.stats.episodes),
+                      pending: formatCount(library.stats.review_pending),
+                    })
+                  }}
+                </td>
+                <td>
+                  <ReadOnlyBadge
+                    :writable="library.effective_writable"
+                    :reason="library.read_only_reason"
+                  />
+                  <p
+                    v-if="!library.effective_writable && library.read_only_reason"
+                    class="mt-1 text-xs text-muted"
+                  >
+                    {{ library.read_only_reason }}
+                  </p>
+                  <RelativeTime :ms="library.last_scan_at_ms" />
+                </td>
+                <td>
+                  <div class="flex flex-wrap justify-end gap-2">
+                    <AppButton
+                      :data-testid="`dashboard-scan-${library.id}`"
+                      variant="primary"
+                      @click="scanTarget = library"
+                    >
+                      {{ t("dashboard.startScan") }}
+                    </AppButton>
+                    <AppButton @click="viewLibrary(library.id)">
+                      {{ t("dashboard.viewLibrary") }}
+                    </AppButton>
+                    <AppButton
+                      :data-testid="`dashboard-shelf-review-${library.id}`"
+                      @click="goReview(library.id)"
+                    >
+                      {{ t("dashboard.review") }}
+                    </AppButton>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      </div>
+
+      <section data-testid="dashboard-tabs" class="dashboard__section">
+        <div role="tablist" class="tabs tabs-border">
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            :class="{ 'tab-active': activeTab === 'recent' }"
+            @click="activeTab = 'recent'"
           >
-            <span class="dashboard__type-bar" :data-media-type="library.media_type" />
-            <div class="dashboard__shelf-main">
-              <p class="dashboard__shelf-name">{{ library.name }}</p>
-              <p class="dashboard__muted">{{ t(mediaTypeLabelKey(library.media_type)) }}</p>
-              <p class="dashboard__muted">{{ sourceName(library.endpoint_id) }}</p>
-              <PathText :path="library.root_path" />
-            </div>
-            <div class="dashboard__shelf-meta">
-              <p>
-                {{
-                  t("dashboard.libraryMeta", {
-                    series: formatCount(library.stats.series),
-                    episodes: formatCount(library.stats.episodes),
-                    pending: formatCount(library.stats.review_pending),
-                  })
-                }}
-              </p>
-              <div class="dashboard__shelf-status">
-                <ReadOnlyBadge
-                  :writable="library.effective_writable"
-                  :reason="library.read_only_reason"
-                />
-                <RelativeTime :ms="library.last_scan_at_ms" />
-              </div>
-              <p
-                v-if="!library.effective_writable && library.read_only_reason"
-                class="dashboard__muted"
-              >
-                {{ library.read_only_reason }}
-              </p>
-            </div>
-            <div class="dashboard__shelf-actions">
-              <AppButton
-                :data-testid="`dashboard-scan-${library.id}`"
-                variant="primary"
-                @click="scanTarget = library"
-              >
-                {{ t("dashboard.startScan") }}
-              </AppButton>
-              <AppButton @click="viewLibrary(library.id)">
-                {{ t("dashboard.viewLibrary") }}
-              </AppButton>
-              <AppButton
-                :data-testid="`dashboard-shelf-review-${library.id}`"
-                @click="goReview(library.id)"
-              >
-                {{ t("dashboard.review") }}
-              </AppButton>
-            </div>
-          </li>
-        </ul>
+            {{ t("dashboard.recentTasks") }}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="tab"
+            :class="{ 'tab-active': activeTab === 'failed' }"
+            @click="activeTab = 'failed'"
+          >
+            {{ t("dashboard.failedTasks") }}
+          </button>
+        </div>
+
+        <table class="table table-sm">
+          <tbody>
+            <tr
+              v-for="task in activeTab === 'recent' ? recentTasks : failedTasks"
+              :key="task.id"
+              :data-testid="`dashboard-task-row-${task.id}`"
+            >
+              <td class="font-mono text-xs">#{{ task.id }}</td>
+              <td>{{ t(taskTypeLabelKey(task.type)) }}</td>
+              <td>{{ t(taskStatusLabelKey(task.status)) }}</td>
+              <td class="text-right">
+                <AppButton @click="openTask(task.id)">{{ t("dashboard.viewTask") }}</AppButton>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p
+          v-if="(activeTab === 'recent' ? recentTasks : failedTasks).length === 0"
+          class="text-sm text-muted"
+        >
+          {{ t("dashboard.noTasks") }}
+        </p>
       </section>
     </template>
 

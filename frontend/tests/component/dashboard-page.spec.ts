@@ -250,6 +250,27 @@ describe("DashboardPage", () => {
     expect(quiet.find('[data-testid="dashboard-alert"]').exists()).toBe(false);
   });
 
+  it("renders the library matrix with real fields", async () => {
+    const { wrapper } = await mountPage();
+
+    const matrix = wrapper.get('[data-testid="library-matrix"]');
+    expect(matrix.get("table").classes()).toEqual(
+      expect.arrayContaining(["table", "table-sm"]),
+    );
+    expect(matrix.text()).toContain("剧集库");
+    expect(matrix.text()).toContain("20");
+    expect(wrapper.find('[data-testid="dashboard-queue"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="dashboard-progress"]').exists()).toBe(true);
+  });
+
+  it("renders task tabs from real task lists", async () => {
+    const { wrapper } = await mountPage();
+
+    const tabs = wrapper.get('[data-testid="dashboard-tabs"]');
+    expect(tabs.text()).toContain("任务流水");
+    expect(tabs.text()).toContain("失败任务");
+  });
+
   it("renders the work queue counts and ordering", async () => {
     const { wrapper } = await mountPage();
 
