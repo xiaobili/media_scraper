@@ -56,7 +56,7 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
     <button
       type="button"
       class="series-row"
-      :class="{ 'is-selected': selected }"
+      :class="{ 'is-selected': selected, 'ring-1 ring-primary': selected }"
       :data-testid="`series-row-${series.id}`"
       :tabindex="selected ? 0 : -1"
       :aria-current="selected ? 'true' : undefined"

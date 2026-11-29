@@ -23,7 +23,7 @@ function seasonEpisode(file: MediaFile): string {
 
 <template>
   <div class="file-table">
-    <table v-if="loading || files.length > 0" class="file-table__table">
+    <table v-if="loading || files.length > 0" class="file-table__table table table-sm">
       <caption class="sr-only">
         {{
           t("review.files")

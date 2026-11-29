@@ -31,7 +31,10 @@ const lockLabel = computed(() =>
 </script>
 
 <template>
-  <article class="candidate-card" :data-testid="`candidate-card-${candidate.subject_id}`">
+  <article
+    class="candidate-card card rounded-xs border border-line bg-base-200"
+    :data-testid="`candidate-card-${candidate.subject_id}`"
+  >
     <PosterFrame
       :src="candidate.poster_url"
       :alt="title"

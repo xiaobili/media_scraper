@@ -90,6 +90,7 @@ describe("CandidatePanel", () => {
       error: new AppError(42901, "请求过于频繁", 429),
     });
     expect(wrapper.findAll("[data-testid^='candidate-card-']")).toHaveLength(1);
+    expect(wrapper.get("[data-testid='candidate-card-100']").classes()).toContain("card");
     expect(wrapper.text()).toContain("42901");
     expect(wrapper.text()).toContain("已保留上次的候选");
   });

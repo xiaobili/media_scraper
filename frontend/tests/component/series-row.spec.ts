@@ -4,6 +4,16 @@ import SeriesRow from "@/components/media/SeriesRow.vue";
 import type { Series } from "@/domain/series";
 import { i18n } from "@/i18n";
 
+describe("SeriesRow selection", () => {
+  it("marks the selected row with a daisyUI ring", () => {
+    const wrapper = mount(SeriesRow, {
+      props: { series, index: 1, selected: true },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.get("[data-testid='series-row-7']").classes()).toContain("ring-1");
+  });
+});
+
 const series: Series = {
   id: 7,
   library_id: 3,
