@@ -34,7 +34,7 @@ const selectedIndex = computed(() => (activeIndex.value >= 0 ? activeIndex.value
 
 <template>
   <div
-    class="library-tabs"
+    class="library-tabs tabs tabs-border"
     data-testid="library-tabs"
     role="tablist"
     :aria-label="t('library.tabNav')"
@@ -45,8 +45,8 @@ const selectedIndex = computed(() => (activeIndex.value >= 0 ? activeIndex.value
       :ref="(el) => setButton(el, index)"
       type="button"
       role="tab"
-      class="library-tabs__tab"
-      :class="{ 'is-active': modelValue === tab }"
+      class="library-tabs__tab tab"
+      :class="{ 'tab-active': modelValue === tab }"
       :data-testid="`library-tab-${tab}`"
       :aria-selected="modelValue === tab"
       :tabindex="selectedIndex === index ? 0 : -1"
@@ -57,45 +57,3 @@ const selectedIndex = computed(() => (activeIndex.value >= 0 ? activeIndex.value
     </button>
   </div>
 </template>
-
-<style scoped>
-.library-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  border-bottom: 1px solid var(--line-strong);
-}
-
-.library-tabs__tab {
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.library-tabs__tab:hover {
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.library-tabs__tab.is-active {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-}
-
-@media (max-width: 639px) {
-  .library-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-
-  .library-tabs__tab {
-    min-height: 44px;
-    white-space: nowrap;
-  }
-}
-</style>

@@ -523,7 +523,7 @@ async function confirmDelete(): Promise<void> {
           {{ t("library.noTasks") }}
         </p>
         <div v-else class="table-wrap">
-          <table class="data-table data-table--cards">
+          <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
                 <th>{{ t("common.type") }}</th>
@@ -577,7 +577,7 @@ async function confirmDelete(): Promise<void> {
           {{ t("library.noPlans") }}
         </p>
         <div v-else class="table-wrap">
-          <table class="data-table data-table--cards">
+          <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
                 <th>ID</th>
@@ -680,7 +680,7 @@ async function confirmDelete(): Promise<void> {
           {{ t("library.noPlans") }}
         </p>
         <div v-else class="table-wrap">
-          <table class="data-table data-table--cards">
+          <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
                 <th>ID</th>

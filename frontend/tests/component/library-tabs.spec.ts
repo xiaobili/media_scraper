@@ -16,6 +16,7 @@ describe("LibraryTabs", () => {
 
     const tabs = wrapper.findAll('[role="tab"]');
     expect(tabs).toHaveLength(6);
+    expect(wrapper.get('[role="tablist"]').classes()).toContain("tabs");
     expect(tabs[0]!.attributes("aria-selected")).toBe("true");
 
     await tabs[2]!.trigger("click");
