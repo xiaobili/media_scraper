@@ -6,6 +6,14 @@ import AppInput from "@/components/base/AppInput.vue";
 import { i18n } from "@/i18n";
 
 describe("Field", () => {
+  it("renders the daisyUI fieldset shell", () => {
+    const wrapper = mount(Field, {
+      props: { label: "用户名" },
+      slots: { default: () => h("input") },
+    });
+    expect(wrapper.find(".fieldset").exists()).toBe(true);
+  });
+
   it("associates the label, hint and error with the input", () => {
     const wrapper = mount(Field, {
       props: { label: "用户名", hint: "登录名", error: "请输入用户名", required: true },

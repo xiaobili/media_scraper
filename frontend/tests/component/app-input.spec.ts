@@ -4,6 +4,16 @@ import { describe, expect, it } from "vitest";
 import AppInput from "@/components/base/AppInput.vue";
 import { i18n } from "@/i18n";
 
+describe("AppInput shell", () => {
+  it("renders the daisyUI input shell", () => {
+    const wrapper = mount(AppInput, {
+      props: { modelValue: "" },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.find(".input").exists()).toBe(true);
+  });
+});
+
 describe("AppInput focus", () => {
   it("exposes focus and focuses the native input", async () => {
     const wrapper = mount(AppInput, {

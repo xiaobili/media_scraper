@@ -29,38 +29,12 @@ const slotProps = computed(() => ({
 </script>
 
 <template>
-  <div class="field">
-    <label class="field__label" :for="inputId">
-      {{ label }}<span v-if="required" class="field__required" aria-hidden="true"> *</span>
+  <fieldset class="fieldset">
+    <label class="label" :for="inputId">
+      {{ label }}<span v-if="required" class="text-error" aria-hidden="true"> *</span>
     </label>
     <slot v-bind="slotProps" />
-    <p v-if="hint" :id="hintId" class="field__hint">{{ hint }}</p>
-    <p v-if="error" :id="errorId" class="field__error" role="alert">{{ error }}</p>
-  </div>
+    <p v-if="hint" :id="hintId" class="label text-xs text-muted">{{ hint }}</p>
+    <p v-if="error" :id="errorId" class="label text-xs text-error" role="alert">{{ error }}</p>
+  </fieldset>
 </template>
-
-<style scoped>
-.field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.field__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.field__required {
-  color: var(--danger);
-}
-
-.field__hint {
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.field__error {
-  font-size: var(--text-xs);
-  color: var(--danger);
-}
-</style>

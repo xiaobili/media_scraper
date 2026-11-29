@@ -37,12 +37,12 @@ function onInput(event: Event): void {
 </script>
 
 <template>
-  <div class="app-input">
+  <div class="input input-sm app-input flex w-full items-center gap-2 max-sm:min-h-11">
     <input
       :id="id"
       ref="input"
-      class="app-input__control"
-      :class="{ mono }"
+      class="min-w-0 grow border-0 bg-transparent outline-none"
+      :class="{ 'font-mono': mono }"
       :type="inputType"
       :value="modelValue"
       :autocomplete="autocomplete"
@@ -58,7 +58,7 @@ function onInput(event: Event): void {
     <button
       v-if="type === 'password'"
       type="button"
-      class="app-input__toggle"
+      class="btn btn-ghost btn-xs"
       :aria-label="visible ? t('auth.hidePassword') : t('auth.showPassword')"
       @click="visible = !visible"
     >
@@ -66,57 +66,3 @@ function onInput(event: Event): void {
     </button>
   </div>
 </template>
-
-<style scoped>
-.app-input {
-  display: flex;
-  align-items: stretch;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-}
-
-.app-input:focus-within {
-  border-color: var(--focus);
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.app-input__control {
-  flex: 1;
-  min-width: 0;
-  height: var(--control);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-1);
-  background: transparent;
-  color: var(--text);
-}
-
-.app-input__control:focus-visible {
-  outline: none;
-}
-
-.app-input__control.mono {
-  font-family: var(--font-mono);
-}
-
-.app-input__toggle {
-  border: 0;
-  border-left: 1px solid var(--line);
-  background: transparent;
-  color: var(--info);
-  padding: 0 var(--space-3);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.app-input__toggle:hover {
-  background: var(--surface-1);
-}
-@media (max-width: 639px) {
-  .app-input__control {
-    min-height: 44px;
-  }
-}
-</style>
