@@ -24,6 +24,8 @@ describe("Drawer", () => {
     const wrapper = await mountDrawer();
     const dialog = document.querySelector('[role="dialog"]');
     expect(dialog).not.toBeNull();
+    expect(document.querySelector(".modal")).not.toBeNull();
+    expect(document.querySelector(".modal-box")).not.toBeNull();
     expect(dialog?.textContent).toContain("编辑媒体源端点");
     expect(dialog?.textContent).toContain("抽屉内容");
     expect(dialog?.textContent).toContain("修改连接信息后保存。");

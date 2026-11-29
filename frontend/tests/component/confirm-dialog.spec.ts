@@ -44,6 +44,8 @@ async function typeConfirmation(value: string): Promise<void> {
 describe("ConfirmDialog", () => {
   it("requires the exact confirmation text", async () => {
     const wrapper = await mountDialog();
+    expect(document.querySelector(".modal")).not.toBeNull();
+    expect(document.querySelector(".modal-box")).not.toBeNull();
     expect(confirmButton().disabled).toBe(true);
 
     await typeConfirmation("剧集");

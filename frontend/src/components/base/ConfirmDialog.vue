@@ -57,124 +57,38 @@ function confirm(): void {
 <template>
   <AlertDialogRoot :open="open" @update:open="emit('update:open', $event)">
     <AlertDialogPortal>
-      <AlertDialogOverlay class="confirm-overlay" />
-      <AlertDialogContent class="confirm">
-        <AlertDialogTitle class="confirm__title">{{ title }}</AlertDialogTitle>
-        <AlertDialogDescription class="confirm__description">
-          {{ description }}
-        </AlertDialogDescription>
-        <div v-if="$slots.default" class="confirm__extra">
-          <slot />
-        </div>
-        <label v-if="requireText !== undefined" class="confirm__input-label">
-          <span>{{ requireTextLabel ?? description }}</span>
-          <input v-model="text" class="confirm__input" :placeholder="requireText" />
-        </label>
-        <div class="confirm__actions">
-          <button type="button" class="confirm__cancel" @click="cancel">
-            {{ cancelLabel }}
-          </button>
-          <button
-            type="button"
-            class="confirm__confirm"
-            :data-tone="danger ? 'danger' : 'primary'"
-            :data-testid="confirmTestId"
-            :disabled="!canConfirm"
-            @click="confirm"
-          >
-            {{ confirmLabel }}
-          </button>
+      <AlertDialogOverlay class="confirm-overlay fixed inset-0 z-40 bg-base-100/80" />
+      <AlertDialogContent class="confirm modal modal-open modal-middle">
+        <div class="modal-box grid gap-4 rounded-xs border border-line bg-base-300">
+          <AlertDialogTitle class="text-lg font-semibold">{{ title }}</AlertDialogTitle>
+          <AlertDialogDescription class="text-sm text-muted">
+            {{ description }}
+          </AlertDialogDescription>
+          <div v-if="$slots.default" class="grid gap-2 text-sm">
+            <slot />
+          </div>
+          <label v-if="requireText !== undefined" class="grid gap-2 text-xs text-muted">
+            <span>{{ requireTextLabel ?? description }}</span>
+            <input v-model="text" class="input input-sm w-full font-mono" :placeholder="requireText" />
+          </label>
+          <div class="modal-action">
+            <button type="button" class="btn btn-sm" @click="cancel">
+              {{ cancelLabel }}
+            </button>
+            <button
+              type="button"
+              class="btn btn-sm"
+              :class="danger ? 'btn-error' : 'btn-primary'"
+              :data-tone="danger ? 'danger' : 'primary'"
+              :data-testid="confirmTestId"
+              :disabled="!canConfirm"
+              @click="confirm"
+            >
+              {{ confirmLabel }}
+            </button>
+          </div>
         </div>
       </AlertDialogContent>
     </AlertDialogPortal>
   </AlertDialogRoot>
 </template>
-
-<style scoped>
-.confirm-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: var(--overlay);
-}
-
-.confirm {
-  position: fixed;
-  top: 50%;
-  left: 50%;
-  z-index: 41;
-  display: grid;
-  width: min(440px, calc(100vw - 32px));
-  gap: var(--space-4);
-  padding: var(--space-5);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-  transform: translate(-50%, -50%);
-}
-
-.confirm__title {
-  font-family: var(--font-display);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-display);
-}
-
-.confirm__description {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.confirm__extra {
-  display: grid;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.confirm__input-label {
-  display: grid;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.confirm__input {
-  height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-family: var(--font-mono);
-}
-
-.confirm__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-
-.confirm__cancel,
-.confirm__confirm {
-  min-height: var(--control);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.confirm__confirm[data-tone="danger"] {
-  border-color: var(--danger);
-  background: var(--danger);
-  color: var(--accent-ink);
-}
-
-.confirm__confirm:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-</style>
