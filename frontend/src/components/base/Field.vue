@@ -30,7 +30,7 @@ const slotProps = computed(() => ({
 
 <template>
   <fieldset class="fieldset">
-    <label class="label" :for="inputId">
+    <label class="label text-base-content" :for="inputId">
       {{ label }}<span v-if="required" class="text-error" aria-hidden="true"> *</span>
     </label>
     <slot v-bind="slotProps" />

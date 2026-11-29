@@ -131,7 +131,7 @@ async function confirmDelete(): Promise<void> {
         v-for="library in libraries"
         :key="library.id"
         class="libraries-card"
-        :data-testid="`library-card-${library.id}`"
+        :data-testid="`library-row-${library.id}`"
         @click="openDetail(library)"
       >
         <header class="libraries-card__header">

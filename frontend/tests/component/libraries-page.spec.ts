@@ -159,7 +159,7 @@ describe("LibrariesPage", () => {
     const { wrapper } = await mountPage();
 
     expect(wrapper.find("table").exists()).toBe(false);
-    const card = wrapper.get('[data-testid="library-card-10"]');
+    const card = wrapper.get('[data-testid="library-row-10"]');
     expect(card.text()).toContain("剧集库");
     expect(card.text()).toContain("5 剧集");
     expect(card.text()).toContain("电视剧");
@@ -172,7 +172,7 @@ describe("LibrariesPage", () => {
     );
     expect(card.text()).toContain("可写");
 
-    const readOnlyCard = wrapper.get('[data-testid="library-card-11"]');
+    const readOnlyCard = wrapper.get('[data-testid="library-row-11"]');
     expect(readOnlyCard.text()).toContain("只读");
     expect(readOnlyCard.get('[data-tone="warning"]').attributes("title")).toBe("驱动只读");
     expect(readOnlyCard.text()).toContain("5 分钟前");

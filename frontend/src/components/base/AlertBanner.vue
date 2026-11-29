@@ -1,7 +1,7 @@
 <script setup lang="ts">
 type Tone = "info" | "warning" | "danger" | "success";
 
-withDefaults(defineProps<{ tone?: Tone; title?: string }>(), { tone: "info" });
+withDefaults(defineProps<{ tone?: Tone; title?: string }>(), { tone: "info", title: "" });
 
 const toneClass: Record<Tone, string> = {
   info: "alert-info",

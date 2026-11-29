@@ -9,6 +9,7 @@ import { assetNav, isNavItemActive, primaryNav, type NavItem } from "@/navigatio
 import { useSessionStore } from "@/stores/session";
 import { useUiStore } from "@/stores/ui";
 import ActivityPill from "./ActivityPill.vue";
+import ScanAction from "./ScanAction.vue";
 import UserMenu from "./UserMenu.vue";
 
 const emit = defineEmits<{ openCommand: [] }>();
@@ -144,6 +145,7 @@ function badgeFor(item: NavItem): NavBadge | null {
           <Search :size="16" aria-hidden="true" />
           <kbd class="kbd kbd-xs hidden sm:inline-flex">⌘K</kbd>
         </button>
+        <ScanAction />
         <ActivityPill />
         <span
           v-if="session.version"

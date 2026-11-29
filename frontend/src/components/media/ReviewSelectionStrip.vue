@@ -93,7 +93,7 @@ const STATUS_KEYS: Record<ReviewBatchStatus, string> = {
       <li
         v-for="item in items"
         :key="item.seriesId"
-        class="review-selection-strip__item"
+        class="review-selection-strip__item batch-strip__item"
         :data-status="item.status"
       >
         <span class="review-selection-strip__name">{{ item.title }}</span>

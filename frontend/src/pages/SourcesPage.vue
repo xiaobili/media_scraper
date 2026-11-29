@@ -215,7 +215,7 @@ async function onPreflighted(): Promise<void> {
         v-for="source in sources"
         :key="source.id"
         class="source-card"
-        :data-testid="`source-card-${source.id}`"
+        :data-testid="`source-row-${source.id}`"
       >
         <header class="source-card__header">
           <h2 class="source-card__name">{{ source.name }}</h2>

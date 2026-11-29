@@ -152,7 +152,7 @@ describe("SourcesPage", () => {
     const { wrapper } = await mountPage();
 
     expect(wrapper.find("table").exists()).toBe(false);
-    const card = wrapper.get('[data-testid="source-card-2"]');
+    const card = wrapper.get('[data-testid="source-row-2"]');
     expect(card.text()).toContain("OpenList 主");
     expect(card.text()).toContain("类型");
     expect(card.text()).toContain("OpenList");
