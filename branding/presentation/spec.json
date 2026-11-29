@@ -1,0 +1,32 @@
+{
+  "brand": "Media Scraper",
+  "tagline": "Collect, review, keep",
+  "brief": "A media library and scraping tool with a review queue. The spider mark reinterprets the scraper metaphor: a patient collector that gathers media into one organised place. The kit installs the approved spider symbol as the app's sidebar icon and favicon.",
+  "adjectives": ["focused", "industrious", "warm", "precise"],
+  "criteria": "Success: distinct from generic web-crawler marks, readable at 16 px in a sidebar, works in one colour, warm amber instead of cold tech blue.",
+  "industry": "software",
+  "nav": ["Library", "Review queue", "Sources"],
+  "brand_color": "#9C5B16",
+  "greyscale": false,
+  "designer": "Billy",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Media Scraper spider",
+      "symbol": "../source/media-scraper-symbol.svg",
+      "lockup": "../source/media-scraper-horizontal.svg",
+      "idea": "A compact sculpted spider — a patient collector that sweeps media into the library.",
+      "rationale": [
+        "Chosen from three audited black-and-white concepts for small-size strength",
+        "Warm amber replaces the cold blue of typical scraper/crawler tooling",
+        "One silhouette carries sidebar, favicon, app icon and lockups"
+      ]
+    }
+  ],
+  "recommendation": "Approved and installed — the spider ships as the sidebar icon and favicon at /spider.svg.",
+  "next_steps": [
+    "Adopt the digital exports in frontend/index.html when the web manifest is added",
+    "Use the horizontal lockup for README and site header",
+    "Keep the small-size cut for anything below 24 px"
+  ]
+}

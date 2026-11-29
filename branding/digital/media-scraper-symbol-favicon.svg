@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Media Scraper</title><g transform="translate(-14.98 -36.2) scale(1.117)">
+  
+  <desc>Simplified, optically bolder spider for 16-32 px rendering.</desc>
+  <g fill="none" stroke="#9C5B16" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M92 118 L40 100 L20 72"/>
+    <path d="M92 128 L36 136 L18 162"/>
+    <path d="M164 118 L216 100 L236 72"/>
+    <path d="M164 128 L220 136 L238 162"/>
+    <path d="M112 198 L104 222"/>
+    <path d="M144 198 L152 222"/>
+  </g>
+  <g fill="#9C5B16">
+    <ellipse cx="128" cy="100" rx="24" ry="21"/>
+    <ellipse cx="128" cy="156" rx="24" ry="34"/>
+  </g>
+</g></svg>
