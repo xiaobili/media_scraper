@@ -128,22 +128,22 @@ Run `pnpm --dir frontend exec vitest run tests/component/app-shell.spec.ts` and 
 - Consumes: the final A symbol installed by Task 2, the approved wordmark `Media Scraper`, and the existing amber colour tokens.
 - Produces: a reusable logo asset set without changing runtime UI integration.
 
-- [ ] **Step 1: Create outlined wordmark and lockups**
+ - [x] **Step 1: Create outlined wordmark and lockups**
 
 Use the project's Archivo display typeface for `Media Scraper`, adjust weight and tracking optically, convert all type to paths, and build horizontal, stacked, and wordmark-only SVGs. Keep the approved standalone spider as the symbol-only master.
 
-- [ ] **Step 2: Define colour and size variants**
+ - [x] **Step 2: Define colour and size variants**
 
 Use `#9C5B16` as the primary amber on light surfaces, `#E2A24C` for dark-surface applications, and the project's deep neutral for wordmark/neutral options. Export full-colour, black, white/reversed, and brand-colour SVGs; create an optically heavier small-size symbol if the 16 px pixel test requires it.
 
-- [ ] **Step 3: Export digital assets**
+ - [x] **Step 3: Export digital assets**
 
 Use `export_variants.py` for favicon SVG/ICO/PNGs, square app icons, social PNGs, and web icon metadata. Verify every raster's dimensions and every SVG's palette, title, and outlined paths.
 
-- [ ] **Step 4: Build software presentation board**
+ - [x] **Step 4: Build software presentation board**
 
 Create a presentation board with developer-tool contexts (README, app icon, website header, terminal, sticker, social), render the slides, and inspect them for legibility and consistent colour use.
 
-- [ ] **Step 5: Write the usage guide and validate the kit**
+ - [x] **Step 5: Write the usage guide and validate the kit**
 
 Document the logo rationale, approved lockups, clear space, minimum sizes, colour values, fonts and licence, background use, and misuse examples in `branding/media-scraper-guidelines.md`. Run `svg_audit.py` on all SVG masters, render and inspect the final variants, and check expected export files and dimensions. Expected: the kit contains all requested logo variants and the guide; the production spider assets remain identical and the frontend build still succeeds.
