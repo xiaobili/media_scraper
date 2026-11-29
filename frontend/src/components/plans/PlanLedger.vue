@@ -39,7 +39,7 @@ watch(seriesOptions, (options) => {
 </script>
 
 <template>
-  <section class="plan-ledger" data-testid="plan-ledger">
+  <section class="plan-ledger rounded-xs border border-line bg-base-200" data-testid="plan-ledger">
     <header class="plan-ledger__header">
       <div class="plan-ledger__filters">
         <label class="plan-ledger__filter">

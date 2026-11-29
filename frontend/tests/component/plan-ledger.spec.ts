@@ -66,6 +66,9 @@ function mountLedger(value = plan) {
 describe("PlanLedger", () => {
   it("renders before and after paths, status, action and sidecars", () => {
     const wrapper = mountLedger();
+    expect(wrapper.get('[data-testid="plan-ledger"]').classes()).toEqual(
+      expect.arrayContaining(["rounded-xs", "border", "border-line"]),
+    );
     expect(wrapper.findAll('[data-testid^="plan-row-"]')).toHaveLength(3);
     const first = wrapper.get('[data-testid="plan-row-1"]');
     expect(first.text()).toContain("/tv/Show.S01E01.mkv");
