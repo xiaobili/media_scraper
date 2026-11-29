@@ -44,6 +44,12 @@ describe("LoginPage", () => {
     vi.clearAllMocks();
   });
 
+  it("renders the console auth panel", async () => {
+    const { wrapper } = await mountLogin();
+    expect(wrapper.find('[data-testid="auth-panel"]').exists()).toBe(true);
+    expect(wrapper.get('button[type="submit"]').classes()).toContain("btn-primary");
+  });
+
   it("validates required fields before calling the API", async () => {
     const { wrapper } = await mountLogin();
     await wrapper.get("form").trigger("submit");

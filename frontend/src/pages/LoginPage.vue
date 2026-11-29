@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { normalizeError } from "@/api/normalize";
+import AlertBanner from "@/components/base/AlertBanner.vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppInput from "@/components/base/AppInput.vue";
 import Banner from "@/components/base/Banner.vue";
@@ -79,14 +80,14 @@ onBeforeUnmount(stopCooldown);
 </script>
 
 <template>
-  <main class="auth-page">
-    <div class="auth-card">
-      <h1>{{ t("auth.loginTitle") }}</h1>
+  <main class="auth-page console-grid">
+    <div class="auth-card" data-testid="auth-panel">
+      <h1 class="uppercase tracking-[0.06em]">{{ t("auth.loginTitle") }}</h1>
       <Banner v-if="route.query.initialized === '1'" tone="info">
         {{ t("auth.alreadyInitialized") }}
       </Banner>
       <form class="auth-form" novalidate @submit.prevent="onSubmit">
-        <p v-if="formError" class="auth-form__error" role="alert">{{ formError }}</p>
+        <AlertBanner v-if="formError" tone="danger">{{ formError }}</AlertBanner>
         <Field id="username" :label="t('auth.username')" :error="fieldErrors.username" required>
           <template #default="{ id, describedBy, invalid }">
             <AppInput
@@ -111,7 +112,7 @@ onBeforeUnmount(stopCooldown);
             />
           </template>
         </Field>
-        <p v-if="isRateLimited" class="auth-form__hint">
+        <p v-if="isRateLimited" class="text-xs text-muted">
           {{ t("auth.rateLimitedCountdown", { seconds: cooldownSeconds }) }}
         </p>
         <AppButton type="submit" variant="primary" :loading="submitting" :disabled="isRateLimited">

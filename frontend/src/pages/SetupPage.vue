@@ -3,6 +3,7 @@ import { reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useRoute, useRouter } from "vue-router";
 import { normalizeError } from "@/api/normalize";
+import AlertBanner from "@/components/base/AlertBanner.vue";
 import AppButton from "@/components/base/AppButton.vue";
 import AppInput from "@/components/base/AppInput.vue";
 import Banner from "@/components/base/Banner.vue";
@@ -58,11 +59,11 @@ async function onSubmit(): Promise<void> {
 </script>
 
 <template>
-  <main class="auth-page">
-    <div class="auth-card">
-      <h1>{{ t("auth.setupTitle") }}</h1>
+  <main class="auth-page console-grid">
+    <div class="auth-card" data-testid="auth-panel">
+      <h1 class="uppercase tracking-[0.06em]">{{ t("auth.setupTitle") }}</h1>
       <form class="auth-form" novalidate @submit.prevent="onSubmit">
-        <p v-if="formError" class="auth-form__error" role="alert">{{ formError }}</p>
+        <AlertBanner v-if="formError" tone="danger">{{ formError }}</AlertBanner>
         <Field id="username" :label="t('auth.username')" :error="fieldErrors.username" required>
           <template #default="{ id, describedBy, invalid }">
             <AppInput
