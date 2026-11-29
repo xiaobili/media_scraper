@@ -63,7 +63,7 @@ const radii: Array<[string, string]> = [
 
     <section class="dev-section">
       <h2>{{ t("dev.palette") }}</h2>
-      <div class="theme-panel" data-theme="dark">
+      <div class="theme-panel" data-theme="ms-dark">
         <h3>{{ t("dev.dark") }}</h3>
         <ul class="swatches">
           <li v-for="token in colorTokens" :key="`dark-${token}`" class="swatch">
@@ -72,7 +72,7 @@ const radii: Array<[string, string]> = [
           </li>
         </ul>
       </div>
-      <div class="theme-panel" data-theme="light">
+      <div class="theme-panel" data-theme="ms-light">
         <h3>{{ t("dev.light") }}</h3>
         <ul class="swatches">
           <li v-for="token in colorTokens" :key="`light-${token}`" class="swatch">

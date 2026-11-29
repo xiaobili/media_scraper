@@ -13,5 +13,7 @@ describe("DevTokensPage", () => {
     expect(wrapper.text()).toContain("组件状态");
     expect(wrapper.get('[data-testid="tokens-primary"]')).toBeTruthy();
     expect(wrapper.get('[data-testid="tokens-danger"]')).toBeTruthy();
+    expect(wrapper.find('[data-theme="ms-dark"]').exists()).toBe(true);
+    expect(wrapper.find('[data-theme="ms-light"]').exists()).toBe(true);
   });
 });

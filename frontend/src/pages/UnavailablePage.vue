@@ -34,12 +34,20 @@ async function retry(): Promise<void> {
 </script>
 
 <template>
-  <main class="auth-page">
-    <h1>{{ t("auth.offlineTitle") }}</h1>
-    <p>{{ t("auth.offlineBody") }}</p>
-    <p v-if="error" role="alert">{{ error }}</p>
-    <button type="button" data-testid="retry" :disabled="retrying" @click="retry">
-      {{ t("common.retry") }}
-    </button>
+  <main class="auth-page console-grid">
+    <div class="grid max-w-[480px] gap-3 rounded-xs border border-line bg-base-200 p-6">
+      <h1 class="text-2xl uppercase tracking-[0.06em]">{{ t("auth.offlineTitle") }}</h1>
+      <p class="text-sm text-muted">{{ t("auth.offlineBody") }}</p>
+      <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
+      <button
+        type="button"
+        class="btn btn-sm"
+        data-testid="retry"
+        :disabled="retrying"
+        @click="retry"
+      >
+        {{ t("common.retry") }}
+      </button>
+    </div>
   </main>
 </template>
