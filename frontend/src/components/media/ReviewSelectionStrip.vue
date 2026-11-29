@@ -67,19 +67,10 @@ const STATUS_KEYS: Record<ReviewBatchStatus, string> = {
         >
           {{ t("review.batchAction") }}
         </AppButton>
-        <AppButton
-          v-if="running"
-          data-testid="batch-stop"
-          variant="danger"
-          @click="emit('stop')"
-        >
+        <AppButton v-if="running" data-testid="batch-stop" variant="danger" @click="emit('stop')">
           {{ t("review.batchStop") }}
         </AppButton>
-        <AppButton
-          data-testid="selection-clear"
-          :disabled="running"
-          @click="emit('clear')"
-        >
+        <AppButton data-testid="selection-clear" :disabled="running" @click="emit('clear')">
           {{ t("review.batchClear") }}
         </AppButton>
       </div>

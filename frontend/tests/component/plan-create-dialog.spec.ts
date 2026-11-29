@@ -66,10 +66,7 @@ const task: Task = {
   finished_at_ms: null,
 };
 
-async function mountDialog(
-  overrides: Partial<Library> = {},
-  seriesIds?: number[],
-) {
+async function mountDialog(overrides: Partial<Library> = {}, seriesIds?: number[]) {
   const pinia = createPinia();
   setActivePinia(pinia);
   const wrapper = mount(PlanCreateDialog, {

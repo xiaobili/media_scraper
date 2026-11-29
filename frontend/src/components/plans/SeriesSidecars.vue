@@ -40,11 +40,7 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
 </script>
 
 <template>
-  <section
-    v-if="sidecars.length > 0"
-    class="series-sidecars"
-    data-testid="plan-series-sidecars"
-  >
+  <section v-if="sidecars.length > 0" class="series-sidecars" data-testid="plan-series-sidecars">
     <header class="series-sidecars__header">
       <h3>{{ t("plan.seriesSidecars.title") }}</h3>
       <span>{{ t("plan.seriesSidecars.count", { count: sidecars.length }) }}</span>

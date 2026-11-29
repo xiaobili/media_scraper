@@ -15,7 +15,11 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="review-state-filter flex flex-wrap gap-1" role="group" :aria-label="t('review.queue')">
+  <div
+    class="review-state-filter flex flex-wrap gap-1"
+    role="group"
+    :aria-label="t('review.queue')"
+  >
     <button
       v-for="state in REVIEW_STATES"
       :key="state"
@@ -27,8 +31,9 @@ const { t } = useI18n();
       @click="emit('update:modelValue', state)"
     >
       <span>{{ t(seriesStateLabelKey(state)) }}</span>
-      <span class="review-state-filter__count font-mono text-2xs tabular-nums">{{ counts[state] ?? "—" }}</span>
+      <span class="review-state-filter__count font-mono text-2xs tabular-nums">{{
+        counts[state] ?? "—"
+      }}</span>
     </button>
   </div>
 </template>
-

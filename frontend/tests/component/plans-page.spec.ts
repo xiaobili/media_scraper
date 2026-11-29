@@ -165,9 +165,7 @@ afterEach(() => {
 describe("PlansPage", () => {
   it("renders plans in the console table", async () => {
     const { wrapper } = await mountPage();
-    expect(wrapper.get("table").classes()).toEqual(
-      expect.arrayContaining(["table", "table-sm"]),
-    );
+    expect(wrapper.get("table").classes()).toEqual(expect.arrayContaining(["table", "table-sm"]));
     expect(wrapper.findAll('[data-testid^="plan-row-"]').length).toBeGreaterThan(0);
   });
 

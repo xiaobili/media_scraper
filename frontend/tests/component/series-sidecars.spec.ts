@@ -43,9 +43,7 @@ describe("SeriesSidecars", () => {
       props: { sidecars },
       global: { plugins: [i18n] },
     });
-    expect(wrapper.get('[data-testid="plan-series-sidecars"]').text()).toContain(
-      "剧集级产物",
-    );
+    expect(wrapper.get('[data-testid="plan-series-sidecars"]').text()).toContain("剧集级产物");
     expect(wrapper.findAll('[data-testid="plan-series-group"]')).toHaveLength(2);
     expect(wrapper.text()).toContain("Show");
     expect(wrapper.text()).toContain("/tv/Show");

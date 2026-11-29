@@ -527,7 +527,6 @@ async function create(): Promise<void> {
   max-width: 720px;
 }
 
-
 .wizard__body,
 .wizard__section {
   display: grid;

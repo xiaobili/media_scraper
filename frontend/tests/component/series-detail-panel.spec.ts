@@ -146,7 +146,9 @@ describe("SeriesDetailPanel", () => {
       },
     });
     expect(unmatched.get("[data-testid='detail-scrape']").attributes("disabled")).toBeDefined();
-    expect(unmatched.get("[data-testid='detail-generate-plan']").attributes("disabled")).toBeDefined();
+    expect(
+      unmatched.get("[data-testid='detail-generate-plan']").attributes("disabled"),
+    ).toBeDefined();
   });
 
   it("shows the unignore action for an ignored series", async () => {

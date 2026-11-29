@@ -69,7 +69,11 @@ function confirm(): void {
           </div>
           <label v-if="requireText !== undefined" class="grid gap-2 text-xs text-muted">
             <span>{{ requireTextLabel ?? description }}</span>
-            <input v-model="text" class="input input-sm w-full font-mono" :placeholder="requireText" />
+            <input
+              v-model="text"
+              class="input input-sm w-full font-mono"
+              :placeholder="requireText"
+            />
           </label>
           <div class="modal-action">
             <button type="button" class="btn btn-sm" @click="cancel">

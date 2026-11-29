@@ -37,9 +37,7 @@ describe("FileTable", () => {
       props: { files: [file] },
       global: { plugins: [i18n] },
     });
-    expect(wrapper.get("table").classes()).toEqual(
-      expect.arrayContaining(["table", "table-sm"]),
-    );
+    expect(wrapper.get("table").classes()).toEqual(expect.arrayContaining(["table", "table-sm"]));
     expect(wrapper.get("[data-testid='file-row-4']").text()).toContain("Show.S01E01.mkv");
     expect(wrapper.text()).toContain("S01E01");
     expect(wrapper.text()).toContain("1.5 KB");

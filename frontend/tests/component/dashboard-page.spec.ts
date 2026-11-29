@@ -254,9 +254,7 @@ describe("DashboardPage", () => {
     const { wrapper } = await mountPage();
 
     const matrix = wrapper.get('[data-testid="library-matrix"]');
-    expect(matrix.get("table").classes()).toEqual(
-      expect.arrayContaining(["table", "table-sm"]),
-    );
+    expect(matrix.get("table").classes()).toEqual(expect.arrayContaining(["table", "table-sm"]));
     expect(matrix.text()).toContain("剧集库");
     expect(matrix.text()).toContain("20");
     expect(wrapper.find('[data-testid="dashboard-queue"]').exists()).toBe(true);

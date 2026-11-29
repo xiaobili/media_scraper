@@ -83,7 +83,10 @@ function requestClose(): void {
           <div class="flex-1 overflow-y-auto p-5">
             <slot />
           </div>
-          <footer v-if="$slots.footer" class="flex justify-end gap-3 border-t border-line px-5 py-4">
+          <footer
+            v-if="$slots.footer"
+            class="flex justify-end gap-3 border-t border-line px-5 py-4"
+          >
             <slot name="footer" />
           </footer>
         </div>

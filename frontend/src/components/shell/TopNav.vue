@@ -65,7 +65,10 @@ function badgeFor(item: NavItem): NavBadge | null {
 </script>
 
 <template>
-  <header data-testid="top-nav" class="sticky top-0 z-20 border-b border-line bg-base-100/95 backdrop-blur">
+  <header
+    data-testid="top-nav"
+    class="sticky top-0 z-20 border-b border-line bg-base-100/95 backdrop-blur"
+  >
     <div class="navbar min-h-14 gap-3 px-4">
       <div class="navbar-start gap-3">
         <RouterLink data-testid="brand" to="/" class="flex items-center gap-2">
@@ -76,7 +79,9 @@ function badgeFor(item: NavItem): NavBadge | null {
             aria-hidden="true"
             class="h-7 w-7 object-contain"
           />
-          <span class="hidden font-display text-sm font-semibold uppercase tracking-[0.12em] sm:inline">
+          <span
+            class="hidden font-display text-sm font-semibold uppercase tracking-[0.12em] sm:inline"
+          >
             {{ t("app.name") }}
           </span>
         </RouterLink>

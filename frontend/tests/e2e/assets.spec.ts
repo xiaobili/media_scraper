@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { expectNoSeriousViolations } from "./a11y";
 
 test.setTimeout(180_000);
+test.use({ colorScheme: "dark" });
 
 const mediaDir = resolve("tests/e2e/.tmp/media");
 
@@ -413,4 +414,32 @@ test("asset flow", async ({ page }) => {
   await expect(page.locator("#username")).toBeVisible();
   await expectNoSeriousViolations(page, "login");
   await expect(page).toHaveScreenshot("login.png", screenshotOptions(page));
+});
+
+test("console snapshots", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/login");
+  await page.locator("#username").fill("admin");
+  await page.locator("#password").fill("password123");
+  await page.getByRole("button", { name: "登录" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await expect(page.getByTestId("library-matrix")).toBeVisible();
+  await expect(page).toHaveScreenshot("dashboard.png", screenshotOptions(page));
+
+  await page.goto("/libraries");
+  await expect(page.getByTestId("libraries-matrix")).toBeVisible();
+  await expect(page).toHaveScreenshot("libraries.png", screenshotOptions(page));
+
+  await page.goto("/settings");
+  await expect(page.getByTestId("settings-nav")).toBeVisible();
+  await expect(page).toHaveScreenshot("settings.png", screenshotOptions(page));
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/libraries");
+  await expect(page.getByTestId("libraries-matrix")).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
 });

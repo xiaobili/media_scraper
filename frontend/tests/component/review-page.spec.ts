@@ -276,7 +276,9 @@ describe("ReviewPage shell", () => {
     const { wrapper } = await mountPage();
     await wrapper.get("[data-testid='series-select-2']").setValue(true);
 
-    expect(wrapper.get("[data-testid='selection-generate-plan']").attributes("disabled")).toBeDefined();
+    expect(
+      wrapper.get("[data-testid='selection-generate-plan']").attributes("disabled"),
+    ).toBeDefined();
   });
 
   it("keeps plan creation available and disables batch above 20 selections", async () => {
@@ -297,7 +299,9 @@ describe("ReviewPage shell", () => {
     }
 
     expect(wrapper.get("[data-testid='batch-start']").attributes("disabled")).toBeDefined();
-    expect(wrapper.get("[data-testid='selection-generate-plan']").attributes("disabled")).toBeUndefined();
+    expect(
+      wrapper.get("[data-testid='selection-generate-plan']").attributes("disabled"),
+    ).toBeUndefined();
     expect(wrapper.text()).toContain("已选 21 部剧集");
   });
 

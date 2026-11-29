@@ -54,12 +54,7 @@ export const planSeriesSidecarKindSchema = z.enum([
   "season_poster",
 ]);
 
-export const planSeriesSidecarStatusSchema = z.enum([
-  "pending",
-  "succeeded",
-  "skipped",
-  "failed",
-]);
+export const planSeriesSidecarStatusSchema = z.enum(["pending", "succeeded", "skipped", "failed"]);
 
 export const planSeriesSidecarSchema = z.looseObject({
   id: z.number().int(),

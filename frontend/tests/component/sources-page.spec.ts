@@ -151,9 +151,7 @@ describe("SourcesPage", () => {
     ]);
     const { wrapper } = await mountPage();
 
-    expect(wrapper.get("table").classes()).toEqual(
-      expect.arrayContaining(["table", "table-sm"]),
-    );
+    expect(wrapper.get("table").classes()).toEqual(expect.arrayContaining(["table", "table-sm"]));
     const card = wrapper.get('[data-testid="source-row-2"]');
     expect(card.element.tagName).toBe("TR");
     expect(card.text()).toContain("OpenList 主");

@@ -190,9 +190,7 @@ describe("PlanDetailPage", () => {
     expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("执行计划 #42");
     expect(wrapper.get('[data-testid="plan-status"]').text()).toContain("草稿");
     expect(wrapper.get('[data-testid="plan-summary"]').text()).toContain("条目 3");
-    expect(wrapper.get('[data-testid="plan-series-sidecars"]').text()).toContain(
-      "剧集级产物",
-    );
+    expect(wrapper.get('[data-testid="plan-series-sidecars"]').text()).toContain("剧集级产物");
     expect(wrapper.findAll('[data-testid^="plan-row-"]')).toHaveLength(3);
   });
 

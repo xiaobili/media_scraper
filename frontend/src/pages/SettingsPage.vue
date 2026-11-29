@@ -66,7 +66,7 @@ function onSettingsSaved(saved: Settings): void {
 </script>
 
 <template>
-  <div class="settings-page" data-testid="settings-page">
+  <div class="settings-page mx-auto" data-testid="settings-page">
     <header class="settings-page__header">
       <h1>{{ t("settings.title") }}</h1>
       <p class="settings-page__description">{{ t("settings.description") }}</p>

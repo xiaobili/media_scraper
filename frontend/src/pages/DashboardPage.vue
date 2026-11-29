@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from "@tanstack/vue-query";
+import { ClipboardCheck, Eye, Play } from "@lucide/vue";
 import { computed, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRouter } from "vue-router";
@@ -221,261 +222,270 @@ function onDrawerOpen(open: boolean): void {
 
       <StatStrip :items="kpiItems" />
 
-      <div class="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <section
-        class="dashboard__section order-1 xl:order-2"
-        data-testid="dashboard-queue"
-        aria-labelledby="dashboard-queue-title"
-      >
-        <h2 id="dashboard-queue-title">{{ t("dashboard.workQueue") }}</h2>
-
-        <dl class="dashboard__counts">
-          <div>
-            <dt>{{ t("dashboard.reviewPending") }}</dt>
-            <dd data-testid="dashboard-count-review">
-              {{ countText(reviewPending, Boolean(librariesQuery.error.value)) }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ t("dashboard.draftPlans") }}</dt>
-            <dd data-testid="dashboard-count-plans">
-              {{ countText(draftCount, Boolean(plansQuery.error.value)) }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ t("dashboard.running") }}</dt>
-            <dd data-testid="dashboard-count-running">
-              {{ countText(runningCount, Boolean(runningQuery.error.value)) }}
-            </dd>
-          </div>
-          <div>
-            <dt>{{ t("dashboard.failed") }}</dt>
-            <dd data-testid="dashboard-count-failed">
-              {{ countText(failedCount, Boolean(failedQuery.error.value)) }}
-            </dd>
-          </div>
-        </dl>
-
-        <div
-          data-testid="dashboard-progress"
-          class="flex items-center gap-4 rounded-xs border border-line bg-base-200 p-3"
+      <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
+        <section
+          class="dashboard__section order-1 xl:order-2"
+          data-testid="dashboard-queue"
+          aria-labelledby="dashboard-queue-title"
         >
-          <template v-if="runningTasks.length > 0">
-            <div
-              v-if="(runningTasks[0]?.progress ?? 0) > 0"
-              class="radial-progress text-info"
-              :style="{ '--value': Math.round((runningTasks[0]?.progress ?? 0) * 100) }"
-              role="progressbar"
-              :aria-valuenow="Math.round((runningTasks[0]?.progress ?? 0) * 100)"
-            >
-              {{ Math.round((runningTasks[0]?.progress ?? 0) * 100) }}%
-            </div>
-            <div class="min-w-0">
-              <p class="text-2xs uppercase tracking-[0.08em] text-muted">
-                {{ t("dashboard.running") }}
-              </p>
-              <p class="truncate font-mono text-sm">
-                {{
-                  t("dashboard.taskRunningRow", {
-                    id: runningTasks[0]?.id ?? 0,
-                    type: t(taskTypeLabelKey(runningTasks[0]?.type ?? "scan")),
-                  })
-                }}
-              </p>
-            </div>
-          </template>
-          <p v-else class="text-sm text-muted">{{ t("dashboard.noRunning") }}</p>
-        </div>
+          <h2 id="dashboard-queue-title">{{ t("dashboard.workQueue") }}</h2>
 
-        <p v-if="queueError" class="dashboard__error" role="alert">
-          {{ t("dashboard.queueLoadError") }}
-        </p>
-        <p v-else-if="queueLoading && queueRows.length === 0" class="dashboard__muted">
-          {{ t("common.loading") }}
-        </p>
-        <p v-else-if="queueRows.length === 0" class="dashboard__muted">
-          {{ t("dashboard.queueEmpty") }}
-        </p>
+          <dl class="dashboard__counts">
+            <div>
+              <dt>{{ t("dashboard.reviewPending") }}</dt>
+              <dd data-testid="dashboard-count-review">
+                {{ countText(reviewPending, Boolean(librariesQuery.error.value)) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t("dashboard.draftPlans") }}</dt>
+              <dd data-testid="dashboard-count-plans">
+                {{ countText(draftCount, Boolean(plansQuery.error.value)) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t("dashboard.running") }}</dt>
+              <dd data-testid="dashboard-count-running">
+                {{ countText(runningCount, Boolean(runningQuery.error.value)) }}
+              </dd>
+            </div>
+            <div>
+              <dt>{{ t("dashboard.failed") }}</dt>
+              <dd data-testid="dashboard-count-failed">
+                {{ countText(failedCount, Boolean(failedQuery.error.value)) }}
+              </dd>
+            </div>
+          </dl>
 
-        <ul v-if="queueRows.length > 0" class="dashboard__queue">
-          <li
-            v-for="row in queueRows"
-            :key="`${row.kind}-${row.id}`"
-            class="dashboard__queue-row"
-            :data-testid="`dashboard-queue-${row.kind}-${row.id}`"
+          <div
+            data-testid="dashboard-progress"
+            class="flex items-center gap-4 rounded-xs border border-line bg-base-200 p-3"
           >
-            <template v-if="row.kind === 'failed'">
-              <div class="dashboard__queue-main">
-                <p>
-                  {{
-                    t("dashboard.taskFailedRow", {
-                      id: row.task.id,
-                      type: t(taskTypeLabelKey(row.task.type)),
-                    })
-                  }}
-                </p>
-                <p class="dashboard__muted">{{ row.task.error_message }}</p>
-              </div>
-              <AppButton @click="openTask(row.task.id)">{{ t("dashboard.viewTask") }}</AppButton>
-            </template>
-
-            <template v-else-if="row.kind === 'review'">
-              <div class="dashboard__queue-main">
-                <p>
-                  {{
-                    t("dashboard.reviewPendingRow", {
-                      library: row.library.name,
-                      count: formatCount(row.library.stats.review_pending),
-                    })
-                  }}
-                </p>
-              </div>
-              <AppButton
-                :data-testid="`dashboard-review-${row.library.id}`"
-                @click="goReview(row.library.id)"
+            <template v-if="runningTasks.length > 0">
+              <div
+                v-if="(runningTasks[0]?.progress ?? 0) > 0"
+                class="radial-progress text-info"
+                :style="{ '--value': Math.round((runningTasks[0]?.progress ?? 0) * 100) }"
+                role="progressbar"
+                :aria-valuenow="Math.round((runningTasks[0]?.progress ?? 0) * 100)"
               >
-                {{ t("dashboard.goReview") }}
-              </AppButton>
-            </template>
-
-            <template v-else-if="row.kind === 'plan'">
-              <div class="dashboard__queue-main">
-                <p>{{ t("dashboard.draftPlanRow", { id: row.plan.id }) }}</p>
-                <p class="dashboard__muted">
-                  {{ planLibrary(row.plan)?.name ?? t("common.notAvailable") }}
-                </p>
+                {{ Math.round((runningTasks[0]?.progress ?? 0) * 100) }}%
               </div>
-              <AppButton
-                v-if="planLibrary(row.plan)"
-                :data-testid="`dashboard-plan-${row.plan.id}`"
-                @click="viewPlan(row.plan.id)"
-              >
-                {{ t("dashboard.viewPlan") }}
-              </AppButton>
-            </template>
-
-            <template v-else>
-              <div class="dashboard__queue-main">
-                <p>
+              <div class="min-w-0">
+                <p class="text-2xs uppercase tracking-[0.08em] text-muted">
+                  {{ t("dashboard.running") }}
+                </p>
+                <p class="truncate font-mono text-sm">
                   {{
                     t("dashboard.taskRunningRow", {
-                      id: row.task.id,
-                      type: t(taskTypeLabelKey(row.task.type)),
+                      id: runningTasks[0]?.id ?? 0,
+                      type: t(taskTypeLabelKey(runningTasks[0]?.type ?? "scan")),
                     })
                   }}
                 </p>
-                <TaskProgress
-                  :progress="row.task.progress"
-                  :status="row.task.status"
-                  :counts="row.task.counts"
-                />
               </div>
-              <AppButton @click="openTask(row.task.id)">{{ t("dashboard.viewTask") }}</AppButton>
             </template>
-          </li>
-        </ul>
-      </section>
+            <p v-else class="text-sm text-muted">{{ t("dashboard.noRunning") }}</p>
+          </div>
 
-      <section
-        class="dashboard__section order-2 xl:order-1"
-        aria-labelledby="dashboard-libraries-title"
-      >
-        <h2 id="dashboard-libraries-title">{{ t("dashboard.libraries") }}</h2>
+          <p v-if="queueError" class="dashboard__error" role="alert">
+            {{ t("dashboard.queueLoadError") }}
+          </p>
+          <p v-else-if="queueLoading && queueRows.length === 0" class="dashboard__muted">
+            {{ t("common.loading") }}
+          </p>
+          <p v-else-if="queueRows.length === 0" class="dashboard__muted">
+            {{ t("dashboard.queueEmpty") }}
+          </p>
 
-        <p v-if="librariesLoading" class="dashboard__muted">{{ t("common.loading") }}</p>
-
-        <template v-else-if="libraries.length === 0">
-          <EmptyState
-            v-if="sources.length === 0"
-            :title="t('dashboard.noSourcesTitle')"
-            :description="t('dashboard.noSourcesBody')"
-          >
-            <RouterLink class="dashboard__link" to="/sources">
-              {{ t("dashboard.goToSources") }}
-            </RouterLink>
-          </EmptyState>
-          <EmptyState
-            v-else
-            :title="t('dashboard.noLibrariesTitle')"
-            :description="t('dashboard.noLibrariesBody')"
-          >
-            <RouterLink class="dashboard__link" to="/libraries/new">
-              {{ t("dashboard.goToLibraries") }}
-            </RouterLink>
-          </EmptyState>
-        </template>
-
-        <div v-else data-testid="library-matrix" class="overflow-x-auto">
-          <table class="table table-sm">
-            <thead>
-              <tr>
-                <th>{{ t("dashboard.libraries") }}</th>
-                <th>{{ t("common.type") }}</th>
-                <th>{{ t("nav.sources") }}</th>
-                <th>{{ t("dashboard.stats") }}</th>
-                <th>{{ t("common.status") }}</th>
-                <th class="text-right">{{ t("common.actions") }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr
-                v-for="library in libraries"
-                :key="library.id"
-                :data-testid="`dashboard-library-row-${library.id}`"
-              >
-                <td class="min-w-52">
-                  <p class="font-semibold">{{ library.name }}</p>
-                  <PathText :path="library.root_path" />
-                </td>
-                <td>{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
-                <td>{{ sourceName(library.endpoint_id) }}</td>
-                <td class="font-mono text-xs tabular-nums">
-                  {{
-                    t("dashboard.libraryMeta", {
-                      series: formatCount(library.stats.series),
-                      episodes: formatCount(library.stats.episodes),
-                      pending: formatCount(library.stats.review_pending),
-                    })
-                  }}
-                </td>
-                <td>
-                  <ReadOnlyBadge
-                    :writable="library.effective_writable"
-                    :reason="library.read_only_reason"
-                  />
-                  <p
-                    v-if="!library.effective_writable && library.read_only_reason"
-                    class="mt-1 text-xs text-muted"
-                  >
-                    {{ library.read_only_reason }}
+          <ul v-if="queueRows.length > 0" class="dashboard__queue">
+            <li
+              v-for="row in queueRows"
+              :key="`${row.kind}-${row.id}`"
+              class="dashboard__queue-row"
+              :data-testid="`dashboard-queue-${row.kind}-${row.id}`"
+            >
+              <template v-if="row.kind === 'failed'">
+                <div class="dashboard__queue-main">
+                  <p>
+                    {{
+                      t("dashboard.taskFailedRow", {
+                        id: row.task.id,
+                        type: t(taskTypeLabelKey(row.task.type)),
+                      })
+                    }}
                   </p>
-                  <RelativeTime :ms="library.last_scan_at_ms" />
-                </td>
-                <td>
-                  <div class="flex flex-wrap justify-end gap-2">
-                    <AppButton
-                      :data-testid="`dashboard-scan-${library.id}`"
-                      variant="primary"
-                      @click="scanTarget = library"
+                  <p class="dashboard__muted">{{ row.task.error_message }}</p>
+                </div>
+                <AppButton @click="openTask(row.task.id)">{{ t("dashboard.viewTask") }}</AppButton>
+              </template>
+
+              <template v-else-if="row.kind === 'review'">
+                <div class="dashboard__queue-main">
+                  <p>
+                    {{
+                      t("dashboard.reviewPendingRow", {
+                        library: row.library.name,
+                        count: formatCount(row.library.stats.review_pending),
+                      })
+                    }}
+                  </p>
+                </div>
+                <AppButton
+                  :data-testid="`dashboard-review-${row.library.id}`"
+                  @click="goReview(row.library.id)"
+                >
+                  {{ t("dashboard.goReview") }}
+                </AppButton>
+              </template>
+
+              <template v-else-if="row.kind === 'plan'">
+                <div class="dashboard__queue-main">
+                  <p>{{ t("dashboard.draftPlanRow", { id: row.plan.id }) }}</p>
+                  <p class="dashboard__muted">
+                    {{ planLibrary(row.plan)?.name ?? t("common.notAvailable") }}
+                  </p>
+                </div>
+                <AppButton
+                  v-if="planLibrary(row.plan)"
+                  :data-testid="`dashboard-plan-${row.plan.id}`"
+                  @click="viewPlan(row.plan.id)"
+                >
+                  {{ t("dashboard.viewPlan") }}
+                </AppButton>
+              </template>
+
+              <template v-else>
+                <div class="dashboard__queue-main">
+                  <p>
+                    {{
+                      t("dashboard.taskRunningRow", {
+                        id: row.task.id,
+                        type: t(taskTypeLabelKey(row.task.type)),
+                      })
+                    }}
+                  </p>
+                  <TaskProgress
+                    :progress="row.task.progress"
+                    :status="row.task.status"
+                    :counts="row.task.counts"
+                  />
+                </div>
+                <AppButton @click="openTask(row.task.id)">{{ t("dashboard.viewTask") }}</AppButton>
+              </template>
+            </li>
+          </ul>
+        </section>
+
+        <section
+          class="dashboard__section order-2 xl:order-1"
+          aria-labelledby="dashboard-libraries-title"
+        >
+          <h2 id="dashboard-libraries-title">{{ t("dashboard.libraries") }}</h2>
+
+          <p v-if="librariesLoading" class="dashboard__muted">{{ t("common.loading") }}</p>
+
+          <template v-else-if="libraries.length === 0">
+            <EmptyState
+              v-if="sources.length === 0"
+              :title="t('dashboard.noSourcesTitle')"
+              :description="t('dashboard.noSourcesBody')"
+            >
+              <RouterLink class="dashboard__link" to="/sources">
+                {{ t("dashboard.goToSources") }}
+              </RouterLink>
+            </EmptyState>
+            <EmptyState
+              v-else
+              :title="t('dashboard.noLibrariesTitle')"
+              :description="t('dashboard.noLibrariesBody')"
+            >
+              <RouterLink class="dashboard__link" to="/libraries/new">
+                {{ t("dashboard.goToLibraries") }}
+              </RouterLink>
+            </EmptyState>
+          </template>
+
+          <div v-else data-testid="library-matrix" class="overflow-x-auto">
+            <table class="table table-sm w-full">
+              <thead>
+                <tr>
+                  <th>{{ t("dashboard.libraries") }}</th>
+                  <th>{{ t("common.type") }}</th>
+                  <th>{{ t("nav.sources") }}</th>
+                  <th>{{ t("dashboard.stats") }}</th>
+                  <th>{{ t("common.status") }}</th>
+                  <th class="text-right">{{ t("common.actions") }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="library in libraries"
+                  :key="library.id"
+                  :data-testid="`dashboard-library-row-${library.id}`"
+                >
+                  <td class="min-w-40">
+                    <p class="font-semibold">{{ library.name }}</p>
+                    <PathText :path="library.root_path" />
+                  </td>
+                  <td class="whitespace-nowrap">{{ t(mediaTypeLabelKey(library.media_type)) }}</td>
+                  <td class="whitespace-nowrap">{{ sourceName(library.endpoint_id) }}</td>
+                  <td class="whitespace-nowrap font-mono text-xs tabular-nums">
+                    {{
+                      t("dashboard.libraryMeta", {
+                        series: formatCount(library.stats.series),
+                        episodes: formatCount(library.stats.episodes),
+                        pending: formatCount(library.stats.review_pending),
+                      })
+                    }}
+                  </td>
+                  <td>
+                    <ReadOnlyBadge
+                      :writable="library.effective_writable"
+                      :reason="library.read_only_reason"
+                    />
+                    <p
+                      v-if="!library.effective_writable && library.read_only_reason"
+                      class="mt-1 max-w-36 truncate text-xs text-muted"
+                      :title="library.read_only_reason"
                     >
-                      {{ t("dashboard.startScan") }}
-                    </AppButton>
-                    <AppButton @click="viewLibrary(library.id)">
-                      {{ t("dashboard.viewLibrary") }}
-                    </AppButton>
-                    <AppButton
-                      :data-testid="`dashboard-shelf-review-${library.id}`"
-                      @click="goReview(library.id)"
-                    >
-                      {{ t("dashboard.review") }}
-                    </AppButton>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+                      {{ library.read_only_reason }}
+                    </p>
+                    <RelativeTime :ms="library.last_scan_at_ms" />
+                  </td>
+                  <td>
+                    <div class="flex flex-wrap justify-end gap-1">
+                      <AppButton
+                        :data-testid="`dashboard-scan-${library.id}`"
+                        variant="primary"
+                        :title="t('dashboard.startScan')"
+                        :aria-label="t('dashboard.startScan')"
+                        @click="scanTarget = library"
+                      >
+                        <Play :size="14" aria-hidden="true" />
+                      </AppButton>
+                      <AppButton
+                        :title="t('dashboard.viewLibrary')"
+                        :aria-label="t('dashboard.viewLibrary')"
+                        @click="viewLibrary(library.id)"
+                      >
+                        <Eye :size="14" aria-hidden="true" />
+                      </AppButton>
+                      <AppButton
+                        :data-testid="`dashboard-shelf-review-${library.id}`"
+                        :title="t('dashboard.review')"
+                        @click="goReview(library.id)"
+                      >
+                        <ClipboardCheck :size="14" aria-hidden="true" />
+                        {{ t("dashboard.review") }}
+                      </AppButton>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
       <section data-testid="dashboard-tabs" class="dashboard__section">

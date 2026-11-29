@@ -1,10 +1,4 @@
-import type {
-  PlanAction,
-  PlanDetail,
-  PlanItem,
-  PlanItemStatus,
-  PlanSummary,
-} from "@/domain/plan";
+import type { PlanAction, PlanDetail, PlanItem, PlanItemStatus, PlanSummary } from "@/domain/plan";
 
 export type PlanActionKind = "confirm" | "execute" | "retryFailed" | "undo";
 
@@ -94,9 +88,10 @@ export function planItemCounts(items: readonly PlanItem[]): Record<PlanItemStatu
   return counts;
 }
 
-export function planSidecarCounts(
-  plan: Pick<PlanDetail, "items" | "series_sidecars">,
-): { nfo: number; images: number } {
+export function planSidecarCounts(plan: Pick<PlanDetail, "items" | "series_sidecars">): {
+  nfo: number;
+  images: number;
+} {
   const nfo = new Set<string>();
   const images = new Set<string>();
   for (const item of plan.items) {

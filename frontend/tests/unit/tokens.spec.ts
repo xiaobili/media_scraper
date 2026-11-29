@@ -20,7 +20,9 @@ function parseDeclarations(body: string): Tokens {
 
 function themeBlock(name: string): Tokens {
   const blocks = [...css.matchAll(/@plugin\s+"daisyui\/theme"\s*\{([^}]*)\}/g)];
-  const body = blocks.map((match) => match[1] ?? "").find((block) => block.includes(`name: "${name}"`));
+  const body = blocks
+    .map((match) => match[1] ?? "")
+    .find((block) => block.includes(`name: "${name}"`));
   if (!body) throw new Error(`missing theme: ${name}`);
   return parseDeclarations(body);
 }
@@ -99,12 +101,7 @@ describe.each([["ms-dark"], ["ms-light"]])("%s", (name) => {
   });
 
   it("keeps status colors at WCAG AA", () => {
-    for (const token of [
-      "--color-info",
-      "--color-success",
-      "--color-warning",
-      "--color-error",
-    ]) {
+    for (const token of ["--color-info", "--color-success", "--color-warning", "--color-error"]) {
       expect(
         contrast(tokens[token]!, tokens["--color-base-100"]!),
         `${token} on --color-base-100`,
