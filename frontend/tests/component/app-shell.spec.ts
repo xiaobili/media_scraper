@@ -288,6 +288,8 @@ describe("AppShell", () => {
     expect(icon.attributes("aria-hidden")).toBe("true");
     expect(brand.text().trim()).toBe("");
     expect(icon.classes()).toContain("sidebar__brand-icon");
+    const darkIcon = brand.get('[data-testid="sidebar-brand-icon-dark"]');
+    expect(darkIcon.attributes("src")).toBe("/spider-dark.svg");
     expect(sidebar.classes()).not.toContain("sidebar--collapsed");
 
     await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");

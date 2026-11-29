@@ -15,6 +15,7 @@ const { t } = useI18n();
 const route = useRoute();
 const ui = useUiStore();
 const spiderIcon = "/spider.svg";
+const spiderIconDark = "/spider-dark.svg";
 const { runningCount, failedCount } = useTaskActivity();
 
 const librariesQuery = useQuery({
@@ -76,6 +77,13 @@ function isActive(item: NavItem): boolean {
         class="sidebar__brand-icon"
         data-testid="sidebar-brand-icon"
         :src="spiderIcon"
+        alt=""
+        aria-hidden="true"
+      />
+      <img
+        class="sidebar__brand-icon sidebar__brand-icon--dark"
+        data-testid="sidebar-brand-icon-dark"
+        :src="spiderIconDark"
         alt=""
         aria-hidden="true"
       />
@@ -174,7 +182,8 @@ function isActive(item: NavItem): boolean {
   width: 64px;
   height: 64px;
   object-fit: contain;
-  filter: brightness(0) invert(0.66);
+  /* The SVG master is authored in amber #9C5B16 — the light-theme accent —
+     so it displays unfiltered on light surfaces. */
 }
 
 .sidebar--collapsed .sidebar__brand-icon {
@@ -182,8 +191,19 @@ function isActive(item: NavItem): boolean {
   height: 32px;
 }
 
-:global(html[data-theme="light"]) .sidebar__brand-icon {
-  filter: none;
+/* Dark surfaces show the brighter amber counterpart (#E2A24C) as a separate
+   asset, swapped by theme — keeps the brand colour instead of a gray
+   silhouette. */
+.sidebar__brand-icon--dark {
+  display: none;
+}
+
+:global(html:not([data-theme="light"])) .sidebar__brand-icon {
+  display: none;
+}
+
+:global(html:not([data-theme="light"])) .sidebar__brand-icon--dark {
+  display: block;
 }
 
 .sidebar__nav {
