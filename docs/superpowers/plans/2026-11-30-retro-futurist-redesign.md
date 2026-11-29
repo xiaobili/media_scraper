@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-30-retro-futurist-redesign-design.md`
 
+> **执行结果（2026-11-30）**：S0–S6 的 23 个任务均已执行并通过各自门禁，但页面级迁移为**部分完成**：外壳、主题、基础组件、仪表盘、媒体库/媒体源与设置框架已交付；审核页、计划页及 36 个仍带 scoped CSS 的组件待迁移。详见 spec §16。
+
 ## Global Constraints
 
 - 所有命令默认在 `frontend/` 目录执行；Node ≥ 22.12，pnpm 12.15.0。

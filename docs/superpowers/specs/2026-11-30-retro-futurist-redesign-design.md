@@ -3,7 +3,7 @@
 | 项 | 内容 |
 | --- | --- |
 | 日期 | 2026-11-30 |
-| 状态 | 已实现（2026-11-30，S0–S6 完成） |
+| 状态 | 部分实现（2026-11-30）：外壳、主题、基础组件、仪表盘、媒体库/媒体源、设置框架已交付；审核页、计划页及 36 个 scoped-style 组件仍待迁移，见 §16 |
 | 取代 | `docs/frontend-design.md` 的视觉方向（§0.1-2、§4、§6 样式行、§13 D1） |
 | 新增决策 | ADR 0012：采用 Tailwind CSS 4 + daisyUI 5，自定义主题 |
 | 术语 | [`GLOSSARY.md`](../../../GLOSSARY.md) |
@@ -320,3 +320,22 @@
 6. **顶栏写入模式**：移除全局徽标，只保留版本；可写性继续在媒体库页面按库展示。
 7. **顶栏扫描**：按媒体库数量选择直达、选择器或新建向导，不提供"扫描全部"。
 8. **默认主题**：深色只是设计与评审主目标；首次运行仍按 `system` 解析，不强制深色。
+
+## 16. 交付范围与剩余工作（2026-11-30 执行结果）
+
+**已交付**
+
+- Tailwind CSS 4 + daisyUI 5 主题与 token 桥；`ms-dark` / `ms-light`；`tokens.css` 已删除，旧变量以别名保留在 `app.css`。
+- 顶部通栏外壳、面包屑、全局扫描动作、移动与平板导航（底部工作栏到 `<lg`）。
+- 基础组件：AppButton、AppInput、Field、Banner、StatusBadge、CapabilityChips、EmptyState、ErrorState、ToastHost、Drawer、ConfirmDialog、SegmentedControl、AppPanel、StatStrip、AlertBanner。
+- 仪表盘 KPI/矩阵/右栏/任务流水；媒体库列表矩阵、详情页签、向导步骤；媒体源矩阵、表单抽屉、预检；设置页锚点导航与表单。
+- 深色为主、浅色可用；首屏主题内联脚本；Playwright 深色截图（dashboard/libraries/settings/review/plan-ledger/login）与 axe 扫描。
+
+**仍待迁移（下一次迭代）**
+
+- 审核工作台与接触印相：`ReviewPage.vue`、`ReviewQueue.vue`、`SeasonBlock.vue`、`CandidatePanel.vue`、`ConfidenceMeter.vue`、`PosterFrame.vue`、`SeriesDetailPanel.vue` 等仍以 scoped CSS 为主。
+- 计划详情与操作栏：`PlanDetailPage.vue`、`PlanActionBar.vue`、`ConfirmArm.vue`、`LedgerRow.vue`、`PlanTaskStrip.vue`、`SeriesSidecars.vue`、`SidecarChips.vue` 等。
+- 其余仍带 scoped `<style>` 的组件（约 36 个）；迁移时同步删除对应样式块。
+- `app.css` 中保留的 legacy 别名块（约 70 行）在确认无引用后删除。
+- 已迁移页面的死样式：`DashboardPage.vue` 的 shelf 样式、`LibrariesPage.vue` 的 card 样式、`TaskProgress.vue` 的 track/bar 样式。
+- 首屏浅色预览截图、PWA `theme-color` 随主题切换、面包屑实体名称、移动端品牌可访问名的持续 axe 覆盖。
