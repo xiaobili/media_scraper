@@ -163,6 +163,14 @@ afterEach(() => {
 });
 
 describe("PlansPage", () => {
+  it("renders plans in the console table", async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.get("table").classes()).toEqual(
+      expect.arrayContaining(["table", "table-sm"]),
+    );
+    expect(wrapper.findAll('[data-testid^="plan-row-"]').length).toBeGreaterThan(0);
+  });
+
   it("selects a library and loads its plans from the URL", async () => {
     const { wrapper } = await mountPage("/plans?library_id=3&status=draft&page=2&page_size=100");
     expect(plansApi.listPlanSummaries).toHaveBeenCalledWith(

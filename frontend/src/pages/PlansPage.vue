@@ -391,7 +391,7 @@ function retryPlans(): void {
 
       <template v-else>
         <div class="table-wrap">
-          <table class="data-table data-table--cards">
+          <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
                 <th>ID</th>
