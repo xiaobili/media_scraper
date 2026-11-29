@@ -143,6 +143,12 @@ async function setRoot(wrapper: Awaited<ReturnType<typeof mountPage>>["wrapper"]
 }
 
 describe("LibraryWizardPage", () => {
+  it("renders daisyUI steps", async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.get('[data-testid="wizard-steps"]').classes()).toContain("steps");
+    expect(wrapper.findAll(".step").length).toBeGreaterThanOrEqual(3);
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(sourcesApi.listSources).mockResolvedValue([localSource, openlistSource]);

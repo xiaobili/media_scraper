@@ -300,14 +300,15 @@ async function create(): Promise<void> {
     </EmptyState>
 
     <section v-else class="wizard">
-      <ol class="wizard__steps">
+      <ol class="wizard__steps steps" data-testid="wizard-steps">
         <li
           v-for="(label, index) in stepLabels"
           :key="label"
-          :class="{ 'is-current': step === index + 1, 'is-done': step > index + 1 }"
+          class="step"
+          :class="{ 'step-primary': step >= index + 1 }"
+          :data-content="index + 1"
           :aria-current="step === index + 1 ? 'step' : undefined"
         >
-          <span class="wizard__step-number">{{ index + 1 }}</span>
           {{ label }}
         </li>
       </ol>
@@ -526,41 +527,6 @@ async function create(): Promise<void> {
   max-width: 720px;
 }
 
-.wizard__steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--text-faint);
-  font-size: var(--text-sm);
-}
-
-.wizard__steps li {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.wizard__steps li.is-current {
-  color: var(--text);
-}
-
-.wizard__steps li.is-done {
-  color: var(--success);
-}
-
-.wizard__step-number {
-  display: inline-flex;
-  width: 22px;
-  height: 22px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
 
 .wizard__body,
 .wizard__section {
