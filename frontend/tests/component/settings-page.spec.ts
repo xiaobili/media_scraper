@@ -70,6 +70,12 @@ beforeEach(() => {
 });
 
 describe("settings page", () => {
+  it("uses an in-page anchor nav instead of a sidebar", () => {
+    const wrapper = mountPage();
+    expect(wrapper.find('[data-testid="settings-nav"]').exists()).toBe(true);
+    expect(wrapper.find(".sidebar").exists()).toBe(false);
+  });
+
   it("renders every section with the current user and version", async () => {
     const wrapper = mountPage();
     const session = useSessionStore();

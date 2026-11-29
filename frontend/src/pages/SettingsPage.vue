@@ -50,6 +50,16 @@ const settingsError = computed(() =>
   settingsQuery.error.value ? normalizeError(settingsQuery.error.value) : null,
 );
 
+const settingsSections = [
+  { id: "account", labelKey: "settings.sections.account" },
+  { id: "providers", labelKey: "settings.sections.providers" },
+  { id: "proxy", labelKey: "settings.sections.proxy" },
+  { id: "cache", labelKey: "settings.sections.cache" },
+  { id: "appearance", labelKey: "settings.sections.appearance" },
+  { id: "system", labelKey: "settings.sections.system" },
+  { id: "about", labelKey: "settings.sections.about" },
+];
+
 function onSettingsSaved(saved: Settings): void {
   queryClient.setQueryData(queryKeys.settings, saved);
 }
@@ -61,6 +71,14 @@ function onSettingsSaved(saved: Settings): void {
       <h1>{{ t("settings.title") }}</h1>
       <p class="settings-page__description">{{ t("settings.description") }}</p>
     </header>
+
+    <nav data-testid="settings-nav" class="overflow-x-auto">
+      <ul class="menu menu-horizontal gap-1 rounded-xs border border-line bg-base-200 p-1">
+        <li v-for="section in settingsSections" :key="section.id">
+          <a :href="`#${section.id}`" class="text-xs">{{ t(section.labelKey) }}</a>
+        </li>
+      </ul>
+    </nav>
 
     <SettingsSection id="account" :title="t('settings.sections.account')">
       <AccountSettings />
