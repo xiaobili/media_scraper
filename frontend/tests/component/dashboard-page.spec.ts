@@ -226,6 +226,30 @@ afterEach(() => {
 });
 
 describe("DashboardPage", () => {
+  it("renders five real KPI cells", async () => {
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.get('[data-testid="kpi-review"]').text()).toContain("18");
+    expect(wrapper.get('[data-testid="kpi-plans"]').text()).toContain("2");
+    expect(wrapper.get('[data-testid="kpi-running"]').text()).toContain("1");
+    expect(wrapper.get('[data-testid="kpi-failed"]').text()).toContain("1");
+    expect(wrapper.get('[data-testid="kpi-libraries"]').text()).toContain("2");
+  });
+
+  it("shows a danger banner only when failed tasks exist", async () => {
+    const { wrapper } = await mountPage();
+    expect(wrapper.get('[data-testid="dashboard-alert"]').classes()).toContain("alert-error");
+
+    vi.mocked(tasksApi.listTasks).mockImplementation(async (filters) => {
+      if (filters?.status === "failed") {
+        return { items: [], total: 0, page: 1, page_size: 5 };
+      }
+      return { items: [runningTask], total: 1, page: 1, page_size: 5 };
+    });
+    const { wrapper: quiet } = await mountPage();
+    expect(quiet.find('[data-testid="dashboard-alert"]').exists()).toBe(false);
+  });
+
   it("renders the work queue counts and ordering", async () => {
     const { wrapper } = await mountPage();
 

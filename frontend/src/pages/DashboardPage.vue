@@ -9,11 +9,13 @@ import { queryKeys } from "@/api/query-keys";
 import { listPlanSummaries } from "@/api/plans";
 import { listSources } from "@/api/sources";
 import { listTasks } from "@/api/tasks";
+import AlertBanner from "@/components/base/AlertBanner.vue";
 import AppButton from "@/components/base/AppButton.vue";
 import EmptyState from "@/components/base/EmptyState.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import PathText from "@/components/base/PathText.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
+import StatStrip, { type StatItem } from "@/components/base/StatStrip.vue";
 import RelativeTime from "@/components/base/RelativeTime.vue";
 import TaskDrawer from "@/components/tasks/TaskDrawer.vue";
 import TaskProgress from "@/components/tasks/TaskProgress.vue";
@@ -72,6 +74,38 @@ const queueLoading = computed(
 const queueError = computed(() =>
   Boolean(runningQuery.error.value || failedQuery.error.value || plansQuery.error.value),
 );
+
+const kpiItems = computed<StatItem[]>(() => [
+  {
+    key: "review",
+    label: t("dashboard.reviewPending"),
+    value: countText(reviewPending.value, Boolean(librariesQuery.error.value)),
+    tone: (reviewPending.value ?? 0) > 0 ? "warning" : "default",
+  },
+  {
+    key: "plans",
+    label: t("dashboard.draftPlans"),
+    value: countText(draftCount.value, Boolean(plansQuery.error.value)),
+  },
+  {
+    key: "running",
+    label: t("dashboard.running"),
+    value: countText(runningCount.value, Boolean(runningQuery.error.value)),
+  },
+  {
+    key: "failed",
+    label: t("dashboard.failed"),
+    value: countText(failedCount.value, Boolean(failedQuery.error.value)),
+    tone: (failedCount.value ?? 0) > 0 ? "danger" : "default",
+  },
+  {
+    key: "libraries",
+    label: t("nav.libraries"),
+    value: librariesQuery.isPending.value
+      ? t("common.loading")
+      : countText(libraries.value.length, Boolean(librariesQuery.error.value)),
+  },
+]);
 
 const reviewPending = computed<number | undefined>(() => {
   if (!librariesQuery.data.value) return undefined;
@@ -169,6 +203,17 @@ function onDrawerOpen(open: boolean): void {
     />
 
     <template v-else>
+      <AlertBanner
+        v-if="failedCount && failedCount > 0"
+        data-testid="dashboard-alert"
+        tone="danger"
+        :title="t('dashboard.failed')"
+      >
+        {{ t("dashboard.failedBanner", { count: failedCount }) }}
+      </AlertBanner>
+
+      <StatStrip :items="kpiItems" />
+
       <section class="dashboard__section" aria-labelledby="dashboard-queue-title">
         <h2 id="dashboard-queue-title">{{ t("dashboard.workQueue") }}</h2>
 
