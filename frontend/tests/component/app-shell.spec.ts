@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { i18n } from "@/i18n";
 import AppShell from "@/components/shell/AppShell.vue";
 import { useSessionStore } from "@/stores/session";
-import { useUiStore } from "@/stores/ui";
 
 vi.mock("@/api/auth", () => ({
   getMe: vi.fn(),
@@ -154,7 +153,10 @@ describe("AppShell", () => {
     expect(wrapper.get(".skip-link").attributes("href")).toBe("#main");
     expect(wrapper.get("nav[aria-label]")).toBeTruthy();
     expect(wrapper.get("main#main")).toBeTruthy();
-    expect(wrapper.get('a[aria-current="page"]').text()).toContain("仪表盘");
+    expect(wrapper.find('[data-testid="top-nav"]').exists()).toBe(true);
+    expect(wrapper.find(".sidebar").exists()).toBe(false);
+    expect(wrapper.find('[data-testid="nav-dashboard"]').exists()).toBe(true);
+    expect(wrapper.get('[data-testid="nav-dashboard"]').attributes("aria-current")).toBe("page");
     expect(wrapper.text()).toContain("任务中心");
     expect(wrapper.get('[data-testid="activity-pill"]').text()).toContain("空闲");
     expect(wrapper.text()).toContain("admin");
@@ -222,7 +224,7 @@ describe("AppShell", () => {
 
   it("highlights review and not libraries on the review route", async () => {
     const { wrapper } = await mountShell("/libraries/3/review");
-    const active = wrapper.get(".sidebar").findAll('a[aria-current="page"]');
+    const active = wrapper.get('[data-testid="top-nav"]').findAll('a[aria-current="page"]');
     expect(active).toHaveLength(1);
     expect(active[0]!.text()).toContain("审核");
     expect(active[0]!.text()).not.toContain("媒体库");
@@ -239,7 +241,7 @@ describe("AppShell", () => {
 
   it("highlights the library section on nested asset routes", async () => {
     const { wrapper } = await mountShell("/libraries/1");
-    const active = wrapper.get(".sidebar").findAll('a[aria-current="page"]');
+    const active = wrapper.get('[data-testid="top-nav"]').findAll('a[aria-current="page"]');
     expect(active).toHaveLength(1);
     expect(active[0]!.text()).toContain("媒体库");
   });
@@ -259,43 +261,22 @@ describe("AppShell", () => {
     expect(router.currentRoute.value.name).toBe("login");
   });
 
-  it("collapses the sidebar through the navigation control", async () => {
+  it("renders the brand mark in the top navigation", async () => {
     const { wrapper } = await mountShell();
-    const ui = useUiStore();
-    expect(ui.sidebarCollapsed).toBe(false);
-
-    await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
-    expect(ui.sidebarCollapsed).toBe(true);
-  });
-
-  it("hides navigation badges when the sidebar is collapsed", async () => {
-    const { wrapper } = await mountShell();
-    expect(wrapper.find('[data-testid="review-badge"]').exists()).toBe(true);
-
-    await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
-
-    expect(wrapper.find('[data-testid="review-badge"]').exists()).toBe(false);
-  });
-
-  it("renders the spider mark as an icon-only sidebar brand and sizes it by sidebar state", async () => {
-    const { wrapper } = await mountShell();
-    const brand = wrapper.get('[data-testid="sidebar-brand"]');
-    const icon = brand.get('[data-testid="sidebar-brand-icon"]');
-    const sidebar = wrapper.get(".sidebar");
+    const brand = wrapper.get('[data-testid="brand"]');
+    const icon = brand.get('[data-testid="brand-icon"]');
 
     expect(icon.attributes("src")).toBe("/spider.svg");
     expect(icon.attributes("alt")).toBe("");
     expect(icon.attributes("aria-hidden")).toBe("true");
-    expect(brand.text().trim()).toBe("");
-    expect(icon.classes()).toContain("sidebar__brand-icon");
-    const darkIcon = brand.get('[data-testid="sidebar-brand-icon-dark"]');
-    expect(darkIcon.attributes("src")).toBe("/spider-dark.svg");
-    expect(sidebar.classes()).not.toContain("sidebar--collapsed");
+  });
 
-    await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
+  it("shows the app version when the session exposes it", async () => {
+    const { wrapper, pinia } = await mountShell();
+    useSessionStore(pinia).version = "0.1.0";
+    await flushPromises();
 
-    expect(sidebar.classes()).toContain("sidebar--collapsed");
-    expect(icon.classes()).toContain("sidebar__brand-icon");
+    expect(wrapper.get('[data-testid="shell-version"]').text()).toContain("0.1.0");
   });
 
   it("hides logout when authentication is disabled", async () => {

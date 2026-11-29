@@ -50,13 +50,17 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <nav class="mobile-tab-bar" data-testid="mobile-tab-bar" :aria-label="t('mobile.menu')">
+  <nav
+    data-testid="mobile-tab-bar"
+    class="mobile-tab-bar fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-base-100 pb-[env(safe-area-inset-bottom)] sm:hidden"
+    :aria-label="t('mobile.menu')"
+  >
     <RouterLink
       v-for="item in mainItems"
       :key="item.id"
       :to="item.path"
-      class="mobile-tab-bar__item"
-      :class="{ 'is-active': isActive(item.id) }"
+      class="mobile-tab-bar__item flex min-h-14 flex-col items-center justify-center gap-0.5 text-2xs"
+      :class="isActive(item.id) ? 'text-primary' : 'text-muted'"
       :data-testid="`mobile-tab-${item.id}`"
       :aria-current="isActive(item.id) ? 'page' : undefined"
     >
@@ -66,7 +70,7 @@ async function logout(): Promise<void> {
 
     <button
       type="button"
-      class="mobile-tab-bar__item"
+      class="mobile-tab-bar__item flex min-h-14 flex-col items-center justify-center gap-0.5 text-2xs text-muted"
       data-testid="mobile-tab-more"
       :aria-expanded="moreOpen"
       aria-controls="mobile-more"
@@ -84,12 +88,12 @@ async function logout(): Promise<void> {
     placement="bottom"
     @update:open="moreOpen = $event"
   >
-    <nav id="mobile-more" class="mobile-more" :aria-label="t('mobile.menu')">
+    <nav id="mobile-more" class="grid gap-1" :aria-label="t('mobile.menu')">
       <RouterLink
         v-for="link in moreLinks"
         :key="link.id"
         :to="link.path"
-        class="mobile-more__link"
+        class="flex min-h-11 items-center rounded-xs px-3 text-sm hover:bg-base-300"
         :data-testid="`mobile-more-${link.id}`"
         @click="closeMore"
       >
@@ -98,7 +102,7 @@ async function logout(): Promise<void> {
       <button
         v-if="!session.authDisabled"
         type="button"
-        class="mobile-more__logout"
+        class="btn btn-ghost btn-sm mt-2 justify-start text-error"
         data-testid="mobile-more-logout"
         @click="logout"
       >
@@ -107,87 +111,3 @@ async function logout(): Promise<void> {
     </nav>
   </Drawer>
 </template>
-
-<style scoped>
-.mobile-tab-bar {
-  display: none;
-}
-
-.mobile-more {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.mobile-more__link {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border-bottom: 1px solid var(--line);
-  color: var(--text);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.mobile-more__link:hover {
-  background: var(--surface-1);
-}
-
-.mobile-more__logout {
-  min-height: 44px;
-  margin-top: var(--space-2);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: transparent;
-  color: var(--danger);
-  text-align: left;
-  cursor: pointer;
-}
-
-@media (max-width: 639px) {
-  .mobile-tab-bar {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 15;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border-top: 1px solid var(--line);
-    background: var(--surface-1);
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .mobile-tab-bar__item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    min-height: 56px;
-    padding: var(--space-1);
-    border: 0;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: var(--text-2xs);
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .mobile-tab-bar__item.is-active {
-    color: var(--text);
-  }
-
-  .mobile-tab-bar__item.is-active::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    width: 24px;
-    height: 2px;
-    background: var(--accent);
-  }
-
-  .mobile-tab-bar__item {
-    position: relative;
-  }
-}
-</style>

@@ -40,16 +40,14 @@ describe("ui store", () => {
     expect(other.themePreference).toBe("system");
   });
 
-  it("persists theme, density and sidebar state", () => {
+  it("persists theme and density", () => {
     const ui = useUiStore();
     ui.init();
     ui.setTheme("light");
     ui.setDensity("compact");
-    ui.toggleSidebar();
 
     expect(localStorage.getItem("ms.theme")).toBe("light");
     expect(localStorage.getItem("ms.density")).toBe("compact");
-    expect(localStorage.getItem("ms.sidebarCollapsed")).toBe("1");
     expect(document.documentElement.dataset.theme).toBe("ms-light");
     expect(document.documentElement.dataset.density).toBe("compact");
   });

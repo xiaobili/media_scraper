@@ -4,16 +4,14 @@ import { useI18n } from "vue-i18n";
 import { RouterView } from "vue-router";
 import { useTaskEvents } from "@/composables/useTaskEvents";
 import { isEditableTarget } from "@/lib/review";
-import { useUiStore } from "@/stores/ui";
 import ToastHost from "@/components/base/ToastHost.vue";
+import Breadcrumbs from "./Breadcrumbs.vue";
 import CommandPalette from "./CommandPalette.vue";
 import MobileTabBar from "./MobileTabBar.vue";
 import ShortcutsDialog from "./ShortcutsDialog.vue";
-import SidebarNav from "./SidebarNav.vue";
-import TopStrip from "./TopStrip.vue";
+import TopNav from "./TopNav.vue";
 
 const { t } = useI18n();
-const ui = useUiStore();
 useTaskEvents();
 
 const commandOpen = ref(false);
@@ -37,14 +35,12 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 
 <template>
   <a class="skip-link" href="#main">{{ t("app.skipToContent") }}</a>
-  <div class="app-shell" :class="{ 'app-shell--collapsed': ui.sidebarCollapsed }">
-    <SidebarNav />
-    <div class="app-shell__body">
-      <TopStrip @open-command="commandOpen = true" />
-      <main id="main" class="app-shell__main" tabindex="-1">
-        <RouterView />
-      </main>
-    </div>
+  <div class="app-shell console-grid min-h-screen bg-base-100">
+    <TopNav @open-command="commandOpen = true" />
+    <Breadcrumbs />
+    <main id="main" class="app-shell__main min-w-0 pb-24 sm:pb-0" tabindex="-1">
+      <RouterView />
+    </main>
     <ToastHost />
     <CommandPalette v-model:open="commandOpen" />
     <ShortcutsDialog v-model:open="shortcutsOpen" />
@@ -55,61 +51,18 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 <style scoped>
 .skip-link {
   position: fixed;
-  top: var(--space-3);
-  left: var(--space-3);
-  z-index: 30;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
+  top: 12px;
+  left: 12px;
+  z-index: 50;
+  padding: 8px 12px;
+  border: 1px solid var(--ms-line-strong);
+  border-radius: 2px;
+  background: var(--color-base-300);
+  color: var(--color-base-content);
   transform: translateY(-200%);
 }
 
 .skip-link:focus {
   transform: translateY(0);
-}
-
-.app-shell {
-  display: grid;
-  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
-  min-height: 100vh;
-  background: var(--bg);
-}
-
-.app-shell--collapsed {
-  grid-template-columns: var(--sidebar-collapsed) minmax(0, 1fr);
-}
-
-.app-shell__body {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.app-shell__main {
-  flex: 1;
-  min-width: 0;
-}
-
-@media (max-width: 1023px) {
-  .app-shell {
-    grid-template-columns: var(--sidebar-collapsed) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 639px) {
-  .app-shell {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .app-shell__body {
-    order: 1;
-  }
-
-  .app-shell__main {
-    padding-bottom: 88px;
-  }
 }
 </style>

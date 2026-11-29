@@ -47,6 +47,13 @@
     "review": "审核",
     "plans": "执行计划"
   },
+  "shell": {
+    "status": {
+      "nominal": "系统正常",
+      "running": "运行中 {count}",
+      "failed": "失败 {count}"
+    }
+  },
   "auth": {
     "loginTitle": "登录",
     "setupTitle": "创建管理员账号",

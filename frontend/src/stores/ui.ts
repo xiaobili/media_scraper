@@ -7,7 +7,6 @@ export type Density = "compact" | "comfortable";
 
 const THEME_KEY = "ms.theme";
 const DENSITY_KEY = "ms.density";
-const SIDEBAR_KEY = "ms.sidebarCollapsed";
 
 const THEME_VALUES: readonly ThemePreference[] = ["system", "dark", "light"];
 const DENSITY_VALUES: readonly Density[] = ["compact", "comfortable"];
@@ -47,7 +46,6 @@ function isDensity(value: string | null): value is Density {
 export const useUiStore = defineStore("ui", () => {
   const themePreference = ref<ThemePreference>("system");
   const density = ref<Density>("compact");
-  const sidebarCollapsed = ref(false);
   const systemPrefersDark = ref(true);
 
   let started = false;
@@ -79,8 +77,6 @@ export const useUiStore = defineStore("ui", () => {
     const storedDensity = readStorage(DENSITY_KEY);
     if (isDensity(storedDensity)) density.value = storedDensity;
 
-    sidebarCollapsed.value = readStorage(SIDEBAR_KEY) === "1";
-
     if (typeof window !== "undefined" && typeof window.matchMedia === "function") {
       mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
       systemPrefersDark.value = mediaQuery.matches;
@@ -106,19 +102,12 @@ export const useUiStore = defineStore("ui", () => {
     applyDensity();
   }
 
-  function toggleSidebar(): void {
-    sidebarCollapsed.value = !sidebarCollapsed.value;
-    writeStorage(SIDEBAR_KEY, sidebarCollapsed.value ? "1" : "0");
-  }
-
   return {
     themePreference,
     density,
-    sidebarCollapsed,
     resolvedTheme,
     init,
     setTheme,
     setDensity,
-    toggleSidebar,
   };
 });
