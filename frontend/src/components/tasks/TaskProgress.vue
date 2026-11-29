@@ -34,6 +34,14 @@ const tone = computed<Tone>(() => {
   }
 });
 
+const progressClass: Record<Tone, string> = {
+  success: "progress-success",
+  info: "progress-info",
+  warning: "progress-warning",
+  danger: "progress-error",
+  muted: "progress-neutral",
+};
+
 const label = computed(() => {
   if (props.status === "pending") return t("taskProgress.pending");
   if (indeterminate.value) return t("taskProgress.indeterminate");
@@ -58,19 +66,17 @@ const label = computed(() => {
     :data-tone="tone"
     :class="{ 'task-progress--indeterminate': indeterminate }"
   >
-    <div
-      class="task-progress__track"
+    <progress
+      class="progress h-0.5 w-full"
+      :class="progressClass[tone]"
       role="progressbar"
       :aria-label="t(taskStatusLabelKey(status))"
       aria-valuemin="0"
       aria-valuemax="100"
-      :aria-valuenow="percent"
-    >
-      <span
-        class="task-progress__bar"
-        :style="indeterminate ? undefined : { width: `${percent}%` }"
-      />
-    </div>
+      :aria-valuenow="indeterminate ? undefined : percent"
+      :value="indeterminate ? undefined : percent"
+      max="100"
+    />
     <p class="task-progress__label">{{ label }}</p>
   </div>
 </template>

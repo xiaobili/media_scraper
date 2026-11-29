@@ -18,6 +18,7 @@ describe("TaskProgress", () => {
     });
 
     const bar = wrapper.get('[role="progressbar"]');
+    expect(wrapper.find(".progress").exists()).toBe(true);
     expect(bar.attributes("aria-valuenow")).toBe("72");
     expect(bar.attributes("aria-valuemin")).toBe("0");
     expect(bar.attributes("aria-valuemax")).toBe("100");
