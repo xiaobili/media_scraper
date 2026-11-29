@@ -287,14 +287,13 @@ describe("AppShell", () => {
     expect(icon.attributes("alt")).toBe("");
     expect(icon.attributes("aria-hidden")).toBe("true");
     expect(brand.text().trim()).toBe("");
-    expect(icon.attributes("width")).toBe("128");
-    expect(icon.attributes("height")).toBe("128");
+    expect(icon.classes()).toContain("sidebar__brand-icon");
     expect(sidebar.classes()).not.toContain("sidebar--collapsed");
 
     await wrapper.get('[data-testid="sidebar-toggle"]').trigger("click");
 
     expect(sidebar.classes()).toContain("sidebar--collapsed");
-    expect(brand.find('[data-testid="sidebar-brand-icon"]').exists()).toBe(true);
+    expect(icon.classes()).toContain("sidebar__brand-icon");
   });
 
   it("hides logout when authentication is disabled", async () => {

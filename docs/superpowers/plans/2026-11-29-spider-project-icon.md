@@ -1,5 +1,7 @@
 # Spider Project Icon Implementation Plan
 
+> **Superseded:** This plan describes the original spider silhouette and integration work. Follow [2026-11-29-spider-mark-redesign.md](./2026-11-29-spider-mark-redesign.md) for the approved redesign.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Use the supplied spider SVG as the browser favicon and as an icon-only sidebar mark sized to the sidebar state.

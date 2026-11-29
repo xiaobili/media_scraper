@@ -14,6 +14,7 @@ import { useUiStore } from "@/stores/ui";
 const { t } = useI18n();
 const route = useRoute();
 const ui = useUiStore();
+const spiderIcon = "/spider.svg";
 const { runningCount, failedCount } = useTaskActivity();
 
 const librariesQuery = useQuery({
@@ -74,7 +75,7 @@ function isActive(item: NavItem): boolean {
       <img
         class="sidebar__brand-icon"
         data-testid="sidebar-brand-icon"
-        src="/spider.svg"
+        :src="spiderIcon"
         alt=""
         aria-hidden="true"
       />

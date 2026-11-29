@@ -1,5 +1,7 @@
 # Spider Project Icon Design
 
+> **Superseded:** This document describes the original spider silhouette and integration work. The approved redesign and current direction are documented in [2026-11-29-spider-mark-redesign-design.md](./2026-11-29-spider-mark-redesign-design.md).
+
 ## Intent
 
 Use the provided spider graphic to add a visual identifier to the browser tab
