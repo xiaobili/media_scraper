@@ -52,7 +52,7 @@ async function logout(): Promise<void> {
 <template>
   <nav
     data-testid="mobile-tab-bar"
-    class="mobile-tab-bar fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-base-100 pb-[env(safe-area-inset-bottom)] sm:hidden"
+    class="mobile-tab-bar fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-base-100 pb-[env(safe-area-inset-bottom)] lg:hidden"
     :aria-label="t('mobile.menu')"
   >
     <RouterLink

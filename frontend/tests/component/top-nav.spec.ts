@@ -67,6 +67,8 @@ describe("TopNav", () => {
 
     expect(wrapper.find('[data-testid="top-nav"]').exists()).toBe(true);
     expect(wrapper.get('[data-testid="brand-icon"]').attributes("src")).toBe("/spider.svg");
+    expect(wrapper.get('[data-testid="brand"]').attributes("aria-label")).toBeTruthy();
+    expect(wrapper.find("nav[aria-label]").exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-dashboard"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-review"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-libraries"]').exists()).toBe(true);

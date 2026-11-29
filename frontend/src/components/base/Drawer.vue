@@ -59,11 +59,11 @@ function requestClose(): void {
     <DialogPortal>
       <DialogOverlay class="drawer-overlay fixed inset-0 z-30 bg-base-100/80" />
       <DialogContent
-        class="drawer modal modal-open"
+        class="modal modal-open"
         :class="[`drawer--${placement}`, placementClass]"
         aria-modal="true"
       >
-        <div class="modal-box flex flex-col bg-base-300 p-0" :class="boxClass">
+        <div class="modal-box flex flex-col bg-base-300 p-0 shadow-none" :class="boxClass">
           <header class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
             <div class="grid gap-1">
               <DialogTitle class="text-lg font-semibold">{{ title }}</DialogTitle>

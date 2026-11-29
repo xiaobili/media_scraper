@@ -27,6 +27,14 @@ describe("ui store", () => {
     expect(document.documentElement.dataset.theme).toBe("ms-dark");
   });
 
+  it("resolves system light to ms-light", () => {
+    installMatchMedia(false);
+    const ui = useUiStore();
+    ui.init();
+    expect(ui.resolvedTheme).toBe("light");
+    expect(document.documentElement.dataset.theme).toBe("ms-light");
+  });
+
   it("restores a stored preference and ignores invalid values", () => {
     localStorage.setItem("ms.theme", "light");
     const ui = useUiStore();

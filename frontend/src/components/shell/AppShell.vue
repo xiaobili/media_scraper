@@ -38,7 +38,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   <div class="app-shell console-grid min-h-screen bg-base-100">
     <TopNav @open-command="commandOpen = true" />
     <Breadcrumbs />
-    <main id="main" class="app-shell__main min-w-0 pb-24 sm:pb-0" tabindex="-1">
+    <main id="main" class="app-shell__main min-w-0 pb-24 lg:pb-0" tabindex="-1">
       <RouterView />
     </main>
     <ToastHost />

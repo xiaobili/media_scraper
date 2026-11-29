@@ -46,6 +46,7 @@ describe("ConfirmDialog", () => {
     const wrapper = await mountDialog();
     expect(document.querySelector(".modal")).not.toBeNull();
     expect(document.querySelector(".modal-box")).not.toBeNull();
+    expect(document.querySelector(".modal-box")?.className).toContain("shadow-none");
     expect(confirmButton().disabled).toBe(true);
 
     await typeConfirmation("剧集");

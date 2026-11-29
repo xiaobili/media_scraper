@@ -71,7 +71,12 @@ function badgeFor(item: NavItem): NavBadge | null {
   >
     <div class="navbar min-h-14 gap-3 px-4">
       <div class="navbar-start gap-3">
-        <RouterLink data-testid="brand" to="/" class="flex items-center gap-2">
+        <RouterLink
+          data-testid="brand"
+          to="/"
+          :aria-label="t('app.name')"
+          class="flex items-center gap-2"
+        >
           <img
             data-testid="brand-icon"
             :src="brandIcon"
@@ -92,51 +97,53 @@ function badgeFor(item: NavItem): NavBadge | null {
       </div>
 
       <div class="navbar-center hidden lg:flex">
-        <ul class="menu menu-horizontal gap-1 p-0">
-          <li v-for="item in primaryNav" :key="item.name">
-            <RouterLink
-              :to="item.path"
-              :data-testid="`nav-${item.name}`"
-              :aria-current="isActive(item) ? 'page' : undefined"
-              class="btn btn-ghost btn-sm gap-2"
-              :class="{ 'btn-active': isActive(item) }"
-            >
-              <component :is="item.icon" :size="16" aria-hidden="true" />
-              <span>{{ t(item.labelKey) }}</span>
-              <span
-                v-if="badgeFor(item)"
-                :data-testid="badgeTestId[item.badge!]"
-                class="badge badge-xs"
-                :class="badgeClass[badgeFor(item)!.tone]"
-                :data-tone="badgeFor(item)!.tone"
+        <nav :aria-label="t('nav.primary')">
+          <ul class="menu menu-horizontal gap-1 p-0">
+            <li v-for="item in primaryNav" :key="item.name">
+              <RouterLink
+                :to="item.path"
+                :data-testid="`nav-${item.name}`"
+                :aria-current="isActive(item) ? 'page' : undefined"
+                class="btn btn-ghost btn-sm gap-2"
+                :class="{ 'btn-active': isActive(item) }"
               >
-                {{ badgeFor(item)!.count > 99 ? "99+" : badgeFor(item)!.count }}
-              </span>
-            </RouterLink>
-          </li>
-          <li>
-            <details class="dropdown">
-              <summary class="btn btn-ghost btn-sm gap-1">
-                <span>{{ t("nav.assets") }}</span>
-                <ChevronDown :size="14" aria-hidden="true" />
-              </summary>
-              <ul
-                class="dropdown-content menu z-30 mt-2 w-52 rounded-xs border border-line bg-base-200 p-2"
-              >
-                <li v-for="item in assetNav" :key="item.name">
-                  <RouterLink
-                    :to="item.path"
-                    :data-testid="`nav-${item.name}`"
-                    :aria-current="isActive(item) ? 'page' : undefined"
-                  >
-                    <component :is="item.icon" :size="16" aria-hidden="true" />
-                    <span>{{ t(item.labelKey) }}</span>
-                  </RouterLink>
-                </li>
-              </ul>
-            </details>
-          </li>
-        </ul>
+                <component :is="item.icon" :size="16" aria-hidden="true" />
+                <span>{{ t(item.labelKey) }}</span>
+                <span
+                  v-if="badgeFor(item)"
+                  :data-testid="badgeTestId[item.badge!]"
+                  class="badge badge-xs"
+                  :class="badgeClass[badgeFor(item)!.tone]"
+                  :data-tone="badgeFor(item)!.tone"
+                >
+                  {{ badgeFor(item)!.count > 99 ? "99+" : badgeFor(item)!.count }}
+                </span>
+              </RouterLink>
+            </li>
+            <li>
+              <details class="dropdown">
+                <summary class="btn btn-ghost btn-sm gap-1">
+                  <span>{{ t("nav.assets") }}</span>
+                  <ChevronDown :size="14" aria-hidden="true" />
+                </summary>
+                <ul
+                  class="dropdown-content menu z-30 mt-2 w-52 rounded-xs border border-line bg-base-200 p-2"
+                >
+                  <li v-for="item in assetNav" :key="item.name">
+                    <RouterLink
+                      :to="item.path"
+                      :data-testid="`nav-${item.name}`"
+                      :aria-current="isActive(item) ? 'page' : undefined"
+                    >
+                      <component :is="item.icon" :size="16" aria-hidden="true" />
+                      <span>{{ t(item.labelKey) }}</span>
+                    </RouterLink>
+                  </li>
+                </ul>
+              </details>
+            </li>
+          </ul>
+        </nav>
       </div>
 
       <div class="navbar-end gap-1">

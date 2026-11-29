@@ -442,4 +442,10 @@ test("console snapshots", async ({ page }) => {
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
     ),
   ).toBe(true);
+  await expectNoSeriousViolations(page, "mobile libraries");
+
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto("/libraries");
+  await expect(page.getByTestId("mobile-tab-bar")).toBeVisible();
+  await expectNoSeriousViolations(page, "tablet libraries");
 });

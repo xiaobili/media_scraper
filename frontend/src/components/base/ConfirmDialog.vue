@@ -59,7 +59,7 @@ function confirm(): void {
     <AlertDialogPortal>
       <AlertDialogOverlay class="confirm-overlay fixed inset-0 z-40 bg-base-100/80" />
       <AlertDialogContent class="confirm modal modal-open modal-middle">
-        <div class="modal-box grid gap-4 rounded-xs border border-line bg-base-300">
+        <div class="modal-box grid gap-4 rounded-xs border border-line bg-base-300 shadow-none">
           <AlertDialogTitle class="text-lg font-semibold">{{ title }}</AlertDialogTitle>
           <AlertDialogDescription class="text-sm text-muted">
             {{ description }}

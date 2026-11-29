@@ -9,6 +9,21 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#020D15" />
+    <script>
+      (() => {
+        try {
+          const stored = localStorage.getItem("ms.theme");
+          const preference = stored === "dark" || stored === "light" ? stored : "system";
+          const dark =
+            preference === "dark" ||
+            (preference === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "ms-dark" : "ms-light";
+          document.documentElement.dataset.colorScheme = dark ? "dark" : "light";
+        } catch {
+          document.documentElement.dataset.theme = "ms-dark";
+        }
+      })();
+    </script>
     <title>Media Scraper · 媒体库整理与刮削</title>
   </head>
   <body>
