@@ -16,4 +16,15 @@ describe("DevTokensPage", () => {
     expect(wrapper.find('[data-theme="ms-dark"]').exists()).toBe(true);
     expect(wrapper.find('[data-theme="ms-light"]').exists()).toBe(true);
   });
+
+  it("previews current theme tokens without removed aliases", () => {
+    const wrapper = mount(DevTokensPage, { global: { plugins: [i18n] } });
+    const html = wrapper.html();
+
+    expect(html).toContain("var(--color-base-100)");
+    expect(html).toContain("var(--ms-line)");
+    expect(html).not.toContain("var(--bg)");
+    expect(html).not.toContain("var(--space-");
+    expect(html).not.toContain("var(--radius-0)");
+  });
 });

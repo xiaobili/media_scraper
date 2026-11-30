@@ -146,7 +146,7 @@
     background-size: 48px 48px;
   }
 
-  .review-queue__reveal tbody tr {
+  .review-queue__reveal tr {
     animation: review-row-reveal 320ms ease-out both;
   }
 }
@@ -162,7 +162,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .review-queue__reveal tbody tr {
+  .review-queue__reveal tr {
     animation: none;
   }
 }

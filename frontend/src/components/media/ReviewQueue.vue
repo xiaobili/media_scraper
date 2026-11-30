@@ -165,12 +165,14 @@ defineExpose({ focusSearch });
       <table class="data-table data-table--cards table table-sm">
         <thead>
           <tr>
-            <th class="w-8" />
-            <th class="w-10">{{ t("review.columnIndex") }}</th>
-            <th class="w-12">{{ t("review.columnPoster") }}</th>
-            <th>{{ t("review.columnSeries") }}</th>
-            <th>{{ t("review.columnConfidence") }}</th>
-            <th>{{ t("review.columnState") }}</th>
+            <th scope="col" class="w-8">
+              <span class="sr-only">{{ t("review.columnSelect") }}</span>
+            </th>
+            <th scope="col" class="w-10">{{ t("review.columnIndex") }}</th>
+            <th scope="col" class="w-12">{{ t("review.columnPoster") }}</th>
+            <th scope="col">{{ t("review.columnSeries") }}</th>
+            <th scope="col">{{ t("review.columnConfidence") }}</th>
+            <th scope="col">{{ t("review.columnState") }}</th>
           </tr>
         </thead>
         <tbody :class="{ 'review-queue__reveal': revealed }">

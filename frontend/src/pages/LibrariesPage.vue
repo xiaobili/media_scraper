@@ -207,7 +207,7 @@ async function confirmDelete(): Promise<void> {
       @update:open="onDeleteOpenChange"
       @confirm="confirmDelete"
     >
-      <p v-if="deleteError" class="text-danger" role="alert">
+      <p v-if="deleteError" class="text-error" role="alert">
         {{ deleteError }}
       </p>
     </ConfirmDialog>

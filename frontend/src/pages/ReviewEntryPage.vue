@@ -87,7 +87,7 @@ function openLibrary(id: number): void {
         class="review-entry__row flex items-center justify-between gap-4 border-b border-line py-3"
       >
         <div class="grid gap-1">
-          <p class="text-md font-medium">{{ library.name }}</p>
+          <p class="text-base font-medium">{{ library.name }}</p>
           <p class="text-sm text-muted">
             {{ t("review.entryPending", { count: formatCount(library.stats.review_pending) }) }}
           </p>

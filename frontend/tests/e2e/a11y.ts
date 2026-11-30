@@ -10,7 +10,9 @@ export async function expectNoSeriousViolations(page: Page, name: string): Promi
     blocking.length === 0
       ? null
       : await page.evaluate(() => {
-          const element = document.querySelector(".series-row__index");
+          const element = document.querySelector(
+            '[data-testid^="series-row-"] td[aria-hidden="true"]',
+          );
           return {
             theme: document.documentElement.dataset.theme,
             faint: getComputedStyle(document.documentElement).getPropertyValue("--text-faint"),

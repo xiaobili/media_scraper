@@ -56,7 +56,20 @@ describe("SeriesRow", () => {
     expect(wrapper.text()).toContain("低置信度");
     const row = wrapper.get("[data-testid='series-row-7']");
     expect(row.element.tagName).toBe("TR");
-    expect(row.attributes("tabindex")).toBe("-1");
+    expect(row.attributes("tabindex")).toBe("0");
+  });
+
+  it("selects the focused row with Enter or Space", async () => {
+    const wrapper = mount(SeriesRow, {
+      props: { series, index: 2, selected: false },
+      global: { plugins: [i18n] },
+    });
+    const row = wrapper.get("[data-testid='series-row-7']");
+
+    await row.trigger("keydown", { key: "Enter" });
+    await row.trigger("keydown", { key: " " });
+
+    expect(wrapper.emitted("select")).toEqual([[7], [7]]);
   });
 
   it("marks the selected row and emits select", async () => {

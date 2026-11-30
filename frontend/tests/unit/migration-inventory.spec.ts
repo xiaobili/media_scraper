@@ -64,6 +64,16 @@ const MIGRATED = [
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;
 
+describe("invalid legacy utilities", () => {
+  it("does not use text-md or text-danger anywhere in migrated files", () => {
+    for (const file of MIGRATED) {
+      const source = readFileSync(resolve(process.cwd(), file), "utf8");
+      expect(source, file).not.toMatch(/\btext-md\b/);
+      expect(source, file).not.toMatch(/\btext-danger\b/);
+    }
+  });
+});
+
 describe("base stylesheet", () => {
   it("uses only theme variables", () => {
     const base = readFileSync(resolve(process.cwd(), "src/styles/base.css"), "utf8");

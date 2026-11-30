@@ -253,6 +253,10 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByTestId("review-detail")).toContainText("Show.S01E01.mkv");
   await expect(page.getByTestId("review-detail")).toContainText("Show.S01E02.mkv");
 
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(page.getByTestId("candidate-query")).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   await page.getByTestId("candidate-query").locator("input").fill("Show");
   await page.getByTestId("candidate-search").click();
   const candidateCard = page.locator('[data-testid^="candidate-card-"]');
@@ -314,6 +318,11 @@ test("asset flow", async ({ page }) => {
   await page.getByTestId("plan-execute-confirm").click();
   await expect(page.getByTestId("plan-status")).toContainText("已完成", { timeout: 30_000 });
   await expect(page.getByTestId("plan-result")).toContainText("成功 3");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
   await expect(page).toHaveScreenshot("plan-ledger.png", screenshotOptions(page));
 
   await page.getByTestId("plan-action-undo").click();
@@ -407,6 +416,15 @@ test("asset flow", async ({ page }) => {
   await expect(page.getByTestId("plan-ledger")).toBeVisible();
   await expect(page.getByTestId("plan-ledger")).toContainText("执行前");
   await expect(page.getByTestId("plan-ledger")).toContainText("执行后");
+
+  const barGeometry = await page.evaluate(() => {
+    const bar = document.querySelector(".plan-action-bar")?.getBoundingClientRect();
+    const tabs = document.querySelector('[data-testid="mobile-tab-bar"]')?.getBoundingClientRect();
+    return { barBottom: bar?.bottom ?? null, tabsTop: tabs?.top ?? null };
+  });
+  expect(barGeometry.barBottom).not.toBeNull();
+  expect(barGeometry.tabsTop).not.toBeNull();
+  expect(barGeometry.barBottom!).toBeLessThanOrEqual(barGeometry.tabsTop! + 1);
 
   // 14. Login page axe scan (session cleared).
   await page.setViewportSize({ width: 1440, height: 900 });

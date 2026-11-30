@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, useSlots } from "vue";
 import { useI18n } from "vue-i18n";
 import AppButton from "@/components/base/AppButton.vue";
 import type { PlanDetail } from "@/domain/plan";
@@ -24,6 +24,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const slots = useSlots();
 
 const availability = computed(() =>
   planActionAvailability(props.plan, {
@@ -50,10 +51,20 @@ const showUndo = computed(
     props.plan.kind === "apply" &&
     (props.plan.status === "completed" || props.plan.status === "partial"),
 );
+
+const hasActions = computed(
+  () =>
+    showConfirm.value ||
+    showExecute.value ||
+    showRetry.value ||
+    showUndo.value ||
+    Boolean(slots.default),
+);
 </script>
 
 <template>
   <div
+    v-if="hasActions"
     class="plan-action-bar sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex min-w-0 flex-wrap items-start gap-3 border-t border-line bg-base-100/95 px-4 py-3 backdrop-blur lg:bottom-0"
   >
     <AppButton

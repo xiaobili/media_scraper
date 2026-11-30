@@ -80,14 +80,14 @@ async function logout(): Promise<void> {
     <dl class="m-0 flex gap-5">
       <div>
         <dt class="text-xs text-muted">{{ t("settings.account.username") }}</dt>
-        <dd class="m-0 text-md" data-testid="settings-username">
+        <dd class="m-0 text-base" data-testid="settings-username">
           {{ session.user?.username ?? "—" }}
         </dd>
       </div>
     </dl>
 
     <form class="grid max-w-[420px] gap-4 border-t border-line pt-3" @submit.prevent="submit">
-      <h3 class="text-md font-semibold">{{ t("settings.account.passwordTitle") }}</h3>
+      <h3 class="text-base font-semibold">{{ t("settings.account.passwordTitle") }}</h3>
       <p class="text-xs text-muted">{{ t("settings.account.passwordHint") }}</p>
       <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
       <p v-if="successMessage" class="text-sm text-info" role="status">

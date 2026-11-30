@@ -78,7 +78,7 @@ async function save(): Promise<void> {
     <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
     <fieldset class="m-0 grid gap-3 border-0 border-t border-line pt-3">
-      <legend class="p-0 text-md font-semibold text-base-content">
+      <legend class="p-0 text-base font-semibold text-base-content">
         {{ t("settings.providers.tmdb") }}
       </legend>
       <SecretField
@@ -129,7 +129,7 @@ async function save(): Promise<void> {
     </fieldset>
 
     <fieldset class="m-0 grid gap-3 border-0 border-t border-line pt-3">
-      <legend class="p-0 text-md font-semibold text-base-content">
+      <legend class="p-0 text-base font-semibold text-base-content">
         {{ t("settings.providers.bangumi") }}
       </legend>
       <SecretField

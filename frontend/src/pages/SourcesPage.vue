@@ -306,7 +306,7 @@ async function onPreflighted(): Promise<void> {
             {{ reference.name }} <PathText :path="reference.root_path" />
           </li>
         </ul>
-        <p v-if="deleteError" class="text-danger" role="alert">
+        <p v-if="deleteError" class="text-error" role="alert">
           {{ deleteError }}
         </p>
       </template>

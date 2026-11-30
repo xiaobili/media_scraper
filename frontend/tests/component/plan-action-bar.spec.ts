@@ -34,6 +34,11 @@ function mountBar(plan: PlanDetail, options: BarOptions = {}) {
 }
 
 describe("PlanActionBar", () => {
+  it("renders nothing when no action is available", () => {
+    const wrapper = mountBar({ ...base, kind: "undo", status: "completed" });
+    expect(wrapper.find(".plan-action-bar").exists()).toBe(false);
+  });
+
   it("shows confirm for a draft even when read-only", () => {
     const wrapper = mountBar({ ...base, status: "draft" }, { readOnly: true, writableKnown: true });
     expect(wrapper.get('[data-testid="plan-action-confirm"]')).toBeTruthy();

@@ -40,7 +40,7 @@ watch(seriesOptions, (options) => {
 
 <template>
   <section
-    class="plan-ledger grid min-w-0 gap-2 rounded-xs border border-line bg-base-200"
+    class="plan-ledger grid min-w-0 gap-2 rounded-xs border border-line bg-base-200 p-4"
     data-testid="plan-ledger"
   >
     <header class="flex flex-wrap items-end justify-between gap-3">
@@ -103,7 +103,7 @@ watch(seriesOptions, (options) => {
       {{ t("plan.ledger.empty") }}
     </p>
 
-    <div v-else class="table-wrap">
+    <div v-else class="table-wrap w-full min-w-0 overflow-x-auto">
       <table class="table table-sm w-full text-left max-[959px]:block">
         <thead class="max-[959px]:hidden">
           <tr>

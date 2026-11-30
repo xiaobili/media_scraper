@@ -136,7 +136,7 @@ async function mountPage(
   path = "/libraries/3/review?state=unmatched&page=1&page_size=50",
   options: { wide?: boolean } = {},
 ) {
-  installMatchMedia(true, (query) => options.wide !== false && query.includes("min-width: 1280px"));
+  installMatchMedia(true, (query) => options.wide !== false && query.includes("min-width: 1024px"));
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [

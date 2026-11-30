@@ -39,9 +39,11 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
     class="series-row cursor-pointer border-b border-line transition-colors hover:bg-base-300"
     :class="{ 'is-selected': selected, 'bg-base-300 ring-1 ring-primary': selected }"
     :data-testid="`series-row-${series.id}`"
-    :tabindex="selected ? 0 : -1"
+    tabindex="0"
     :aria-current="selected ? 'true' : undefined"
     @click="emit('select', series.id)"
+    @keydown.enter.prevent="emit('select', series.id)"
+    @keydown.space.prevent="emit('select', series.id)"
   >
     <td class="w-8 px-2 py-2 align-middle" :data-label="t('review.columnSelect')">
       <input

@@ -400,7 +400,7 @@ async function create(): Promise<void> {
 
           <div
             v-if="conflictList.length"
-            class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted"
+            class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-base [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted"
             role="alert"
           >
             <h2>{{ t("library.rootConflictTitle") }}</h2>
@@ -483,7 +483,7 @@ async function create(): Promise<void> {
 
           <div
             v-if="conflictList.length"
-            class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted"
+            class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-base [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted"
             role="alert"
           >
             <h2>{{ t("library.rootConflictTitle") }}</h2>

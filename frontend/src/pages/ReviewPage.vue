@@ -72,7 +72,7 @@ const submittedProvider = ref<Provider | null>(null);
 const candidateActionError = ref<AppError | null>(null);
 const busySubjectId = ref<string | null>(null);
 const queueRef = ref<{ focusSearch: () => void } | null>(null);
-const wide = useMediaQuery("(min-width: 1280px)");
+const wide = useMediaQuery("(min-width: 1024px)");
 const selectedSeriesById = ref(new Map<number, Series>());
 const planOpen = ref(false);
 const planDialogSeriesIds = ref<number[]>();
@@ -641,11 +641,8 @@ onBeforeUnmount(() => {
         @clear="clearSelection"
       />
 
-      <div class="review__grid grid items-start gap-4 min-[960px]:grid-cols-[minmax(0,1fr)_360px]">
-        <section
-          class="review__queue-column min-w-0"
-          :class="{ 'max-[959px]:hidden': mobileDetail }"
-        >
+      <div class="review__grid grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <section class="review__queue-column min-w-0" :class="{ 'max-lg:hidden': mobileDetail }">
           <ReviewQueue
             ref="queueRef"
             :series="series"
@@ -667,12 +664,12 @@ onBeforeUnmount(() => {
 
         <section
           class="review__detail grid min-w-0 content-start gap-3"
-          :class="{ 'max-[959px]:hidden': !mobileDetail }"
+          :class="{ 'max-lg:hidden': !mobileDetail }"
           data-testid="review-detail"
         >
           <button
             type="button"
-            class="review__mobile-back inline-flex min-h-8 items-center border border-line-strong bg-base-200 px-3 text-sm min-[960px]:hidden"
+            class="review__mobile-back inline-flex min-h-8 items-center border border-line-strong bg-base-200 px-3 text-sm lg:hidden"
             data-testid="review-mobile-back"
             @click="backToQueue"
           >

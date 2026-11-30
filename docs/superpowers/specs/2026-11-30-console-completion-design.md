@@ -139,7 +139,7 @@
 
 ### 7.2 书面例外
 
-若接触印相显影动效或账本特殊网格无法用工具类表达，允许把最小规则放进 `app.css` 的 `@layer utilities`，并在本文件记录例外；其余 scoped `<style>` 必须删除。
+书面例外（最终，仅此两处）：`app.css` 的 `.review-queue__reveal tr` 关键帧（审核队列显影）；`base.css` 的 `[data-density="compact"|"comfortable"] table th/td` 行密度规则。除此之外无 scoped `<style>`，也无 legacy `var(--bg|--surface|--text|...)` 变量。
 
 ## 8. 行为与测试契约
 

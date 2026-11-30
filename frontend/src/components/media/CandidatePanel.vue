@@ -88,7 +88,7 @@ function submitManual(): void {
 <template>
   <section class="candidate-panel grid content-start gap-3" aria-labelledby="candidate-panel-title">
     <header class="grid gap-1">
-      <h2 id="candidate-panel-title" class="text-md font-semibold">
+      <h2 id="candidate-panel-title" class="text-base font-semibold">
         {{ t("review.candidates") }}
       </h2>
       <p v-if="searchedQuery" class="font-mono text-2xs text-muted">

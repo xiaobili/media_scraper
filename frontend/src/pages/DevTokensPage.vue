@@ -10,46 +10,55 @@ const { t } = useI18n();
 const sample = ref("/media/tv");
 
 const colorTokens = [
-  "--bg",
-  "--surface-1",
-  "--surface-2",
-  "--surface-3",
-  "--line",
-  "--text",
-  "--text-muted",
-  "--accent",
-  "--info",
-  "--success",
-  "--warning",
-  "--danger",
+  "--color-base-100",
+  "--color-base-200",
+  "--color-base-300",
+  "--color-base-content",
+  "--color-primary",
+  "--color-primary-content",
+  "--color-secondary",
+  "--color-accent",
+  "--color-neutral",
+  "--color-info",
+  "--color-success",
+  "--color-warning",
+  "--color-error",
+  "--ms-line",
+  "--ms-line-strong",
+  "--ms-surface-3",
+  "--ms-muted",
+  "--ms-faint",
+  "--ms-focus",
+  "--ms-grid",
 ];
 
 const typeScale: Array<[string, string]> = [
   ["--text-2xs", "11px"],
   ["--text-xs", "12px"],
-  ["--text-sm", "13px"],
-  ["--text-base", "14px"],
-  ["--text-md", "16px"],
-  ["--text-lg", "20px"],
-  ["--text-xl", "25px"],
-  ["--text-2xl", "32px"],
-  ["--text-3xl", "40px"],
+  ["--text-sm", "14px"],
+  ["--text-base", "16px"],
+  ["--text-lg", "18px"],
+  ["--text-xl", "20px"],
+  ["--text-2xl", "24px"],
+  ["--text-3xl", "30px"],
+  ["--text-4xl", "36px"],
 ];
 
 const spacing: Array<[string, string]> = [
-  ["--space-1", "4px"],
-  ["--space-2", "8px"],
-  ["--space-3", "12px"],
-  ["--space-4", "16px"],
-  ["--space-5", "24px"],
-  ["--space-6", "32px"],
-  ["--space-7", "48px"],
-  ["--space-8", "64px"],
+  ["space-1", "4px"],
+  ["space-2", "8px"],
+  ["space-3", "12px"],
+  ["space-4", "16px"],
+  ["space-5", "20px"],
+  ["space-6", "24px"],
+  ["space-8", "32px"],
+  ["space-12", "48px"],
 ];
 
 const radii: Array<[string, string]> = [
-  ["--radius-0", "0"],
-  ["--radius-1", "2px"],
+  ["--radius-selector", "2px"],
+  ["--radius-field", "2px"],
+  ["--radius-box", "2px"],
 ];
 </script>
 
@@ -107,7 +116,7 @@ const radii: Array<[string, string]> = [
       <div class="grid gap-2">
         <div v-for="[token, value] in spacing" :key="token" class="flex items-center gap-3">
           <code>{{ token }} · {{ value }}</code>
-          <span class="block h-2 max-w-full bg-primary" :style="{ width: `var(${token})` }" />
+          <span class="block h-2 max-w-full bg-primary" :style="{ width: value }" />
         </div>
       </div>
       <div class="flex flex-wrap gap-5">
@@ -116,7 +125,7 @@ const radii: Array<[string, string]> = [
             class="block h-12 w-12 border-solid border-info"
             :style="{
               borderRadius: `var(${token})`,
-              borderWidth: token === '--radius-0' ? '2px' : '1px',
+              borderWidth: '1px',
             }"
           />
           <code>{{ token }} · {{ value }}</code>
