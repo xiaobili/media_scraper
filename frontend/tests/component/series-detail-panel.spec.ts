@@ -57,6 +57,27 @@ const series: Series = {
   ],
 };
 
+describe("SeriesDetailPanel candidates slot", () => {
+  it("renders the candidates slot before the season/file tabs", () => {
+    const wrapper = mount(SeriesDetailPanel, {
+      props: { series, files: [], filesLoading: false, filesError: null },
+      slots: { candidates: '<div data-testid="candidates-slot" />' },
+      global: { plugins: [i18n] },
+    });
+
+    const slot = wrapper.get('[data-testid="candidates-slot"]');
+    const tabs = wrapper.get('[data-testid="detail-tab-seasons"]');
+    expect(
+      slot.element.compareDocumentPosition(tabs.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("hides the candidates action when candidates are inline", () => {
+    const wrapper = mountPanel({ showCandidatesAction: false });
+    expect(wrapper.find('[data-testid="detail-candidates"]').exists()).toBe(false);
+  });
+});
+
 function mountPanel(overrides: Record<string, unknown> = {}) {
   return mount(SeriesDetailPanel, {
     props: {

@@ -636,7 +636,7 @@ onBeforeUnmount(() => {
         @clear="clearSelection"
       />
 
-      <div class="review__grid grid items-start gap-4 min-[960px]:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_380px]">
+      <div class="review__grid grid items-start gap-4 min-[960px]:grid-cols-[minmax(0,1fr)_360px]">
         <section class="review__queue-column min-w-0" :class="{ 'max-[959px]:hidden': mobileDetail }">
           <ReviewQueue
             ref="queueRef"
@@ -696,32 +696,35 @@ onBeforeUnmount(() => {
             :files="files"
             :files-loading="filesQuery.isPending.value"
             :files-error="filesError"
+            :show-candidates-action="!wide"
             @scrape="handleScrape"
             @clear-match="clearOpen = true"
             @ignore="handleIgnore"
             @unignore="handleUnignore"
             @open-candidates="candidateOpen = true"
             @generate-plan="openFocusedSeriesPlan"
-          />
+          >
+            <template #candidates>
+              <div v-if="wide" class="grid gap-2">
+                <CandidatePanel
+                  :series="selectedSeries"
+                  :candidates="candidates"
+                  :loading="candidateQuery.isFetching.value"
+                  :error="candidateError"
+                  :searched="candidateSearched"
+                  :searched-query="submittedQuery"
+                  :searched-provider="submittedProvider"
+                  :busy-subject-id="busySubjectId"
+                  @search="onSearch"
+                  @lock="lockCandidate"
+                  @lock-and-scrape="lockAndScrape"
+                  @manual-lock="manualLock"
+                  @retry="retryCandidates"
+                />
+              </div>
+            </template>
+          </SeriesDetailPanel>
         </section>
-
-        <aside v-if="wide && selectedSeries" class="review__candidates grid min-w-0 content-start gap-2 border-l border-line pl-4">
-          <CandidatePanel
-            :series="selectedSeries"
-            :candidates="candidates"
-            :loading="candidateQuery.isFetching.value"
-            :error="candidateError"
-            :searched="candidateSearched"
-            :searched-query="submittedQuery"
-            :searched-provider="submittedProvider"
-            :busy-subject-id="busySubjectId"
-            @search="onSearch"
-            @lock="lockCandidate"
-            @lock-and-scrape="lockAndScrape"
-            @manual-lock="manualLock"
-            @retry="retryCandidates"
-          />
-        </aside>
       </div>
     </template>
 

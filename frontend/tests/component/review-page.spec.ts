@@ -186,6 +186,16 @@ beforeEach(() => {
 });
 
 describe("ReviewPage shell", () => {
+  it("keeps candidates inside the detail rail", async () => {
+    const { wrapper } = await mountPage(
+      "/libraries/3/review?state=unmatched&page=1&page_size=50&series=2",
+    );
+    const detail = wrapper.get('[data-testid="review-detail"]');
+    expect(detail.find('[data-testid="candidate-query"]').exists()).toBe(true);
+    expect(detail.find('[data-testid="detail-tab-seasons"]').exists()).toBe(true);
+    expect(detail.find('[data-testid="detail-tab-files"]').exists()).toBe(true);
+  });
+
   it("renders the review KPI strip from real counts", async () => {
     const { wrapper } = await mountPage();
 

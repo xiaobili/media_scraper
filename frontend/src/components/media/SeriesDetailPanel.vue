@@ -13,12 +13,16 @@ import MatchStatePill from "./MatchStatePill.vue";
 import PosterFrame from "./PosterFrame.vue";
 import SeasonBlock from "./SeasonBlock.vue";
 
-const props = defineProps<{
-  series: Series;
-  files: MediaFile[];
-  filesLoading: boolean;
-  filesError: AppError | null;
-}>();
+const props = withDefaults(
+  defineProps<{
+    series: Series;
+    files: MediaFile[];
+    filesLoading: boolean;
+    filesError: AppError | null;
+    showCandidatesAction?: boolean;
+  }>(),
+  { showCandidatesAction: true },
+);
 
 const emit = defineEmits<{
   scrape: [];
@@ -91,6 +95,8 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       </div>
     </dl>
 
+    <slot name="candidates" />
+
     <div class="series-detail__tabs" role="tablist" :aria-label="t('review.title')">
       <button
         type="button"
@@ -150,7 +156,11 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       >
         {{ t("review.scrape") }}
       </AppButton>
-      <AppButton data-testid="detail-candidates" @click="emit('openCandidates')">
+      <AppButton
+        v-if="showCandidatesAction"
+        data-testid="detail-candidates"
+        @click="emit('openCandidates')"
+      >
         {{ t("review.candidates") }}
       </AppButton>
       <AppButton
