@@ -33,22 +33,9 @@ const tone = computed<Tone>(() => {
 </script>
 
 <template>
-  <span class="source-status">
+  <span class="source-status inline-flex flex-wrap items-center gap-2">
     <StatusBadge :tone="tone" :label="label" :title="detail" />
-    <span v-if="detail" class="source-status__detail">{{ detail }}</span>
+    <span v-if="detail" class="text-2xs text-faint">{{ detail }}</span>
   </span>
 </template>
 
-<style scoped>
-.source-status {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.source-status__detail {
-  color: var(--text-faint);
-  font-size: var(--text-2xs);
-}
-</style>

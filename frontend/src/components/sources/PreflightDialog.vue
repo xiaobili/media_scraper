@@ -96,8 +96,8 @@ async function onSubmit(): Promise<void> {
     :description="t('source.preflightHint')"
     @update:open="emit('update:open', $event)"
   >
-    <form class="preflight" @submit.prevent="onSubmit">
-      <p v-if="formError" class="preflight__error" role="alert">{{ formError }}</p>
+    <form class="grid gap-4" @submit.prevent="onSubmit">
+      <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
       <Field
         id="preflight-path"
@@ -122,14 +122,14 @@ async function onSubmit(): Promise<void> {
         <option v-for="root in libraryRoots" :key="root" :value="root" />
       </datalist>
 
-      <div v-if="result" class="preflight__result">
+      <div v-if="result" class="grid gap-2 rounded-xs border border-line bg-base-200 p-4">
         <StatusBadge
           :tone="writable ? 'success' : 'warning'"
           :label="writable ? t('common.writable') : t('common.readOnly')"
         />
-        <p class="preflight__message">{{ result.message }}</p>
+        <p class="text-sm">{{ result.message }}</p>
         <CapabilityChips :capabilities="result.capabilities" />
-        <p class="preflight__meta">
+        <p class="font-mono text-2xs text-faint">
           {{ t("source.driver") }}: {{ result.capabilities.driver }}
           <template v-if="checkedAt !== null">
             · {{ t("source.lastChecked") }}: {{ formatDateTime(checkedAt) }}
@@ -137,7 +137,7 @@ async function onSubmit(): Promise<void> {
         </p>
       </div>
 
-      <div class="preflight__actions">
+      <div class="flex justify-end gap-3 border-t border-line pt-3">
         <AppButton type="button" @click="close">{{ t("common.cancel") }}</AppButton>
         <AppButton type="submit" variant="primary" :loading="submitting">
           {{ t("source.preflightRun") }}
@@ -147,40 +147,3 @@ async function onSubmit(): Promise<void> {
   </Drawer>
 </template>
 
-<style scoped>
-.preflight {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.preflight__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.preflight__result {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.preflight__message {
-  font-size: var(--text-sm);
-}
-
-.preflight__meta {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-
-.preflight__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-</style>

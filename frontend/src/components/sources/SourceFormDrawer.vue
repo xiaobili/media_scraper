@@ -189,11 +189,11 @@ async function onSubmit(): Promise<void> {
     :description="t('source.description')"
     @update:open="emit('update:open', $event)"
   >
-    <form class="source-form" @submit.prevent="onSubmit">
-      <p v-if="formError" class="source-form__error" role="alert">{{ formError }}</p>
+    <form class="grid gap-4" @submit.prevent="onSubmit">
+      <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
-      <div class="source-form__field">
-        <span class="source-form__label">{{ t("source.type") }}</span>
+      <div class="grid gap-2">
+        <span class="text-sm font-medium">{{ t("source.type") }}</span>
         <SegmentedControl
           data-testid="source-type"
           :model-value="form.type"
@@ -258,8 +258,8 @@ async function onSubmit(): Promise<void> {
           </template>
         </Field>
 
-        <div class="source-form__field">
-          <span class="source-form__label">{{ t("source.authMode") }}</span>
+        <div class="grid gap-2">
+          <span class="text-sm font-medium">{{ t("source.authMode") }}</span>
           <SegmentedControl
             data-testid="source-auth-mode"
             :model-value="form.auth_mode"
@@ -268,7 +268,7 @@ async function onSubmit(): Promise<void> {
             :label="t('source.authMode')"
             @update:model-value="onAuthModeChange"
           />
-          <p v-if="fieldErrors.auth_mode" class="source-form__error" role="alert">
+          <p v-if="fieldErrors.auth_mode" class="text-sm text-error" role="alert">
             {{ fieldErrors.auth_mode }}
           </p>
         </div>
@@ -334,12 +334,12 @@ async function onSubmit(): Promise<void> {
           </Field>
         </template>
 
-        <p v-if="showSecretConfigured" class="source-form__configured">
+        <p v-if="showSecretConfigured" class="text-xs text-muted">
           {{ t("source.secretConfigured") }} · {{ t("source.secretKeepHint") }}
         </p>
       </template>
 
-      <div class="source-form__actions">
+      <div class="flex justify-end gap-3 border-t border-line pt-3">
         <AppButton type="button" @click="close">{{ t("common.cancel") }}</AppButton>
         <AppButton type="submit" variant="primary" :loading="submitting">
           {{ t("common.save") }}
@@ -349,37 +349,3 @@ async function onSubmit(): Promise<void> {
   </Drawer>
 </template>
 
-<style scoped>
-.source-form {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.source-form__field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.source-form__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.source-form__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.source-form__configured {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.source-form__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-</style>

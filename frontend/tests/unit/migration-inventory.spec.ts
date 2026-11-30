@@ -52,6 +52,11 @@ const MIGRATED = [
   "src/components/media/SeriesTable.vue",
   "src/pages/LibraryDetailPage.vue",
   "src/pages/LibraryWizardPage.vue",
+  "src/components/base/PathText.vue",
+  "src/components/base/SourceStatus.vue",
+  "src/components/sources/PreflightDialog.vue",
+  "src/components/sources/SourceFormDrawer.vue",
+  "src/pages/SourcesPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

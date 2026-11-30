@@ -31,11 +31,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span class="path-text" data-testid="path-text" :title="path">
-    <code class="path-text__value" data-testid="path-value">{{ display }}</code>
+  <span class="path-text inline-flex max-w-full items-center gap-2 align-bottom" data-testid="path-text" :title="path">
+    <code class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs text-base-content" data-testid="path-value">{{ display }}</code>
     <button
       type="button"
-      class="path-text__copy"
+      class="btn btn-ghost btn-xs shrink-0"
       data-testid="path-copy"
       :aria-label="`${t('common.copy')} ${path}`"
       @click.stop="copy"
@@ -45,38 +45,3 @@ onBeforeUnmount(() => {
   </span>
 </template>
 
-<style scoped>
-.path-text {
-  display: inline-flex;
-  max-width: 100%;
-  align-items: center;
-  gap: var(--space-2);
-  vertical-align: bottom;
-}
-
-.path-text__value {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.path-text__copy {
-  flex: 0 0 auto;
-  min-height: 24px;
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  background: transparent;
-  color: var(--info);
-  font-size: var(--text-2xs);
-  cursor: pointer;
-}
-
-.path-text__copy:hover {
-  background: var(--surface-1);
-}
-</style>

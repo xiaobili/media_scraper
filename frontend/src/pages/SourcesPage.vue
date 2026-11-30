@@ -173,13 +173,13 @@ async function onPreflighted(): Promise<void> {
 </script>
 
 <template>
-  <div class="page sources-page">
-    <header class="sources-page__header">
-      <div class="sources-page__heading">
-        <h1>{{ t("source.title") }}</h1>
-        <p>{{ t("source.description") }}</p>
+  <div class="page sources-page grid gap-5">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="grid gap-2">
+        <h1 class="text-2xl">{{ t("source.title") }}</h1>
+        <p class="max-w-[60ch] text-sm text-muted">{{ t("source.description") }}</p>
       </div>
-      <div class="sources-page__actions">
+      <div class="flex flex-wrap gap-3">
         <AppButton
           data-testid="source-refresh"
           :disabled="refreshing"
@@ -202,7 +202,7 @@ async function onPreflighted(): Promise<void> {
       retryable
       @retry="sourcesQuery.refetch()"
     />
-    <p v-else-if="loading" class="sources-page__loading">{{ t("common.loading") }}</p>
+    <p v-else-if="loading" class="text-sm text-muted">{{ t("common.loading") }}</p>
     <EmptyState
       v-else-if="sources.length === 0"
       :title="t('source.emptyTitle')"
@@ -298,15 +298,15 @@ async function onPreflighted(): Promise<void> {
       @confirm="confirmDelete"
     >
       <template v-if="deleteReferences.length || deleteError">
-        <p v-if="deleteReferences.length" class="sources-page__delete-warning">
+        <p v-if="deleteReferences.length" class="text-warning">
           {{ t("source.deleteReferenced") }}
         </p>
-        <ul v-if="deleteReferences.length" class="sources-page__delete-list">
+        <ul v-if="deleteReferences.length" class="m-0 pl-4 text-muted">
           <li v-for="reference in deleteReferences" :key="reference.id">
             {{ reference.name }} <PathText :path="reference.root_path" />
           </li>
         </ul>
-        <p v-if="deleteError" class="sources-page__delete-error" role="alert">
+        <p v-if="deleteError" class="text-danger" role="alert">
           {{ deleteError }}
         </p>
       </template>
@@ -314,149 +314,3 @@ async function onPreflighted(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.sources-page {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.sources-page__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.sources-page__heading {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.sources-page__heading h1 {
-  font-size: var(--text-2xl);
-}
-
-.sources-page__heading p {
-  max-width: 60ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.sources-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.sources-page__loading {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.sources-page__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.source-card {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-2);
-  background: var(--surface-1);
-}
-
-.source-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.source-card__status {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
-}
-
-.source-card__status-label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.source-card__name {
-  min-width: 0;
-  font-size: var(--text-lg);
-  overflow-wrap: anywhere;
-}
-
-.source-card__fields {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.source-card__field {
-  display: grid;
-  grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.3fr);
-  align-items: start;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.source-card__field dt {
-  color: var(--text-muted);
-}
-
-.source-card__field dd {
-  min-width: 0;
-  margin: 0;
-}
-
-.source-card__field--address dd {
-  overflow: hidden;
-}
-
-.source-card__field--capabilities dd {
-  min-width: 0;
-}
-
-.source-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-.sources-page__delete-warning {
-  color: var(--warning);
-}
-
-.sources-page__delete-list {
-  margin: 0;
-  padding-left: var(--space-4);
-  color: var(--text-muted);
-}
-
-.sources-page__delete-error {
-  color: var(--danger);
-}
-
-@media (max-width: 1023px) {
-  .sources-page__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .sources-page__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>
