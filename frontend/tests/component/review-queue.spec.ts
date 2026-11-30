@@ -51,6 +51,13 @@ describe("ReviewQueue", () => {
     expect(wrapper.text()).toContain("按当前页排序");
   });
 
+  it("renders the queue as a console table", () => {
+    const wrapper = mountQueue();
+    expect(wrapper.get("table").classes()).toEqual(
+      expect.arrayContaining(["table", "table-sm"]),
+    );
+  });
+
   it("shows a placeholder for counts that have not loaded", async () => {
     const wrapper = mountQueue();
     await wrapper.setProps({

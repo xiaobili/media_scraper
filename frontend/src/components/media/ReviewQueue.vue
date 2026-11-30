@@ -96,14 +96,14 @@ defineExpose({ focusSearch });
 </script>
 
 <template>
-  <div class="review-queue" data-testid="review-queue">
+  <div class="review-queue grid gap-3" data-testid="review-queue">
     <ReviewStateFilter
       :model-value="filters.state"
       :counts="counts"
       @update:model-value="emit('change', { state: $event })"
     />
 
-    <div class="review-queue__search">
+    <div class="flex items-center gap-2">
       <AppInput
         ref="searchInput"
         v-model="search"
@@ -114,7 +114,7 @@ defineExpose({ focusSearch });
       <button
         v-if="search"
         type="button"
-        class="review-queue__clear"
+        class="btn btn-ghost btn-xs"
         data-testid="review-clear-search"
         @click="search = ''"
       >
@@ -129,7 +129,7 @@ defineExpose({ focusSearch });
       :message="error.message"
     />
 
-    <p v-else-if="loading" class="review-queue__loading">{{ t("common.loading") }}</p>
+    <p v-else-if="loading" class="text-sm text-muted">{{ t("common.loading") }}</p>
 
     <EmptyState
       v-else-if="unscanned"
@@ -138,7 +138,7 @@ defineExpose({ focusSearch });
     >
       <RouterLink
         v-if="libraryId > 0"
-        class="review-queue__link"
+        class="text-sm text-info"
         :to="{ name: 'libraryDetail', params: { id: libraryId } }"
       >
         {{ t("review.scanLibrary") }}
@@ -153,7 +153,7 @@ defineExpose({ focusSearch });
       <button
         v-if="filters.q"
         type="button"
-        class="review-queue__clear"
+        class="btn btn-ghost btn-xs"
         data-testid="review-clear-search"
         @click="search = ''"
       >
@@ -161,39 +161,53 @@ defineExpose({ focusSearch });
       </button>
     </EmptyState>
 
-    <ul v-else class="review-queue__list" :class="{ 'review-queue__list--reveal': revealed }">
-      <SeriesRow
-        v-for="(item, index) in sorted"
-        :key="item.id"
-        :series="item"
-        :index="index + 1"
-        :selected="selectedId === item.id"
-        :selection-checked="selectedIds.includes(item.id)"
-        :selection-disabled="selectionDisabled"
-        :style="{ animationDelay: `${Math.min(index * 24, 320)}ms` }"
-        @select="select"
-        @toggle-selection="emit('toggleSelection', $event)"
-      />
-    </ul>
+    <div v-else class="overflow-x-auto">
+      <table class="data-table data-table--cards table table-sm">
+        <thead>
+          <tr>
+            <th class="w-8" />
+            <th class="w-10">{{ t("review.columnIndex") }}</th>
+            <th class="w-12">{{ t("review.columnPoster") }}</th>
+            <th>{{ t("review.columnSeries") }}</th>
+            <th>{{ t("review.columnConfidence") }}</th>
+            <th>{{ t("review.columnState") }}</th>
+          </tr>
+        </thead>
+        <tbody :class="{ 'review-queue__reveal': revealed }">
+          <SeriesRow
+            v-for="(item, index) in sorted"
+            :key="item.id"
+            :series="item"
+            :index="index + 1"
+            :selected="selectedId === item.id"
+            :selection-checked="selectedIds.includes(item.id)"
+            :selection-disabled="selectionDisabled"
+            :style="{ animationDelay: `${Math.min(index * 24, 320)}ms` }"
+            @select="select"
+            @toggle-selection="emit('toggleSelection', $event)"
+          />
+        </tbody>
+      </table>
+    </div>
 
-    <footer class="review-queue__footer">
-      <span class="review-queue__total">{{ t("task.total", { total }) }}</span>
-      <div class="review-queue__pager">
+    <footer class="grid gap-2 border-t border-line pt-2">
+      <span class="text-2xs text-muted">{{ t("task.total", { total }) }}</span>
+      <div class="flex items-center gap-2">
         <button
           type="button"
-          class="review-queue__page"
+          class="btn btn-xs"
           data-testid="review-prev"
           :disabled="filters.page <= 1"
           @click="emit('change', { page: filters.page - 1 })"
         >
           {{ t("task.previousPage") }}
         </button>
-        <span class="review-queue__page-label">
+        <span class="text-2xs text-muted">
           {{ t("task.pagination", { page: filters.page, pages }) }}
         </span>
         <button
           type="button"
-          class="review-queue__page"
+          class="btn btn-xs"
           data-testid="review-next"
           :disabled="filters.page >= pages"
           @click="emit('change', { page: filters.page + 1 })"
@@ -201,107 +215,7 @@ defineExpose({ focusSearch });
           {{ t("task.nextPage") }}
         </button>
       </div>
-      <p class="review-queue__note">{{ t("review.queueSortNote") }}</p>
+      <p class="text-2xs text-muted">{{ t("review.queueSortNote") }}</p>
     </footer>
   </div>
 </template>
-
-<style scoped>
-.review-queue {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-
-.review-queue__search {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.review-queue__clear {
-  flex: 0 0 auto;
-  min-height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  background: transparent;
-  color: var(--info);
-  font-size: var(--text-2xs);
-  cursor: pointer;
-}
-
-.review-queue__loading {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.review-queue__link {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.review-queue__list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-
-.review-queue__list--reveal :deep(.series-row-item) {
-  animation: review-row-reveal 320ms ease-out both;
-}
-
-@keyframes review-row-reveal {
-  from {
-    transform: translateY(8px);
-  }
-
-  to {
-    transform: translateY(0);
-  }
-}
-
-.review-queue__footer {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-
-.review-queue__total,
-.review-queue__page-label,
-.review-queue__note {
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-}
-
-.review-queue__pager {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.review-queue__page {
-  min-height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.review-queue__page:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .review-queue__list--reveal :deep(.series-row-item) {
-    animation: none;
-  }
-}
-</style>

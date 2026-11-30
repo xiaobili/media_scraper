@@ -35,133 +35,66 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
 </script>
 
 <template>
-  <li class="series-row-item">
-    <input
-      type="checkbox"
-      class="series-row__select"
-      :data-testid="`series-select-${series.id}`"
-      :checked="selectionChecked"
-      :disabled="selectionDisabled || !series.provider || !series.provider_subject_id"
-      :title="
-        selectionDisabled
-          ? t('review.batchRunning')
-          : !series.provider || !series.provider_subject_id
-            ? t('review.batchUnmatched')
-            : undefined
-      "
-      :aria-label="`${t('review.selectionCheckbox')} ${title}`"
-      @click.stop
-      @change="emit('toggleSelection', series.id)"
-    />
-    <button
-      type="button"
-      class="series-row"
-      :class="{ 'is-selected': selected, 'ring-1 ring-primary': selected }"
-      :data-testid="`series-row-${series.id}`"
-      :tabindex="selected ? 0 : -1"
-      :aria-current="selected ? 'true' : undefined"
-      @click="emit('select', series.id)"
+  <tr
+    class="series-row cursor-pointer border-b border-line transition-colors hover:bg-base-300"
+    :class="{ 'is-selected': selected, 'bg-base-300 ring-1 ring-primary': selected }"
+    :data-testid="`series-row-${series.id}`"
+    :tabindex="selected ? 0 : -1"
+    :aria-current="selected ? 'true' : undefined"
+    @click="emit('select', series.id)"
+  >
+    <td class="w-8 px-2 py-2 align-middle" :data-label="t('review.columnSelect')">
+      <input
+        type="checkbox"
+        class="checkbox checkbox-xs"
+        :data-testid="`series-select-${series.id}`"
+        :checked="selectionChecked"
+        :disabled="selectionDisabled || !series.provider || !series.provider_subject_id"
+        :title="
+          selectionDisabled
+            ? t('review.batchRunning')
+            : !series.provider || !series.provider_subject_id
+              ? t('review.batchUnmatched')
+              : undefined
+        "
+        :aria-label="`${t('review.selectionCheckbox')} ${title}`"
+        @click.stop
+        @change="emit('toggleSelection', series.id)"
+      />
+    </td>
+    <td
+      class="w-10 px-1 py-2 align-middle font-mono text-2xs text-faint"
+      :data-label="t('review.columnIndex')"
+      aria-hidden="true"
     >
-      <span class="series-row__index" aria-hidden="true">{{ displayIndex }}</span>
-      <PosterFrame :src="series.poster_url" :alt="title" :fallback="fallback" ratio="poster" />
-      <span class="series-row__main">
-        <span class="series-row__title">
-          {{ title }}
-          <span v-if="series.parsed_year" class="series-row__year">{{ series.parsed_year }}</span>
+      {{ displayIndex }}
+    </td>
+    <td class="w-12 px-1 py-2 align-middle" :data-label="t('review.columnPoster')">
+      <div class="w-10">
+        <PosterFrame
+          :src="series.poster_url"
+          :alt="title"
+          :fallback="fallback"
+          ratio="poster"
+        />
+      </div>
+    </td>
+    <td class="min-w-0 px-2 py-2 align-middle" :data-label="t('review.columnSeries')">
+      <div class="truncate text-sm font-medium">
+        {{ title }}
+        <span v-if="series.parsed_year" class="font-mono text-2xs text-muted">
+          {{ series.parsed_year }}
         </span>
-        <code class="series-row__path" :title="series.folder_path">{{ displayPath }}</code>
-        <span class="series-row__meta">
-          <ConfidenceMeter :confidence="series.confidence" :locked="series.locked" />
-          <MatchStatePill :state="series.match_state" />
-        </span>
-      </span>
-    </button>
-  </li>
+      </div>
+      <code class="block truncate font-mono text-2xs text-faint" :title="series.folder_path">
+        {{ displayPath }}
+      </code>
+    </td>
+    <td class="px-2 py-2 align-middle" :data-label="t('review.columnConfidence')">
+      <ConfidenceMeter :confidence="series.confidence" :locked="series.locked" />
+    </td>
+    <td class="px-2 py-2 align-middle" :data-label="t('review.columnState')">
+      <MatchStatePill :state="series.match_state" />
+    </td>
+  </tr>
 </template>
-
-<style scoped>
-.series-row-item {
-  display: grid;
-  grid-template-columns: 16px minmax(0, 1fr);
-  align-items: start;
-  gap: var(--space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.series-row__select {
-  margin: var(--space-2) 0 0;
-  accent-color: var(--accent);
-}
-
-.series-row {
-  display: grid;
-  grid-template-columns: 24px 40px minmax(0, 1fr);
-  gap: var(--space-2);
-  width: 100%;
-  padding: var(--space-2);
-  border: 1px solid transparent;
-  border-left: 2px solid transparent;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.series-row:hover {
-  background: var(--surface-2);
-}
-
-.series-row.is-selected {
-  border-color: var(--accent);
-  border-left-width: 2px;
-  background: var(--surface-2);
-}
-
-.series-row :deep(.poster-frame) {
-  width: 40px;
-}
-
-.series-row__index {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-
-.series-row__main {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.series-row__title {
-  overflow: hidden;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.series-row__year {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-
-.series-row__path {
-  overflow: hidden;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.series-row__meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-</style>

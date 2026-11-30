@@ -54,7 +54,9 @@ describe("SeriesRow", () => {
     expect(wrapper.text()).toContain("Show");
     expect(wrapper.text()).toContain("0.62");
     expect(wrapper.text()).toContain("低置信度");
-    expect(wrapper.get("button").attributes("tabindex")).toBe("-1");
+    const row = wrapper.get("[data-testid='series-row-7']");
+    expect(row.element.tagName).toBe("TR");
+    expect(row.attributes("tabindex")).toBe("-1");
   });
 
   it("marks the selected row and emits select", async () => {
@@ -62,9 +64,10 @@ describe("SeriesRow", () => {
       props: { series, index: 2, selected: true },
       global: { plugins: [i18n] },
     });
-    expect(wrapper.get("button").attributes("tabindex")).toBe("0");
-    expect(wrapper.get("button").attributes("aria-current")).toBe("true");
-    await wrapper.get("button").trigger("click");
+    const row = wrapper.get("[data-testid='series-row-7']");
+    expect(row.attributes("tabindex")).toBe("0");
+    expect(row.attributes("aria-current")).toBe("true");
+    await row.trigger("click");
     expect(wrapper.emitted("select")).toEqual([[7]]);
   });
 

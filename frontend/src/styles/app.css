@@ -145,6 +145,26 @@
       linear-gradient(to bottom, var(--ms-grid) 1px, transparent 1px);
     background-size: 48px 48px;
   }
+
+  .review-queue__reveal tbody tr {
+    animation: review-row-reveal 320ms ease-out both;
+  }
+}
+
+@keyframes review-row-reveal {
+  from {
+    transform: translateY(8px);
+  }
+
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-queue__reveal tbody tr {
+    animation: none;
+  }
 }
 
 /* Legacy variable aliases kept for scoped CSS that is intentionally not yet
