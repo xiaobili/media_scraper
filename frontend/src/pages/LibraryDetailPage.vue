@@ -424,12 +424,7 @@ async function confirmDelete(): Promise<void> {
       @retry="libraryQuery.refetch()"
     />
 
-    <div
-      v-else-if="loading"
-      class="grid gap-4"
-      data-testid="library-skeleton"
-      aria-busy="true"
-    >
+    <div v-else-if="loading" class="grid gap-4" data-testid="library-skeleton" aria-busy="true">
       <div class="skeleton h-8 w-[220px] rounded-xs border border-line bg-base-300" />
       <div class="skeleton h-4 w-[420px] max-w-full rounded-xs border border-line bg-base-300" />
       <div class="skeleton h-[120px] w-full rounded-xs border border-line bg-base-300" />
@@ -505,7 +500,10 @@ async function confirmDelete(): Promise<void> {
             {{ t("library.review") }}
           </AppButton>
         </div>
-        <dl class="m-0 flex flex-wrap gap-6 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-xl [&_dd]:tabular-nums" data-testid="library-stats">
+        <dl
+          class="m-0 flex flex-wrap gap-6 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-xl [&_dd]:tabular-nums"
+          data-testid="library-stats"
+        >
           <div v-for="item in statItems" :key="item.label">
             <dt>{{ item.label }}</dt>
             <dd>{{ formatCount(item.value) }}</dd>
@@ -513,7 +511,10 @@ async function confirmDelete(): Promise<void> {
         </dl>
       </section>
 
-      <section v-if="tab === 'overview'" class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
+      <section
+        v-if="tab === 'overview'"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
+      >
         <h2>{{ t("library.recentTasks") }}</h2>
         <p v-if="tasksLoading" class="text-sm text-muted">{{ t("common.loading") }}</p>
         <p v-else-if="tasksError" class="text-sm text-error">
@@ -541,7 +542,10 @@ async function confirmDelete(): Promise<void> {
                     :label="t(taskStatusLabelKey(task.status))"
                   />
                 </td>
-                <td class="whitespace-nowrap font-mono tabular-nums" :data-label="t('common.progress')">
+                <td
+                  class="whitespace-nowrap font-mono tabular-nums"
+                  :data-label="t('common.progress')"
+                >
                   {{ Math.round(task.progress * 100) }}%
                   <span v-if="task.counts.total !== undefined">
                     · {{ task.counts.done ?? 0 }} / {{ task.counts.total }}
@@ -556,7 +560,10 @@ async function confirmDelete(): Promise<void> {
         </div>
       </section>
 
-      <section v-if="tab === 'overview'" class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
+      <section
+        v-if="tab === 'overview'"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
+      >
         <div class="flex flex-wrap items-center justify-between gap-3">
           <h2>{{ t("library.recentPlans") }}</h2>
           <div class="flex flex-wrap items-center gap-3">
@@ -589,7 +596,9 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="plan in plans" :key="plan.id">
-                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">#{{ plan.id }}</td>
+                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">
+                  #{{ plan.id }}
+                </td>
                 <td :data-label="t('library.planMode')">{{ t(`planMode.${plan.mode}`) }}</td>
                 <td :data-label="t('common.status')">
                   <StatusBadge
@@ -597,7 +606,10 @@ async function confirmDelete(): Promise<void> {
                     :label="t(planStatusLabelKey(plan.status))"
                   />
                 </td>
-                <td class="whitespace-nowrap font-mono tabular-nums" :data-label="t('library.planItems')">
+                <td
+                  class="whitespace-nowrap font-mono tabular-nums"
+                  :data-label="t('library.planItems')"
+                >
                   {{
                     plan.summary.items !== undefined
                       ? formatCount(plan.summary.items)
@@ -692,7 +704,9 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="plan in plansTabItems" :key="plan.id">
-                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">#{{ plan.id }}</td>
+                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">
+                  #{{ plan.id }}
+                </td>
                 <td :data-label="t('library.planMode')">{{ t(`planMode.${plan.mode}`) }}</td>
                 <td :data-label="t('common.status')">
                   <StatusBadge
@@ -700,7 +714,10 @@ async function confirmDelete(): Promise<void> {
                     :label="t(planStatusLabelKey(plan.status))"
                   />
                 </td>
-                <td class="whitespace-nowrap font-mono tabular-nums" :data-label="t('library.planItems')">
+                <td
+                  class="whitespace-nowrap font-mono tabular-nums"
+                  :data-label="t('library.planItems')"
+                >
                   {{
                     plan.summary.items !== undefined
                       ? formatCount(plan.summary.items)
@@ -823,4 +840,3 @@ async function confirmDelete(): Promise<void> {
     </template>
   </div>
 </template>
-

@@ -127,7 +127,11 @@ function submitManual(): void {
 
     <p v-if="!searched" class="text-sm text-muted">{{ t("review.candidateInitial") }}</p>
 
-    <div v-if="error" class="grid justify-items-start gap-1 border border-error bg-base-200 p-3" role="alert">
+    <div
+      v-if="error"
+      class="grid justify-items-start gap-1 border border-error bg-base-200 p-3"
+      role="alert"
+    >
       <p class="font-semibold">{{ t("review.candidateError") }}</p>
       <code class="font-mono text-xs text-error">{{ error.code }}</code>
       <p class="text-xs text-muted">{{ error.message }}</p>
@@ -201,4 +205,3 @@ function submitManual(): void {
     </div>
   </section>
 </template>
-

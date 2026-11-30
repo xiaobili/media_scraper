@@ -179,7 +179,8 @@ function viewTaskPlan(task: TaskSummary): void {
     <div class="flex flex-wrap gap-4">
       <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.filters.status") }}</span>
-        <select class="select select-sm max-sm:min-h-11"
+        <select
+          class="select select-sm max-sm:min-h-11"
           data-testid="task-status-filter"
           :value="filters.status ?? ''"
           @change="onStatusChange"
@@ -193,7 +194,12 @@ function viewTaskPlan(task: TaskSummary): void {
 
       <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.filters.type") }}</span>
-        <select class="select select-sm max-sm:min-h-11" data-testid="task-type-filter" :value="filters.type ?? ''" @change="onTypeChange">
+        <select
+          class="select select-sm max-sm:min-h-11"
+          data-testid="task-type-filter"
+          :value="filters.type ?? ''"
+          @change="onTypeChange"
+        >
           <option value="">{{ t("task.filters.all") }}</option>
           <option v-for="type in TASK_TYPES" :key="type" :value="type">
             {{ t(taskTypeLabelKey(type)) }}
@@ -203,7 +209,8 @@ function viewTaskPlan(task: TaskSummary): void {
 
       <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.filters.library") }}</span>
-        <select class="select select-sm max-sm:min-h-11"
+        <select
+          class="select select-sm max-sm:min-h-11"
           data-testid="task-library-filter"
           :value="filters.library_id ?? ''"
           @change="onLibraryChange"
@@ -217,7 +224,12 @@ function viewTaskPlan(task: TaskSummary): void {
 
       <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.pageSize") }}</span>
-        <select class="select select-sm max-sm:min-h-11" data-testid="task-page-size" :value="filters.page_size" @change="onPageSizeChange">
+        <select
+          class="select select-sm max-sm:min-h-11"
+          data-testid="task-page-size"
+          :value="filters.page_size"
+          @change="onPageSizeChange"
+        >
           <option value="50">50</option>
           <option value="100">100</option>
           <option value="200">200</option>
@@ -262,12 +274,16 @@ function viewTaskPlan(task: TaskSummary): void {
           <tbody>
             <template v-if="loading">
               <tr v-for="index in 4" :key="index" aria-busy="true">
-                <td colspan="8" data-label=""><span class="block h-5 border border-line bg-base-300" /></td>
+                <td colspan="8" data-label="">
+                  <span class="block h-5 border border-line bg-base-300" />
+                </td>
               </tr>
             </template>
             <template v-else>
               <tr v-for="task in tasks" :key="task.id" :data-testid="`task-row-${task.id}`">
-                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">#{{ task.id }}</td>
+                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">
+                  #{{ task.id }}
+                </td>
                 <td :data-label="t('common.type')">{{ t(taskTypeLabelKey(task.type)) }}</td>
                 <td :data-label="t('task.library')">{{ libraryName(task.library_id) }}</td>
                 <td :data-label="t('common.status')">
@@ -364,4 +380,3 @@ function viewTaskPlan(task: TaskSummary): void {
     />
   </div>
 </template>
-

@@ -318,7 +318,8 @@ function retryPlans(): void {
       <div class="flex flex-wrap items-end gap-3">
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.library") }}</span>
-          <select class="select select-sm max-sm:min-h-11"
+          <select
+            class="select select-sm max-sm:min-h-11"
             data-testid="plans-library"
             :value="filters.library_id ?? ''"
             @change="onLibraryChange"
@@ -331,7 +332,12 @@ function retryPlans(): void {
 
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.status") }}</span>
-          <select class="select select-sm max-sm:min-h-11" data-testid="plans-status" :value="filters.status ?? ''" @change="onStatusChange">
+          <select
+            class="select select-sm max-sm:min-h-11"
+            data-testid="plans-status"
+            :value="filters.status ?? ''"
+            @change="onStatusChange"
+          >
             <option value="">{{ t("plan.filters.all") }}</option>
             <option v-for="status in statusOptions" :key="status" :value="status">
               {{ t(planStatusLabelKey(status)) }}
@@ -341,7 +347,8 @@ function retryPlans(): void {
 
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("task.pageSize") }}</span>
-          <select class="select select-sm max-sm:min-h-11"
+          <select
+            class="select select-sm max-sm:min-h-11"
             data-testid="plans-page-size"
             :value="filters.page_size"
             @change="onPageSizeChange"
@@ -406,7 +413,9 @@ function retryPlans(): void {
             <tbody>
               <template v-if="loading">
                 <tr v-for="index in 4" :key="index" aria-busy="true">
-                  <td colspan="7" data-label=""><span class="block h-[18px] rounded-xs bg-surface-3" /></td>
+                  <td colspan="7" data-label="">
+                    <span class="block h-[18px] rounded-xs bg-surface-3" />
+                  </td>
                 </tr>
               </template>
               <template v-else>
@@ -494,4 +503,3 @@ function retryPlans(): void {
     />
   </div>
 </template>
-

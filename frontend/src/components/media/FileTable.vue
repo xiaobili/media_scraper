@@ -48,7 +48,11 @@ function seasonEpisode(file: MediaFile): string {
         <tr v-for="file in files" :key="file.id" :data-testid="`file-row-${file.id}`">
           <td class="min-w-[140px] break-words">{{ file.name }}</td>
           <td>
-            <code class="block max-w-[280px] truncate font-mono text-2xs text-faint" :title="file.path">{{ file.path }}</code>
+            <code
+              class="block max-w-[280px] truncate font-mono text-2xs text-faint"
+              :title="file.path"
+              >{{ file.path }}</code
+            >
           </td>
           <td class="whitespace-nowrap font-mono text-xs">{{ seasonEpisode(file) }}</td>
           <td class="whitespace-nowrap font-mono text-xs">{{ formatBytes(file.size_bytes) }}</td>
@@ -61,4 +65,3 @@ function seasonEpisode(file: MediaFile): string {
     <p v-else class="border border-line p-4 text-sm text-muted">{{ t("review.noFiles") }}</p>
   </div>
 </template>
-

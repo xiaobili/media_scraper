@@ -78,7 +78,9 @@ async function save(): Promise<void> {
     <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
     <fieldset class="m-0 grid gap-3 border-0 border-t border-line pt-3">
-      <legend class="p-0 text-md font-semibold text-base-content">{{ t("settings.providers.tmdb") }}</legend>
+      <legend class="p-0 text-md font-semibold text-base-content">
+        {{ t("settings.providers.tmdb") }}
+      </legend>
       <SecretField
         id="tmdb-api-key"
         v-model="draft.tmdbApiKey"
@@ -127,7 +129,9 @@ async function save(): Promise<void> {
     </fieldset>
 
     <fieldset class="m-0 grid gap-3 border-0 border-t border-line pt-3">
-      <legend class="p-0 text-md font-semibold text-base-content">{{ t("settings.providers.bangumi") }}</legend>
+      <legend class="p-0 text-md font-semibold text-base-content">
+        {{ t("settings.providers.bangumi") }}
+      </legend>
       <SecretField
         id="bangumi-access-token"
         v-model="draft.bangumiAccessToken"
@@ -175,4 +179,3 @@ async function save(): Promise<void> {
     </div>
   </form>
 </template>
-

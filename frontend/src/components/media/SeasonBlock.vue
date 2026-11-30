@@ -25,7 +25,10 @@ const seasonLabel = computed(
 </script>
 
 <template>
-  <section class="season-block border border-line bg-base-200" :data-testid="`season-block-${season.season_number}`">
+  <section
+    class="season-block border border-line bg-base-200"
+    :data-testid="`season-block-${season.season_number}`"
+  >
     <button
       type="button"
       class="flex w-full items-baseline gap-3 border-0 bg-transparent p-3 text-left text-base-content hover:bg-base-300"
@@ -54,7 +57,9 @@ const seasonLabel = computed(
           episodeCode(season.season_number, episode.episode_number)
         }}</code>
         <span class="truncate">{{ episode.title?.trim() || "—" }}</span>
-        <span class="font-mono text-2xs text-muted max-sm:hidden">{{ episode.air_date || "—" }}</span>
+        <span class="font-mono text-2xs text-muted max-sm:hidden">{{
+          episode.air_date || "—"
+        }}</span>
         <span class="font-mono text-2xs text-muted max-sm:hidden">
           {{
             episode.runtime_minutes === null

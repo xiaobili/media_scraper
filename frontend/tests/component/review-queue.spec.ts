@@ -53,9 +53,7 @@ describe("ReviewQueue", () => {
 
   it("renders the queue as a console table", () => {
     const wrapper = mountQueue();
-    expect(wrapper.get("table").classes()).toEqual(
-      expect.arrayContaining(["table", "table-sm"]),
-    );
+    expect(wrapper.get("table").classes()).toEqual(expect.arrayContaining(["table", "table-sm"]));
   });
 
   it("shows a placeholder for counts that have not loaded", async () => {

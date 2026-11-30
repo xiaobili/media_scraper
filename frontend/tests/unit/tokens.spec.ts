@@ -80,6 +80,13 @@ const REQUIRED = [
 
 const SURFACES = ["--color-base-100", "--color-base-200", "--color-base-300", "--ms-surface-3"];
 
+describe("legacy aliases", () => {
+  it("does not keep the legacy variable alias block", () => {
+    expect(css).not.toContain("--bg: var(--color-base-100)");
+    expect(css).not.toContain("--radius-2");
+  });
+});
+
 describe.each([["ms-dark"], ["ms-light"]])("%s", (name) => {
   const tokens = themeBlock(name);
 

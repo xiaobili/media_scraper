@@ -17,7 +17,8 @@ const statusTone = computed(() => toneForPlanItemStatus(props.item.status));
 const actionLabel = computed(() => t(planActionLabelKey(props.item.action)));
 
 const labelClass = "hidden text-2xs text-faint max-[959px]:block";
-const cellClass = "max-[959px]:grid max-[959px]:min-w-0 max-[959px]:gap-1 max-[959px]:border-0 max-[959px]:p-0";
+const cellClass =
+  "max-[959px]:grid max-[959px]:min-w-0 max-[959px]:gap-1 max-[959px]:border-0 max-[959px]:p-0";
 </script>
 
 <template>
@@ -29,10 +30,7 @@ const cellClass = "max-[959px]:grid max-[959px]:min-w-0 max-[959px]:gap-1 max-[9
     <td class="w-[3.5ch] font-mono text-xs tabular-nums text-faint" :class="cellClass">
       {{ indexLabel }}
     </td>
-    <td
-      class="flex flex-wrap items-baseline gap-2 whitespace-nowrap"
-      :class="cellClass"
-    >
+    <td class="flex flex-wrap items-baseline gap-2 whitespace-nowrap" :class="cellClass">
       <StatusBadge :tone="statusTone" :label="statusLabel" />
       <span class="text-xs text-muted">{{ actionLabel }}</span>
     </td>

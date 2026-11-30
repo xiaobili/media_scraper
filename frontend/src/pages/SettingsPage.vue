@@ -66,7 +66,10 @@ function onSettingsSaved(saved: Settings): void {
 </script>
 
 <template>
-  <div class="settings-page mx-auto grid max-w-[960px] gap-5 px-6 pt-6 pb-12" data-testid="settings-page">
+  <div
+    class="settings-page mx-auto grid max-w-[960px] gap-5 px-6 pt-6 pb-12"
+    data-testid="settings-page"
+  >
     <header class="grid gap-2">
       <h1 class="text-2xl">{{ t("settings.title") }}</h1>
       <p class="max-w-[62ch] text-sm text-muted">{{ t("settings.description") }}</p>
@@ -137,4 +140,3 @@ function onSettingsSaved(saved: Settings): void {
     </SettingsSection>
   </div>
 </template>
-

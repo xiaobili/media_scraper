@@ -87,4 +87,3 @@ function onDrawerOpen(open: boolean): void {
 
   <TaskDrawer :open="drawerTaskId !== null" :task-id="drawerTaskId" @update:open="onDrawerOpen" />
 </template>
-

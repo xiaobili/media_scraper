@@ -80,4 +80,3 @@ const label = computed(() => {
     <p class="text-xs tabular-nums text-muted">{{ label }}</p>
   </div>
 </template>
-

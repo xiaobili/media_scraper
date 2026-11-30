@@ -196,9 +196,9 @@ function onDrawerOpen(open: boolean): void {
 </script>
 
 <template>
-  <div class="page dashboard">
+  <div class="page dashboard grid gap-6">
     <header class="dashboard__header">
-      <h1>{{ t("dashboard.title") }}</h1>
+      <h1 class="text-2xl">{{ t("dashboard.title") }}</h1>
     </header>
 
     <ErrorState
@@ -230,7 +230,9 @@ function onDrawerOpen(open: boolean): void {
         >
           <h2 id="dashboard-queue-title">{{ t("dashboard.workQueue") }}</h2>
 
-          <dl class="dashboard__counts">
+          <dl
+            class="m-0 flex flex-wrap gap-6 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-xl [&_dd]:tabular-nums"
+          >
             <div>
               <dt>{{ t("dashboard.reviewPending") }}</dt>
               <dd data-testid="dashboard-count-review">
@@ -288,25 +290,25 @@ function onDrawerOpen(open: boolean): void {
             <p v-else class="text-sm text-muted">{{ t("dashboard.noRunning") }}</p>
           </div>
 
-          <p v-if="queueError" class="dashboard__error" role="alert">
+          <p v-if="queueError" class="text-sm text-error" role="alert">
             {{ t("dashboard.queueLoadError") }}
           </p>
-          <p v-else-if="queueLoading && queueRows.length === 0" class="dashboard__muted">
+          <p v-else-if="queueLoading && queueRows.length === 0" class="text-sm text-muted">
             {{ t("common.loading") }}
           </p>
-          <p v-else-if="queueRows.length === 0" class="dashboard__muted">
+          <p v-else-if="queueRows.length === 0" class="text-sm text-muted">
             {{ t("dashboard.queueEmpty") }}
           </p>
 
-          <ul v-if="queueRows.length > 0" class="dashboard__queue">
+          <ul v-if="queueRows.length > 0" class="m-0 grid list-none border-t border-line p-0">
             <li
               v-for="row in queueRows"
               :key="`${row.kind}-${row.id}`"
-              class="dashboard__queue-row"
+              class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 text-sm"
               :data-testid="`dashboard-queue-${row.kind}-${row.id}`"
             >
               <template v-if="row.kind === 'failed'">
-                <div class="dashboard__queue-main">
+                <div class="grid min-w-0 gap-1">
                   <p>
                     {{
                       t("dashboard.taskFailedRow", {
@@ -315,13 +317,13 @@ function onDrawerOpen(open: boolean): void {
                       })
                     }}
                   </p>
-                  <p class="dashboard__muted">{{ row.task.error_message }}</p>
+                  <p class="text-sm text-muted">{{ row.task.error_message }}</p>
                 </div>
                 <AppButton @click="openTask(row.task.id)">{{ t("dashboard.viewTask") }}</AppButton>
               </template>
 
               <template v-else-if="row.kind === 'review'">
-                <div class="dashboard__queue-main">
+                <div class="grid min-w-0 gap-1">
                   <p>
                     {{
                       t("dashboard.reviewPendingRow", {
@@ -340,9 +342,9 @@ function onDrawerOpen(open: boolean): void {
               </template>
 
               <template v-else-if="row.kind === 'plan'">
-                <div class="dashboard__queue-main">
+                <div class="grid min-w-0 gap-1">
                   <p>{{ t("dashboard.draftPlanRow", { id: row.plan.id }) }}</p>
-                  <p class="dashboard__muted">
+                  <p class="text-sm text-muted">
                     {{ planLibrary(row.plan)?.name ?? t("common.notAvailable") }}
                   </p>
                 </div>
@@ -356,7 +358,7 @@ function onDrawerOpen(open: boolean): void {
               </template>
 
               <template v-else>
-                <div class="dashboard__queue-main">
+                <div class="grid min-w-0 gap-1">
                   <p>
                     {{
                       t("dashboard.taskRunningRow", {
@@ -383,7 +385,7 @@ function onDrawerOpen(open: boolean): void {
         >
           <h2 id="dashboard-libraries-title">{{ t("dashboard.libraries") }}</h2>
 
-          <p v-if="librariesLoading" class="dashboard__muted">{{ t("common.loading") }}</p>
+          <p v-if="librariesLoading" class="text-sm text-muted">{{ t("common.loading") }}</p>
 
           <template v-else-if="libraries.length === 0">
             <EmptyState
@@ -391,7 +393,7 @@ function onDrawerOpen(open: boolean): void {
               :title="t('dashboard.noSourcesTitle')"
               :description="t('dashboard.noSourcesBody')"
             >
-              <RouterLink class="dashboard__link" to="/sources">
+              <RouterLink class="text-info" to="/sources">
                 {{ t("dashboard.goToSources") }}
               </RouterLink>
             </EmptyState>
@@ -400,7 +402,7 @@ function onDrawerOpen(open: boolean): void {
               :title="t('dashboard.noLibrariesTitle')"
               :description="t('dashboard.noLibrariesBody')"
             >
-              <RouterLink class="dashboard__link" to="/libraries/new">
+              <RouterLink class="text-info" to="/libraries/new">
                 {{ t("dashboard.goToLibraries") }}
               </RouterLink>
             </EmptyState>
@@ -488,7 +490,10 @@ function onDrawerOpen(open: boolean): void {
         </section>
       </div>
 
-      <section data-testid="dashboard-tabs" class="dashboard__section">
+      <section
+        data-testid="dashboard-tabs"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
+      >
         <div role="tablist" class="tabs tabs-border">
           <button
             type="button"
@@ -545,148 +550,3 @@ function onDrawerOpen(open: boolean): void {
     <TaskDrawer :open="drawerTaskId !== null" :task-id="drawerTaskId" @update:open="onDrawerOpen" />
   </div>
 </template>
-
-<style scoped>
-.dashboard {
-  display: grid;
-  gap: var(--space-6);
-}
-
-.dashboard__header h1 {
-  font-size: var(--text-2xl);
-}
-
-.dashboard__section {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.dashboard__section h2 {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.dashboard__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  margin: 0;
-}
-
-.dashboard__counts dt {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.dashboard__counts dd {
-  margin: 0;
-  font-size: var(--text-xl);
-  font-variant-numeric: tabular-nums;
-}
-
-.dashboard__queue {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line);
-}
-
-.dashboard__queue-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--line);
-  font-size: var(--text-sm);
-}
-
-.dashboard__queue-main {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.dashboard__shelf {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-top: 1px solid var(--line);
-}
-
-.dashboard__shelf-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.dashboard__type-bar {
-  width: 2px;
-  align-self: stretch;
-  min-height: 48px;
-  background: var(--accent);
-}
-
-.dashboard__type-bar[data-media-type="anime"] {
-  background: var(--info);
-}
-
-.dashboard__type-bar[data-media-type="movie"] {
-  background: var(--success);
-}
-
-.dashboard__shelf-main {
-  display: grid;
-  gap: var(--space-1);
-  flex: 1 1 240px;
-  min-width: 0;
-}
-
-.dashboard__shelf-name {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.dashboard__shelf-meta {
-  display: grid;
-  gap: var(--space-1);
-  flex: 1 1 220px;
-  font-size: var(--text-sm);
-}
-
-.dashboard__shelf-status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.dashboard__shelf-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.dashboard__muted {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.dashboard__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.dashboard__link {
-  color: var(--info);
-}
-</style>

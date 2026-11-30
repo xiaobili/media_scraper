@@ -54,4 +54,3 @@ function onDensity(value: string): void {
     <p class="text-xs text-muted">{{ t("settings.appearance.note") }}</p>
   </div>
 </template>
-

@@ -80,7 +80,9 @@ async function logout(): Promise<void> {
     <dl class="m-0 flex gap-5">
       <div>
         <dt class="text-xs text-muted">{{ t("settings.account.username") }}</dt>
-        <dd class="m-0 text-md" data-testid="settings-username">{{ session.user?.username ?? "—" }}</dd>
+        <dd class="m-0 text-md" data-testid="settings-username">
+          {{ session.user?.username ?? "—" }}
+        </dd>
       </div>
     </dl>
 
@@ -171,4 +173,3 @@ async function logout(): Promise<void> {
     </form>
   </div>
 </template>
-

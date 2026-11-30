@@ -50,59 +50,70 @@ const spacing: Array<[string, string]> = [
 const radii: Array<[string, string]> = [
   ["--radius-0", "0"],
   ["--radius-1", "2px"],
-  ["--radius-2", "4px"],
 ];
 </script>
 
 <template>
-  <main class="dev-tokens">
-    <header class="dev-tokens__header">
-      <h1>{{ t("dev.tokensTitle") }}</h1>
+  <main
+    class="dev-tokens mx-auto grid max-w-[1600px] gap-12 px-6 pb-16 pt-6 [&_code]:font-mono [&_code]:text-xs [&_code]:text-muted"
+  >
+    <header class="grid gap-4">
+      <h1 class="text-2xl">{{ t("dev.tokensTitle") }}</h1>
       <Banner tone="info">{{ t("dev.notice") }}</Banner>
     </header>
 
-    <section class="dev-section">
+    <section class="grid gap-4 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
       <h2>{{ t("dev.palette") }}</h2>
-      <div class="theme-panel" data-theme="ms-dark">
+      <div
+        class="grid gap-3 rounded-xs border border-line bg-base-100 p-4 text-base-content [&_h3]:text-sm [&_h3]:font-medium"
+        data-theme="ms-dark"
+      >
         <h3>{{ t("dev.dark") }}</h3>
-        <ul class="swatches">
-          <li v-for="token in colorTokens" :key="`dark-${token}`" class="swatch">
-            <span class="swatch__color" :style="{ background: `var(${token})` }" />
+        <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 p-0">
+          <li v-for="token in colorTokens" :key="`dark-${token}`" class="grid gap-1">
+            <span class="h-8 border border-line-strong" :style="{ background: `var(${token})` }" />
             <code>{{ token }}</code>
           </li>
         </ul>
       </div>
-      <div class="theme-panel" data-theme="ms-light">
+      <div
+        class="grid gap-3 rounded-xs border border-line bg-base-100 p-4 text-base-content [&_h3]:text-sm [&_h3]:font-medium"
+        data-theme="ms-light"
+      >
         <h3>{{ t("dev.light") }}</h3>
-        <ul class="swatches">
-          <li v-for="token in colorTokens" :key="`light-${token}`" class="swatch">
-            <span class="swatch__color" :style="{ background: `var(${token})` }" />
+        <ul class="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3 p-0">
+          <li v-for="token in colorTokens" :key="`light-${token}`" class="grid gap-1">
+            <span class="h-8 border border-line-strong" :style="{ background: `var(${token})` }" />
             <code>{{ token }}</code>
           </li>
         </ul>
       </div>
     </section>
 
-    <section class="dev-section">
+    <section class="grid gap-4 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
       <h2>{{ t("dev.typography") }}</h2>
-      <div v-for="[token, value] in typeScale" :key="token" class="type-row">
-        <code class="type-row__token">{{ token }} · {{ value }}</code>
+      <div
+        v-for="[token, value] in typeScale"
+        :key="token"
+        class="flex items-baseline justify-between gap-4 border-b border-line py-2"
+      >
+        <code class="whitespace-nowrap">{{ token }} · {{ value }}</code>
         <span :style="{ fontSize: `var(${token})`, lineHeight: 1.15 }">媒体库 Aa 0123</span>
       </div>
     </section>
 
-    <section class="dev-section">
+    <section class="grid gap-4 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
       <h2>{{ t("dev.spacing") }}</h2>
-      <div class="spacing-grid">
-        <div v-for="[token, value] in spacing" :key="token" class="spacing-row">
+      <div class="grid gap-2">
+        <div v-for="[token, value] in spacing" :key="token" class="flex items-center gap-3">
           <code>{{ token }} · {{ value }}</code>
-          <span class="spacing-bar" :style="{ width: `var(${token})` }" />
+          <span class="block h-2 max-w-full bg-primary" :style="{ width: `var(${token})` }" />
         </div>
       </div>
-      <div class="radius-grid">
-        <div v-for="[token, value] in radii" :key="token" class="radius-item">
+      <div class="flex flex-wrap gap-5">
+        <div v-for="[token, value] in radii" :key="token" class="grid justify-items-center gap-2">
           <span
-            class="radius-box"
+            class="block h-12 w-12 border-solid border-info"
             :style="{
               borderRadius: `var(${token})`,
               borderWidth: token === '--radius-0' ? '2px' : '1px',
@@ -113,9 +124,9 @@ const radii: Array<[string, string]> = [
       </div>
     </section>
 
-    <section class="dev-section">
+    <section class="grid gap-4 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
       <h2>{{ t("dev.components") }}</h2>
-      <div class="component-row">
+      <div class="flex flex-wrap items-center gap-3">
         <AppButton variant="primary" data-testid="tokens-primary">
           {{ t("dev.primary") }}
         </AppButton>
@@ -125,7 +136,7 @@ const radii: Array<[string, string]> = [
         <AppButton disabled>{{ t("dev.disabled") }}</AppButton>
       </div>
 
-      <div class="field-grid">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
         <Field id="dev-field-default" :label="t('dev.fieldLabel')">
           <template #default="{ id, describedBy, invalid }">
             <AppInput :id="id" v-model="sample" :described-by="describedBy" :invalid="invalid" />
@@ -143,7 +154,7 @@ const radii: Array<[string, string]> = [
         </Field>
       </div>
 
-      <div class="banner-stack">
+      <div class="grid gap-2">
         <Banner tone="info">{{ t("dev.infoBanner") }}</Banner>
         <Banner tone="warning">{{ t("dev.warningBanner") }}</Banner>
         <Banner tone="danger">{{ t("dev.dangerBanner") }}</Banner>
@@ -151,142 +162,3 @@ const radii: Array<[string, string]> = [
     </section>
   </main>
 </template>
-
-<style scoped>
-.dev-tokens {
-  display: grid;
-  gap: var(--space-7);
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-6) var(--gutter) var(--space-8);
-}
-
-.dev-tokens__header {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.dev-tokens h1 {
-  font-size: var(--text-2xl);
-}
-
-.dev-section {
-  display: grid;
-  gap: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.dev-section h2 {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.theme-panel {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--text);
-}
-
-.theme-panel h3 {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.swatches {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.swatch {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.swatch__color {
-  height: 32px;
-  border: 1px solid var(--line-strong);
-}
-
-code {
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  color: var(--text-muted);
-}
-
-.type-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.type-row__token {
-  white-space: nowrap;
-}
-
-.spacing-grid {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.spacing-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.spacing-bar {
-  display: block;
-  height: 8px;
-  max-width: 100%;
-  background: var(--accent);
-}
-
-.radius-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-}
-
-.radius-item {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-}
-
-.radius-box {
-  display: block;
-  width: 48px;
-  height: 48px;
-  border-style: solid;
-  border-color: var(--info);
-}
-
-.component-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.field-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--space-4);
-}
-
-.banner-stack {
-  display: grid;
-  gap: var(--space-2);
-}
-</style>

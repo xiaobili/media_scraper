@@ -46,7 +46,12 @@ function submit(): void {
     <Banner tone="info">{{ t("plan.confirmArm.body") }}</Banner>
 
     <label class="flex items-center gap-2 text-sm">
-      <input v-model="checked" type="checkbox" class="checkbox checkbox-xs" data-testid="confirm-arm-checkbox" />
+      <input
+        v-model="checked"
+        type="checkbox"
+        class="checkbox checkbox-xs"
+        data-testid="confirm-arm-checkbox"
+      />
       <span>{{ t("plan.confirmArm.checkbox") }}</span>
     </label>
 

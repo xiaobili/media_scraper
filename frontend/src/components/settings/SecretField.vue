@@ -94,7 +94,10 @@ function undoClear(): void {
       </span>
     </div>
 
-    <div v-if="configured && modelValue === null && !editing" class="flex flex-wrap items-center gap-2">
+    <div
+      v-if="configured && modelValue === null && !editing"
+      class="flex flex-wrap items-center gap-2"
+    >
       <AppButton :data-testid="`${id}-replace`" @click="startReplace">
         {{ t("settings.providers.replace") }}
       </AppButton>
@@ -130,4 +133,3 @@ function undoClear(): void {
     <p v-if="hint" class="text-xs text-muted">{{ hint }}</p>
   </div>
 </template>
-

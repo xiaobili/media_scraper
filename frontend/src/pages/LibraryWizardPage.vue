@@ -340,7 +340,9 @@ async function create(): Promise<void> {
             />
           </div>
 
-          <dl class="m-0 flex flex-wrap gap-5 rounded-xs border border-line bg-base-200 px-4 py-3 text-sm [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0">
+          <dl
+            class="m-0 flex flex-wrap gap-5 rounded-xs border border-line bg-base-200 px-4 py-3 text-sm [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0"
+          >
             <div>
               <dt>{{ t("library.defaultProvider") }}</dt>
               <dd>{{ providerLabel }}</dd>
@@ -396,7 +398,11 @@ async function create(): Promise<void> {
             </template>
           </Field>
 
-          <div v-if="conflictList.length" class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted" role="alert">
+          <div
+            v-if="conflictList.length"
+            class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted"
+            role="alert"
+          >
             <h2>{{ t("library.rootConflictTitle") }}</h2>
             <p>{{ t("library.rootConflictBody") }}</p>
             <ul>
@@ -435,7 +441,9 @@ async function create(): Promise<void> {
           </div>
 
           <div class="grid gap-2">
-            <label class="text-sm font-medium" for="wizard-fallback">{{ t("library.fallback") }}</label>
+            <label class="text-sm font-medium" for="wizard-fallback">{{
+              t("library.fallback")
+            }}</label>
             <select
               id="wizard-fallback"
               data-testid="wizard-fallback"
@@ -473,7 +481,11 @@ async function create(): Promise<void> {
           <p class="text-xs text-muted">{{ t("library.autoExecuteNote") }}</p>
           <Banner tone="info">{{ t("library.useDefaultsNote") }}</Banner>
 
-          <div v-if="conflictList.length" class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted" role="alert">
+          <div
+            v-if="conflictList.length"
+            class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted"
+            role="alert"
+          >
             <h2>{{ t("library.rootConflictTitle") }}</h2>
             <p>{{ t("library.rootConflictBody") }}</p>
             <ul>
@@ -504,4 +516,3 @@ async function create(): Promise<void> {
     </section>
   </div>
 </template>
-

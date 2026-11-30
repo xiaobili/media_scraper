@@ -231,7 +231,9 @@ function logLevelLabel(level: string): string {
         {{ t("task.retryOf", { id: task.retry_of_task_id }) }}
       </p>
 
-      <dl class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
+      <dl
+        class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words"
+      >
         <div>
           <dt>{{ t("task.library") }}</dt>
           <dd>{{ task.library_id ?? t("common.notAvailable") }}</dd>
@@ -254,9 +256,14 @@ function logLevelLabel(level: string): string {
         </div>
       </dl>
 
-      <section v-if="countEntries.length > 0" class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
+      <section
+        v-if="countEntries.length > 0"
+        class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold"
+      >
         <h3>{{ t("task.counts") }}</h3>
-        <dl class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
+        <dl
+          class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words"
+        >
           <div v-for="[key, value] in countEntries" :key="key">
             <dt>{{ key }}</dt>
             <dd>{{ formatCount(Number(value)) }}</dd>
@@ -264,12 +271,17 @@ function logLevelLabel(level: string): string {
         </dl>
       </section>
 
-      <section class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
+      <section
+        class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold"
+      >
         <h3>{{ t("task.params") }}</h3>
         <p v-if="paramEntries.length === 0" class="text-sm text-muted">
           {{ t("task.noParams") }}
         </p>
-        <dl v-else class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
+        <dl
+          v-else
+          class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words"
+        >
           <div v-for="[key, value] in paramEntries" :key="key">
             <dt>{{ key }}</dt>
             <dd>{{ displayValue(value) }}</dd>
@@ -277,12 +289,17 @@ function logLevelLabel(level: string): string {
         </dl>
       </section>
 
-      <section class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
+      <section
+        class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold"
+      >
         <h3>{{ t("task.result") }}</h3>
         <p v-if="resultEntries.length === 0" class="text-sm text-muted">
           {{ t("task.noResult") }}
         </p>
-        <dl v-else class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
+        <dl
+          v-else
+          class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words"
+        >
           <div v-for="[key, value] in resultEntries" :key="key">
             <dt>{{ key }}</dt>
             <dd>{{ displayValue(value) }}</dd>
@@ -308,7 +325,9 @@ function logLevelLabel(level: string): string {
       </div>
       <p v-if="actionError" class="text-sm text-error" role="alert">{{ actionError }}</p>
 
-      <section class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
+      <section
+        class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold"
+      >
         <h3>{{ t("task.logs") }}</h3>
         <p v-if="logsError" class="text-sm text-error" role="alert">{{ logsError }}</p>
         <p v-if="logsLoading && logEntries.length === 0" class="text-sm text-muted">
@@ -317,7 +336,10 @@ function logLevelLabel(level: string): string {
         <p v-else-if="logEntries.length === 0 && !logsError" class="text-sm text-muted">
           {{ t("task.noLogs") }}
         </p>
-        <ol v-else class="m-0 grid list-none gap-3 p-0 [&>li]:grid [&>li]:gap-1 [&>li]:border [&>li]:border-line [&>li]:bg-base-200 [&>li]:p-3 [&>li]:text-sm">
+        <ol
+          v-else
+          class="m-0 grid list-none gap-3 p-0 [&>li]:grid [&>li]:gap-1 [&>li]:border [&>li]:border-line [&>li]:bg-base-200 [&>li]:p-3 [&>li]:text-sm"
+        >
           <li v-for="entry in logEntries" :key="entry.id">
             <div class="flex flex-wrap gap-3 font-mono text-xs text-muted">
               <time :datetime="new Date(entry.created_at_ms).toISOString()">
@@ -326,13 +348,13 @@ function logLevelLabel(level: string): string {
               <span class="text-info">{{ logLevelLabel(entry.level) }}</span>
             </div>
             <p>{{ entry.message }}</p>
-            <pre v-if="Object.keys(entry.detail).length > 0" class="m-0 max-w-full overflow-x-auto bg-base-300 p-2 text-xs">{{
-              JSON.stringify(entry.detail, null, 2)
-            }}</pre>
+            <pre
+              v-if="Object.keys(entry.detail).length > 0"
+              class="m-0 max-w-full overflow-x-auto bg-base-300 p-2 text-xs"
+              >{{ JSON.stringify(entry.detail, null, 2) }}</pre>
           </li>
         </ol>
       </section>
     </template>
   </Drawer>
 </template>
-

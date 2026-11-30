@@ -71,12 +71,7 @@ const displayPath = computed(() => middleTruncate(props.series.folder_path, 44))
     </td>
     <td class="w-12 px-1 py-2 align-middle" :data-label="t('review.columnPoster')">
       <div class="w-10">
-        <PosterFrame
-          :src="series.poster_url"
-          :alt="title"
-          :fallback="fallback"
-          ratio="poster"
-        />
+        <PosterFrame :src="series.poster_url" :alt="title" :fallback="fallback" ratio="poster" />
       </div>
     </td>
     <td class="min-w-0 px-2 py-2 align-middle" :data-label="t('review.columnSeries')">

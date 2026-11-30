@@ -18,7 +18,10 @@ const disabled = computed(() => props.runningTaskCount > 0);
 </script>
 
 <template>
-  <div class="grid max-w-[640px] gap-4 rounded-xs border border-error bg-base-200 p-4" data-testid="danger-zone">
+  <div
+    class="grid max-w-[640px] gap-4 rounded-xs border border-error bg-base-200 p-4"
+    data-testid="danger-zone"
+  >
     <p class="max-w-[62ch] text-sm text-muted">{{ t("library.danger.description") }}</p>
 
     <dl class="m-0 flex flex-wrap gap-6 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-sm">
@@ -55,4 +58,3 @@ const disabled = computed(() => props.runningTaskCount > 0);
     </AppButton>
   </div>
 </template>
-

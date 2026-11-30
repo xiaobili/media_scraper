@@ -39,12 +39,19 @@ watch(seriesOptions, (options) => {
 </script>
 
 <template>
-  <section class="plan-ledger grid min-w-0 gap-2 rounded-xs border border-line bg-base-200" data-testid="plan-ledger">
+  <section
+    class="plan-ledger grid min-w-0 gap-2 rounded-xs border border-line bg-base-200"
+    data-testid="plan-ledger"
+  >
     <header class="flex flex-wrap items-end justify-between gap-3">
       <div class="flex flex-wrap gap-3">
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.status") }}</span>
-          <select class="select select-sm max-sm:min-h-11" v-model="statusFilter" data-testid="plan-filter-status">
+          <select
+            v-model="statusFilter"
+            class="select select-sm max-sm:min-h-11"
+            data-testid="plan-filter-status"
+          >
             <option value="">{{ t("plan.filters.all") }}</option>
             <option v-for="status in PLAN_ITEM_STATUSES" :key="status" :value="status">
               {{ t(planItemStatusLabelKey(status)) }}
@@ -54,7 +61,11 @@ watch(seriesOptions, (options) => {
 
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.action") }}</span>
-          <select class="select select-sm max-sm:min-h-11" v-model="actionFilter" data-testid="plan-filter-action">
+          <select
+            v-model="actionFilter"
+            class="select select-sm max-sm:min-h-11"
+            data-testid="plan-filter-action"
+          >
             <option value="">{{ t("plan.filters.all") }}</option>
             <option v-for="action in PLAN_ACTIONS" :key="action" :value="action">
               {{ t(planActionLabelKey(action)) }}
@@ -64,7 +75,11 @@ watch(seriesOptions, (options) => {
 
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.series") }}</span>
-          <select class="select select-sm max-sm:min-h-11" v-model="seriesFilter" data-testid="plan-filter-series">
+          <select
+            v-model="seriesFilter"
+            class="select select-sm max-sm:min-h-11"
+            data-testid="plan-filter-series"
+          >
             <option value="">{{ t("plan.filters.allSeries") }}</option>
             <option v-for="option in seriesOptions" :key="option.id" :value="String(option.id)">
               {{ option.title }}
@@ -81,7 +96,10 @@ watch(seriesOptions, (options) => {
     <p v-if="total === 0" class="border border-line bg-base-200 p-4 text-sm text-muted">
       {{ t("plan.ledger.noItems") }}
     </p>
-    <p v-else-if="visibleItems.length === 0" class="border border-line bg-base-200 p-4 text-sm text-muted">
+    <p
+      v-else-if="visibleItems.length === 0"
+      class="border border-line bg-base-200 p-4 text-sm text-muted"
+    >
       {{ t("plan.ledger.empty") }}
     </p>
 
@@ -89,12 +107,25 @@ watch(seriesOptions, (options) => {
       <table class="table table-sm w-full text-left max-[959px]:block">
         <thead class="max-[959px]:hidden">
           <tr>
-            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint"></th>
-            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">{{ t("plan.ledger.status") }}</th>
-            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">{{ t("plan.ledger.before") }}</th>
-            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">{{ t("plan.ledger.after") }}</th>
-            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">{{ t("plan.ledger.sidecars") }}</th>
-            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">{{ t("plan.ledger.error") }}</th>
+            <th
+              scope="col"
+              class="text-2xs font-medium uppercase tracking-[0.04em] text-faint"
+            ></th>
+            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">
+              {{ t("plan.ledger.status") }}
+            </th>
+            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">
+              {{ t("plan.ledger.before") }}
+            </th>
+            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">
+              {{ t("plan.ledger.after") }}
+            </th>
+            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">
+              {{ t("plan.ledger.sidecars") }}
+            </th>
+            <th scope="col" class="text-2xs font-medium uppercase tracking-[0.04em] text-faint">
+              {{ t("plan.ledger.error") }}
+            </th>
           </tr>
         </thead>
         <tbody class="max-[959px]:block">
@@ -109,4 +140,3 @@ watch(seriesOptions, (options) => {
     </div>
   </section>
 </template>
-

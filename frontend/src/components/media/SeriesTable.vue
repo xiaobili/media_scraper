@@ -174,7 +174,9 @@ function titleOf(item: Series): string {
 
     <template v-else>
       <div class="overflow-x-auto">
-        <table class="table table-sm w-full data-table--cards [&_th]:whitespace-nowrap [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted">
+        <table
+          class="table table-sm w-full data-table--cards [&_th]:whitespace-nowrap [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted"
+        >
           <thead>
             <tr>
               <th scope="col">{{ t("library.series.columns.poster") }}</th>
@@ -198,7 +200,8 @@ function titleOf(item: Series): string {
               @keydown.enter="emit('select', item.id)"
             >
               <td :data-label="t('library.series.columns.poster')">
-                <PosterFrame class="w-10"
+                <PosterFrame
+                  class="w-10"
                   :src="item.poster_url"
                   :alt="titleOf(item)"
                   :fallback="t('mediaType.' + item.media_type).slice(0, 1)"
@@ -220,7 +223,10 @@ function titleOf(item: Series): string {
               <td :data-label="t('library.series.columns.provider')">
                 {{ providerName(item) }}
               </td>
-              <td :data-label="t('library.series.columns.seasons')" class="whitespace-nowrap font-mono tabular-nums">
+              <td
+                :data-label="t('library.series.columns.seasons')"
+                class="whitespace-nowrap font-mono tabular-nums"
+              >
                 {{ seasonCount(item) }}
               </td>
               <td :data-label="t('library.series.columns.lastScraped')">
@@ -268,4 +274,3 @@ function titleOf(item: Series): string {
     </template>
   </div>
 </template>
-

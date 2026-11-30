@@ -21,9 +21,17 @@ const { t } = useI18n();
 
 <template>
   <div class="grid max-w-[640px] gap-3">
-    <div class="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3 max-sm:grid-cols-1" data-testid="settings-health">
+    <div
+      class="grid grid-cols-[120px_minmax(0,1fr)_auto] items-center gap-3 max-sm:grid-cols-1"
+      data-testid="settings-health"
+    >
       <span class="text-sm text-muted">{{ t("settings.system.health") }}</span>
-      <p v-if="loading" class="m-0 text-sm data-[tone=ok]:text-success data-[tone=danger]:text-error">{{ t("common.loading") }}</p>
+      <p
+        v-if="loading"
+        class="m-0 text-sm data-[tone=ok]:text-success data-[tone=danger]:text-error"
+      >
+        {{ t("common.loading") }}
+      </p>
       <ErrorState
         v-else-if="error"
         :code="error.code"
@@ -72,4 +80,3 @@ const { t } = useI18n();
     </Banner>
   </div>
 </template>
-

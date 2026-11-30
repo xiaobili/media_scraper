@@ -31,8 +31,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <span class="path-text inline-flex max-w-full items-center gap-2 align-bottom" data-testid="path-text" :title="path">
-    <code class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs text-base-content" data-testid="path-value">{{ display }}</code>
+  <span
+    class="path-text inline-flex max-w-full items-center gap-2 align-bottom"
+    data-testid="path-text"
+    :title="path"
+  >
+    <code
+      class="min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-mono text-xs text-base-content"
+      data-testid="path-value"
+      >{{ display }}</code
+    >
     <button
       type="button"
       class="btn btn-ghost btn-xs shrink-0"
@@ -44,4 +52,3 @@ onBeforeUnmount(() => {
     </button>
   </span>
 </template>
-

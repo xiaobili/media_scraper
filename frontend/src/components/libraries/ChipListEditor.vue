@@ -74,4 +74,3 @@ function remove(value: string): void {
     </div>
   </div>
 </template>
-

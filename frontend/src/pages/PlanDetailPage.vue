@@ -357,12 +357,7 @@ function onCancelOpen(open: boolean): void {
       @retry="planQuery.refetch()"
     />
 
-    <div
-      v-else-if="loading"
-      class="grid gap-3"
-      data-testid="plan-skeleton"
-      aria-busy="true"
-    >
+    <div v-else-if="loading" class="grid gap-3" data-testid="plan-skeleton" aria-busy="true">
       <div class="skeleton h-8 w-2/5 rounded-xs bg-surface-3" />
       <div class="skeleton h-4 rounded-xs bg-surface-3" />
       <div class="skeleton h-40 rounded-xs bg-surface-3" />
@@ -388,7 +383,10 @@ function onCancelOpen(open: boolean): void {
           />
         </div>
 
-        <p v-if="plan.kind === 'undo' && plan.undo_of_plan_id !== null" class="plan-detail__chain text-sm text-info">
+        <p
+          v-if="plan.kind === 'undo' && plan.undo_of_plan_id !== null"
+          class="plan-detail__chain text-sm text-info"
+        >
           <RouterLink
             data-testid="plan-original-link"
             :to="{ name: 'planDetail', params: { id: plan.undo_of_plan_id } }"
@@ -520,4 +518,3 @@ function onCancelOpen(open: boolean): void {
     </template>
   </div>
 </template>
-

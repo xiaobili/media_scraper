@@ -38,4 +38,3 @@ const tone = computed<Tone>(() => {
     <span v-if="detail" class="text-2xs text-faint">{{ detail }}</span>
   </span>
 </template>
-

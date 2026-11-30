@@ -46,7 +46,9 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
     data-testid="plan-series-sidecars"
   >
     <header class="flex flex-wrap items-baseline justify-between gap-2 text-xs text-muted">
-      <h3 class="m-0 text-sm font-semibold text-base-content">{{ t("plan.seriesSidecars.title") }}</h3>
+      <h3 class="m-0 text-sm font-semibold text-base-content">
+        {{ t("plan.seriesSidecars.title") }}
+      </h3>
       <span>{{ t("plan.seriesSidecars.count", { count: sidecars.length }) }}</span>
     </header>
     <div
@@ -76,4 +78,3 @@ function kindLabel(kind: PlanSeriesSidecar["kind"]): string {
     </div>
   </section>
 </template>
-

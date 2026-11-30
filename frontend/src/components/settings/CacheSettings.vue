@@ -66,4 +66,3 @@ async function clear(): Promise<void> {
     <p class="text-xs text-muted">{{ t("settings.cache.note") }}</p>
   </div>
 </template>
-

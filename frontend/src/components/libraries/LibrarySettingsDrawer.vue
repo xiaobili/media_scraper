@@ -202,7 +202,9 @@ async function save(): Promise<void> {
       </div>
 
       <div class="grid gap-2">
-        <label class="text-sm font-medium" for="settings-fallback">{{ t("library.fallback") }}</label>
+        <label class="text-sm font-medium" for="settings-fallback">{{
+          t("library.fallback")
+        }}</label>
         <select
           id="settings-fallback"
           data-testid="settings-fallback"
@@ -261,7 +263,10 @@ async function save(): Promise<void> {
             <input v-model="fanartWrite" type="checkbox" :disabled="!imageWrite" />
             <span>{{ t("library.writeOptions.fanart") }}</span>
           </label>
-          <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-season-poster">
+          <label
+            class="inline-flex items-center gap-2 text-sm"
+            data-testid="settings-write-season-poster"
+          >
             <input v-model="seasonPosterWrite" type="checkbox" :disabled="!imageWrite" />
             <span>{{ t("library.writeOptions.seasonPoster") }}</span>
           </label>
@@ -306,4 +311,3 @@ async function save(): Promise<void> {
     </form>
   </Drawer>
 </template>
-

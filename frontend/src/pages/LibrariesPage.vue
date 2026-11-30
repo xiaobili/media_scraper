@@ -99,11 +99,11 @@ async function confirmDelete(): Promise<void> {
 </script>
 
 <template>
-  <div class="page libraries-page">
-    <header class="libraries-page__header">
-      <div class="libraries-page__heading">
-        <h1>{{ t("library.title") }}</h1>
-        <p>{{ t("library.description") }}</p>
+  <div class="page libraries-page grid gap-5">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="grid gap-2">
+        <h1 class="text-2xl">{{ t("library.title") }}</h1>
+        <p class="max-w-[60ch] text-sm text-muted">{{ t("library.description") }}</p>
       </div>
       <AppButton data-testid="library-create" variant="primary" @click="createLibrary">
         {{ t("library.add") }}
@@ -118,7 +118,7 @@ async function confirmDelete(): Promise<void> {
       retryable
       @retry="librariesQuery.refetch()"
     />
-    <p v-else-if="loading" class="libraries-page__loading">{{ t("common.loading") }}</p>
+    <p v-else-if="loading" class="text-sm text-muted">{{ t("common.loading") }}</p>
     <EmptyState
       v-else-if="libraries.length === 0"
       :title="t('library.emptyTitle')"
@@ -207,146 +207,9 @@ async function confirmDelete(): Promise<void> {
       @update:open="onDeleteOpenChange"
       @confirm="confirmDelete"
     >
-      <p v-if="deleteError" class="libraries-page__delete-error" role="alert">
+      <p v-if="deleteError" class="text-danger" role="alert">
         {{ deleteError }}
       </p>
     </ConfirmDialog>
   </div>
 </template>
-
-<style scoped>
-.libraries-page {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.libraries-page__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.libraries-page__heading {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.libraries-page__heading h1 {
-  font-size: var(--text-2xl);
-}
-
-.libraries-page__heading p {
-  max-width: 60ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.libraries-page__loading {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.libraries-page__grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
-}
-
-.libraries-card {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-2);
-  background: var(--surface-1);
-  cursor: pointer;
-}
-
-.libraries-card:hover {
-  border-color: var(--line-strong);
-}
-
-.libraries-card:focus-within {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.libraries-card__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.libraries-card__identity {
-  min-width: 0;
-}
-
-.libraries-card__name {
-  color: var(--text);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-medium);
-  overflow-wrap: anywhere;
-}
-
-.libraries-card__stats {
-  margin-top: var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.libraries-card__fields {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-}
-
-.libraries-card__field {
-  display: grid;
-  grid-template-columns: minmax(5rem, 0.7fr) minmax(0, 1.3fr);
-  align-items: start;
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.libraries-card__field dt {
-  color: var(--text-muted);
-}
-
-.libraries-card__field dd {
-  min-width: 0;
-  margin: 0;
-}
-
-.libraries-card__field--path dd {
-  overflow: hidden;
-}
-
-.libraries-card__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-.libraries-page__delete-error {
-  color: var(--danger);
-}
-
-@media (max-width: 1023px) {
-  .libraries-page__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .libraries-page__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-</style>

@@ -85,9 +85,7 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
         <dt class="text-xs text-muted">{{ t("review.parsed") }}</dt>
         <dd class="m-0 break-words">
           {{ series.parsed_title || "—" }}
-          <span v-if="series.parsed_year" class="text-muted">
-            · {{ series.parsed_year }}
-          </span>
+          <span v-if="series.parsed_year" class="text-muted"> · {{ series.parsed_year }} </span>
         </dd>
       </div>
       <div class="grid grid-cols-[96px_minmax(0,1fr)] gap-2 text-sm">
@@ -198,4 +196,3 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
     </footer>
   </article>
 </template>
-

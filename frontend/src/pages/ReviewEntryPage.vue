@@ -103,4 +103,3 @@ function openLibrary(id: number): void {
     </ul>
   </div>
 </template>
-

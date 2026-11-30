@@ -44,44 +44,44 @@ const lockLabel = computed(() =>
         ratio="poster"
       />
       <div class="grid min-w-0 content-start gap-1">
-      <p class="text-sm font-semibold">{{ title }}</p>
-      <p v-if="candidate.original_title" class="text-2xs text-muted">
-        {{ candidate.original_title }}
-      </p>
-      <p class="flex flex-wrap gap-2 text-2xs text-muted">
-        <span>{{ candidate.year ?? "—" }}</span>
-        <span>{{ mediaType }}</span>
-        <span>{{ provider }}</span>
-        <span>{{ t("review.episodeCount", { count: candidate.total_episodes ?? "—" }) }}</span>
-      </p>
-      <p class="flex flex-wrap gap-2 text-2xs text-muted">
-        <span
-          >{{ t("review.candidateRating") }} {{ candidate.vote_average?.toFixed(1) ?? "—" }}</span
-        >
-        <span>{{ t("review.candidatePopularity") }} {{ candidate.popularity ?? "—" }}</span>
-      </p>
-      <ConfidenceMeter :confidence="candidate.confidence" />
-      <p v-if="active" class="text-2xs text-success">{{ t("review.candidateCurrent") }}</p>
-      <div class="flex flex-wrap gap-2 pt-2">
-        <AppButton
-          :data-testid="`candidate-lock-${candidate.subject_id}`"
-          :disabled="lockedNow || busy"
-          :loading="busy"
-          @click="emit('lock', candidate)"
-        >
-          {{ lockLabel }}
-        </AppButton>
-        <AppButton
-          v-if="!lockedNow"
-          :data-testid="`candidate-lock-scrape-${candidate.subject_id}`"
-          variant="primary"
-          :disabled="busy"
-          :loading="busy"
-          @click="emit('lockAndScrape', candidate)"
-        >
-          {{ t("review.candidateLockAndScrape") }}
-        </AppButton>
-      </div>
+        <p class="text-sm font-semibold">{{ title }}</p>
+        <p v-if="candidate.original_title" class="text-2xs text-muted">
+          {{ candidate.original_title }}
+        </p>
+        <p class="flex flex-wrap gap-2 text-2xs text-muted">
+          <span>{{ candidate.year ?? "—" }}</span>
+          <span>{{ mediaType }}</span>
+          <span>{{ provider }}</span>
+          <span>{{ t("review.episodeCount", { count: candidate.total_episodes ?? "—" }) }}</span>
+        </p>
+        <p class="flex flex-wrap gap-2 text-2xs text-muted">
+          <span
+            >{{ t("review.candidateRating") }} {{ candidate.vote_average?.toFixed(1) ?? "—" }}</span
+          >
+          <span>{{ t("review.candidatePopularity") }} {{ candidate.popularity ?? "—" }}</span>
+        </p>
+        <ConfidenceMeter :confidence="candidate.confidence" />
+        <p v-if="active" class="text-2xs text-success">{{ t("review.candidateCurrent") }}</p>
+        <div class="flex flex-wrap gap-2 pt-2">
+          <AppButton
+            :data-testid="`candidate-lock-${candidate.subject_id}`"
+            :disabled="lockedNow || busy"
+            :loading="busy"
+            @click="emit('lock', candidate)"
+          >
+            {{ lockLabel }}
+          </AppButton>
+          <AppButton
+            v-if="!lockedNow"
+            :data-testid="`candidate-lock-scrape-${candidate.subject_id}`"
+            variant="primary"
+            :disabled="busy"
+            :loading="busy"
+            @click="emit('lockAndScrape', candidate)"
+          >
+            {{ t("review.candidateLockAndScrape") }}
+          </AppButton>
+        </div>
       </div>
     </div>
   </article>

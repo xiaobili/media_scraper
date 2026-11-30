@@ -13,11 +13,11 @@ body,
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-body);
-  font-size: var(--text-base);
-  line-height: var(--leading-base);
+  background: var(--color-base-100);
+  color: var(--color-base-content);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -30,7 +30,7 @@ h5,
 h6 {
   margin: 0;
   font-family: var(--font-display);
-  letter-spacing: var(--tracking-display);
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
@@ -39,7 +39,7 @@ p {
 }
 
 a {
-  color: var(--info);
+  color: var(--color-info);
   text-underline-offset: 2px;
 }
 
@@ -52,12 +52,12 @@ textarea {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ms-focus);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: var(--selection);
+  background: var(--ms-selection);
 }
 
 .sr-only {
@@ -76,40 +76,50 @@ textarea {
   min-height: 100vh;
   display: grid;
   place-items: center;
-  padding: var(--space-6) var(--gutter);
+  padding: 2rem 1.5rem;
 }
 
 .auth-card {
   width: min(100%, 420px);
   display: grid;
   align-content: start;
-  gap: var(--space-5);
-  padding-bottom: var(--space-8);
+  gap: 1.5rem;
+  padding-bottom: 4rem;
 }
 
 .auth-card h1 {
-  font-size: var(--text-2xl);
+  font-size: 2rem;
 }
 
 .auth-form {
   display: grid;
-  gap: var(--space-4);
+  gap: 1rem;
 }
 
 .auth-form__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
+  color: var(--color-error);
+  font-size: 0.8125rem;
 }
 
 .auth-form__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
+  color: var(--ms-muted);
+  font-size: 0.75rem;
 }
 
 .page {
-  max-width: var(--content-max);
+  max-width: 1600px;
   margin: 0 auto;
-  padding: var(--space-6) var(--gutter);
+  padding: 2rem 1.5rem;
+}
+
+[data-density="compact"] table th,
+[data-density="compact"] table td {
+  padding-block: 0.25rem;
+}
+
+[data-density="comfortable"] table th,
+[data-density="comfortable"] table td {
+  padding-block: 0.625rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -130,15 +140,15 @@ textarea {
 
   table.data-table--cards tbody tr {
     display: grid;
-    gap: var(--space-1);
-    padding: var(--space-3) 0;
-    border-bottom: 1px solid var(--line);
+    gap: 4px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ms-line);
   }
 
   table.data-table--cards td {
     display: grid;
     grid-template-columns: 96px minmax(0, 1fr);
-    gap: var(--space-2);
+    gap: 8px;
     min-height: 44px;
     padding: 0;
     border: 0;
@@ -147,8 +157,8 @@ textarea {
 
   table.data-table--cards td::before {
     content: attr(data-label);
-    color: var(--text-muted);
-    font-size: var(--text-xs);
+    color: var(--ms-muted);
+    font-size: 12px;
   }
 
   table.data-table--cards td[data-label=""]::before {

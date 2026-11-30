@@ -592,7 +592,9 @@ onBeforeUnmount(() => {
             ← {{ t("common.back") }}
           </RouterLink>
           <div class="review__title-row flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl">{{ library?.name ?? t("common.loading") }} · {{ t("review.title") }}</h1>
+            <h1 class="text-2xl">
+              {{ library?.name ?? t("common.loading") }} · {{ t("review.title") }}
+            </h1>
             <ReadOnlyBadge
               v-if="library"
               :writable="library.effective_writable"
@@ -617,7 +619,10 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <p v-if="library && !library.effective_writable" class="review__readonly border border-warning px-3 py-2 text-sm text-muted">
+      <p
+        v-if="library && !library.effective_writable"
+        class="review__readonly border border-warning px-3 py-2 text-sm text-muted"
+      >
         {{ library.read_only_reason ?? t("common.readOnly") }} · {{ t("library.readOnlyBody") }}
       </p>
 
@@ -637,7 +642,10 @@ onBeforeUnmount(() => {
       />
 
       <div class="review__grid grid items-start gap-4 min-[960px]:grid-cols-[minmax(0,1fr)_360px]">
-        <section class="review__queue-column min-w-0" :class="{ 'max-[959px]:hidden': mobileDetail }">
+        <section
+          class="review__queue-column min-w-0"
+          :class="{ 'max-[959px]:hidden': mobileDetail }"
+        >
           <ReviewQueue
             ref="queueRef"
             :series="series"
@@ -675,7 +683,11 @@ onBeforeUnmount(() => {
             {{ t("review.selectSeries") }}
           </p>
 
-          <div v-else-if="detailQuery.isPending.value" class="review__skeleton grid gap-3" aria-busy="true">
+          <div
+            v-else-if="detailQuery.isPending.value"
+            class="review__skeleton grid gap-3"
+            aria-busy="true"
+          >
             <div class="skeleton skeleton--title" />
             <div class="skeleton skeleton--line" />
             <div class="skeleton skeleton--block" />
@@ -790,4 +802,3 @@ onBeforeUnmount(() => {
     />
   </div>
 </template>
-

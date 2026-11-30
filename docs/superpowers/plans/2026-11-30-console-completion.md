@@ -10,6 +10,8 @@
 
 **Spec:** `docs/superpowers/specs/2026-11-30-console-completion-design.md`
 
+> **执行结果（2026-11-30）**：17 个任务全部完成。56 个 scoped CSS 已迁移，`app.css` legacy 别名块与 `tokens.css` 已删除，`base.css` 改用新 token；全量单测/typecheck/lint/format/build/bundle 与两个 e2e 文件通过，`dashboard/libraries/settings/review/plan-ledger` 截图已更新。
+
 ## Global Constraints
 
 - Tailwind 4 CSS-first；daisyUI 5；主题 `ms-dark` / `ms-light`；不使用 `dark:` 变体。

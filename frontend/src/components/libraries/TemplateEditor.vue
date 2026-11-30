@@ -301,13 +301,19 @@ async function save(): Promise<void> {
     <div class="grid gap-2 rounded-xs border border-line bg-base-200 p-3">
       <div class="flex items-center gap-2">
         <span class="text-sm font-medium">{{ t("library.templates.preview") }}</span>
-        <span class="rounded-xs border border-line-strong px-2 text-2xs text-muted">{{ t("library.templates.previewLabel") }}</span>
+        <span class="rounded-xs border border-line-strong px-2 text-2xs text-muted">{{
+          t("library.templates.previewLabel")
+        }}</span>
       </div>
       <code class="break-words font-mono text-sm" data-testid="template-preview">
         {{ renderedPreview || t("library.templates.warningEmpty") }}
       </code>
       <p v-if="activeError" class="text-sm text-error" role="alert">{{ activeError }}</p>
-      <ul v-if="warnings.length" class="m-0 pl-4 text-xs text-warning" data-testid="template-warnings">
+      <ul
+        v-if="warnings.length"
+        class="m-0 pl-4 text-xs text-warning"
+        data-testid="template-warnings"
+      >
         <li v-for="warning in warnings" :key="warning">{{ warning }}</li>
       </ul>
     </div>
@@ -325,4 +331,3 @@ async function save(): Promise<void> {
     </div>
   </div>
 </template>
-

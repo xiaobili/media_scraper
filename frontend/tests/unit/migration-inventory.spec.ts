@@ -57,9 +57,19 @@ const MIGRATED = [
   "src/components/sources/PreflightDialog.vue",
   "src/components/sources/SourceFormDrawer.vue",
   "src/pages/SourcesPage.vue",
+  "src/pages/DashboardPage.vue",
+  "src/pages/LibrariesPage.vue",
+  "src/pages/DevTokensPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;
+
+describe("base stylesheet", () => {
+  it("uses only theme variables", () => {
+    const base = readFileSync(resolve(process.cwd(), "src/styles/base.css"), "utf8");
+    expect(base).not.toMatch(/var\(--(?!(ms-|color-|font-))/);
+  });
+});
 
 describe.each(MIGRATED)("%s", (file) => {
   const source = readFileSync(resolve(process.cwd(), file), "utf8");
