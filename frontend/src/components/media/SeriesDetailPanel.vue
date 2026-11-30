@@ -54,41 +54,50 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
 </script>
 
 <template>
-  <article class="series-detail" aria-labelledby="series-detail-title">
-    <header class="series-detail__header">
-      <PosterFrame :src="series.poster_url" :alt="title" :fallback="mediaType.slice(0, 1)" />
-      <div class="series-detail__heading">
-        <h2 id="series-detail-title" class="series-detail__title">{{ title }}</h2>
-        <p v-if="series.original_title || series.parsed_year" class="series-detail__original">
+  <article class="series-detail grid content-start gap-4" aria-labelledby="series-detail-title">
+    <header
+      class="series-detail__header grid grid-cols-[96px_minmax(0,1fr)] items-start gap-4 max-sm:grid-cols-[72px_minmax(0,1fr)]"
+    >
+      <PosterFrame
+        class="w-24 max-sm:w-[72px]"
+        :src="series.poster_url"
+        :alt="title"
+        :fallback="mediaType.slice(0, 1)"
+      />
+      <div class="grid min-w-0 content-start gap-1">
+        <h2 id="series-detail-title" class="text-xl font-semibold">{{ title }}</h2>
+        <p v-if="series.original_title || series.parsed_year" class="flex gap-2 text-sm text-muted">
           <span v-if="series.original_title">{{ series.original_title }}</span>
           <span v-if="series.parsed_year">{{ series.parsed_year }}</span>
         </p>
-        <p class="series-detail__path" :title="series.folder_path">{{ series.folder_path }}</p>
-        <div class="series-detail__status">
+        <p class="truncate font-mono text-2xs text-faint" :title="series.folder_path">
+          {{ series.folder_path }}
+        </p>
+        <div class="flex flex-wrap items-center gap-3 pt-1">
           <MatchStatePill :state="series.match_state" />
           <ConfidenceMeter :confidence="series.confidence" :locked="series.locked" />
         </div>
       </div>
     </header>
 
-    <dl class="series-detail__facts">
-      <div class="series-detail__fact">
-        <dt>{{ t("review.parsed") }}</dt>
-        <dd>
+    <dl class="m-0 grid gap-2 border border-line bg-base-200 p-3">
+      <div class="grid grid-cols-[96px_minmax(0,1fr)] gap-2 text-sm">
+        <dt class="text-xs text-muted">{{ t("review.parsed") }}</dt>
+        <dd class="m-0 break-words">
           {{ series.parsed_title || "—" }}
-          <span v-if="series.parsed_year" class="series-detail__muted">
+          <span v-if="series.parsed_year" class="text-muted">
             · {{ series.parsed_year }}
           </span>
         </dd>
       </div>
-      <div class="series-detail__fact">
-        <dt>{{ t("review.matched") }}</dt>
-        <dd>
+      <div class="grid grid-cols-[96px_minmax(0,1fr)] gap-2 text-sm">
+        <dt class="text-xs text-muted">{{ t("review.matched") }}</dt>
+        <dd class="m-0 break-words">
           <span>{{ provider }}</span>
           <template v-if="series.provider_subject_id">
-            <span class="series-detail__muted"> · {{ series.provider_subject_id }}</span>
+            <span class="text-muted"> · {{ series.provider_subject_id }}</span>
           </template>
-          <span class="series-detail__muted">
+          <span class="text-muted">
             · {{ isLocked ? t("review.locked") : t("review.notLocked") }}
           </span>
         </dd>
@@ -97,11 +106,11 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
 
     <slot name="candidates" />
 
-    <div class="series-detail__tabs" role="tablist" :aria-label="t('review.title')">
+    <div class="flex border-b border-line" role="tablist" :aria-label="t('review.title')">
       <button
         type="button"
         role="tab"
-        class="series-detail__tab"
+        class="border-0 border-b-2 border-transparent bg-transparent px-3 py-2 text-sm text-muted aria-selected:border-primary aria-selected:text-base-content"
         data-testid="detail-tab-seasons"
         :aria-selected="tab === 'seasons'"
         :tabindex="tab === 'seasons' ? 0 : -1"
@@ -112,7 +121,7 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       <button
         type="button"
         role="tab"
-        class="series-detail__tab"
+        class="border-0 border-b-2 border-transparent bg-transparent px-3 py-2 text-sm text-muted aria-selected:border-primary aria-selected:text-base-content"
         data-testid="detail-tab-files"
         :aria-selected="tab === 'files'"
         :tabindex="tab === 'files' ? 0 : -1"
@@ -122,11 +131,11 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       </button>
     </div>
 
-    <div v-if="tab === 'seasons'" class="series-detail__panel" role="tabpanel">
-      <p v-if="series.seasons.length === 0" class="series-detail__empty">
+    <div v-if="tab === 'seasons'" class="min-h-[120px]" role="tabpanel">
+      <p v-if="series.seasons.length === 0" class="text-sm text-muted">
         {{ t("review.noSeasons") }}
       </p>
-      <div v-else class="series-detail__seasons">
+      <div v-else class="grid gap-2">
         <SeasonBlock
           v-for="(season, index) in series.seasons"
           :key="season.id"
@@ -136,7 +145,7 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       </div>
     </div>
 
-    <div v-else class="series-detail__panel" role="tabpanel">
+    <div v-else class="min-h-[120px]" role="tabpanel">
       <ErrorState
         v-if="filesError"
         :code="filesError.code"
@@ -146,7 +155,7 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
       <FileTable v-else :files="files" :loading="filesLoading" />
     </div>
 
-    <footer class="series-detail__actions">
+    <footer class="flex flex-wrap gap-2 border-t border-line pt-3">
       <AppButton
         data-testid="detail-scrape"
         variant="primary"
@@ -190,139 +199,3 @@ const isIgnored = computed(() => props.series.match_state === "ignored");
   </article>
 </template>
 
-<style scoped>
-.series-detail {
-  display: grid;
-  gap: var(--space-4);
-  align-content: start;
-}
-
-.series-detail__header {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.series-detail__header :deep(.poster-frame) {
-  width: 96px;
-}
-
-.series-detail__heading {
-  display: grid;
-  min-width: 0;
-  align-content: start;
-  gap: var(--space-1);
-}
-
-.series-detail__title {
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-}
-
-.series-detail__original {
-  display: flex;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.series-detail__path {
-  overflow: hidden;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.series-detail__status {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-1);
-}
-
-.series-detail__facts {
-  display: grid;
-  margin: 0;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.series-detail__fact {
-  display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.series-detail__fact dt {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.series-detail__fact dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.series-detail__muted {
-  color: var(--text-muted);
-}
-
-.series-detail__tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-}
-
-.series-detail__tab {
-  padding: var(--space-2) var(--space-3);
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-.series-detail__tab[aria-selected="true"] {
-  border-bottom-color: var(--accent);
-  color: var(--text);
-}
-
-.series-detail__panel {
-  min-height: 120px;
-}
-
-.series-detail__seasons {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.series-detail__empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.series-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-@media (max-width: 639px) {
-  .series-detail__header {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
-
-  .series-detail__header :deep(.poster-frame) {
-    width: 72px;
-  }
-}
-</style>

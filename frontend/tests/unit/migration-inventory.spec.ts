@@ -6,6 +6,16 @@ const MIGRATED = [
   "src/components/media/SeriesRow.vue",
   "src/components/media/ReviewQueue.vue",
   "src/pages/ReviewPage.vue",
+  "src/components/media/PosterFrame.vue",
+  "src/components/media/ConfidenceMeter.vue",
+  "src/components/media/CandidateCard.vue",
+  "src/components/media/FileTable.vue",
+  "src/components/media/SeasonBlock.vue",
+  "src/components/media/ReviewSelectionStrip.vue",
+  "src/components/media/CandidatePanel.vue",
+  "src/components/media/ReviewStateFilter.vue",
+  "src/components/media/SeriesDetailPanel.vue",
+  "src/pages/ReviewEntryPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

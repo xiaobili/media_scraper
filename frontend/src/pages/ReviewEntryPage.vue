@@ -51,10 +51,10 @@ function openLibrary(id: number): void {
 </script>
 
 <template>
-  <div class="page review-entry">
-    <header class="review-entry__header">
-      <h1>{{ t("review.entryTitle") }}</h1>
-      <p>{{ t("review.entryDescription") }}</p>
+  <div class="page review-entry grid gap-5">
+    <header class="review-entry__header grid gap-2">
+      <h1 class="text-2xl">{{ t("review.entryTitle") }}</h1>
+      <p class="text-sm text-muted">{{ t("review.entryDescription") }}</p>
     </header>
 
     <ErrorState
@@ -66,7 +66,7 @@ function openLibrary(id: number): void {
       @retry="librariesQuery.refetch()"
     />
 
-    <p v-else-if="librariesQuery.isPending.value || redirecting" class="review-entry__loading">
+    <p v-else-if="librariesQuery.isPending.value || redirecting" class="text-sm text-muted">
       {{ redirecting ? t("review.entryRedirecting") : t("common.loading") }}
     </p>
 
@@ -75,16 +75,20 @@ function openLibrary(id: number): void {
       :title="t('review.entryEmptyTitle')"
       :description="t('review.entryEmptyBody')"
     >
-      <RouterLink class="review-entry__link" to="/libraries/new">
+      <RouterLink class="text-sm text-info" to="/libraries/new">
         {{ t("library.add") }}
       </RouterLink>
     </EmptyState>
 
-    <ul v-else class="review-entry__list">
-      <li v-for="library in libraries" :key="library.id" class="review-entry__row">
-        <div class="review-entry__main">
-          <p class="review-entry__name">{{ library.name }}</p>
-          <p class="review-entry__meta">
+    <ul v-else class="m-0 grid list-none border-t border-line p-0">
+      <li
+        v-for="library in libraries"
+        :key="library.id"
+        class="review-entry__row flex items-center justify-between gap-4 border-b border-line py-3"
+      >
+        <div class="grid gap-1">
+          <p class="text-md font-medium">{{ library.name }}</p>
+          <p class="text-sm text-muted">
             {{ t("review.entryPending", { count: formatCount(library.stats.review_pending) }) }}
           </p>
         </div>
@@ -100,57 +104,3 @@ function openLibrary(id: number): void {
   </div>
 </template>
 
-<style scoped>
-.review-entry {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.review-entry__header {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.review-entry__header h1 {
-  font-size: var(--text-2xl);
-}
-
-.review-entry__header p,
-.review-entry__loading,
-.review-entry__meta {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.review-entry__list {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-
-.review-entry__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-3) 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.review-entry__main {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.review-entry__name {
-  font-size: var(--text-md);
-  font-weight: var(--weight-medium);
-}
-
-.review-entry__link {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-</style>

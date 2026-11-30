@@ -86,18 +86,18 @@ function submitManual(): void {
 </script>
 
 <template>
-  <section class="candidate-panel" aria-labelledby="candidate-panel-title">
-    <header class="candidate-panel__header">
-      <h2 id="candidate-panel-title" class="candidate-panel__title">
+  <section class="candidate-panel grid content-start gap-3" aria-labelledby="candidate-panel-title">
+    <header class="grid gap-1">
+      <h2 id="candidate-panel-title" class="text-md font-semibold">
         {{ t("review.candidates") }}
       </h2>
-      <p v-if="searchedQuery" class="candidate-panel__searched">
+      <p v-if="searchedQuery" class="font-mono text-2xs text-muted">
         {{ searchedQuery }}
         <template v-if="searchedProvider"> · {{ t(`provider.${searchedProvider}`) }}</template>
       </p>
     </header>
 
-    <div class="candidate-panel__search">
+    <div class="grid grid-cols-[minmax(0,1fr)_96px_auto] items-center gap-2">
       <AppInput
         v-model="query"
         data-testid="candidate-query"
@@ -105,7 +105,7 @@ function submitManual(): void {
         :aria-label="t('review.candidateQuery')"
       />
       <select
-        class="candidate-panel__select"
+        class="select select-sm"
         data-testid="candidate-provider"
         :value="provider ?? ''"
         :aria-label="t('review.candidateProvider')"
@@ -125,13 +125,13 @@ function submitManual(): void {
       </AppButton>
     </div>
 
-    <p v-if="!searched" class="candidate-panel__hint">{{ t("review.candidateInitial") }}</p>
+    <p v-if="!searched" class="text-sm text-muted">{{ t("review.candidateInitial") }}</p>
 
-    <div v-if="error" class="candidate-panel__error" role="alert">
-      <p class="candidate-panel__error-title">{{ t("review.candidateError") }}</p>
-      <code class="candidate-panel__error-code">{{ error.code }}</code>
-      <p class="candidate-panel__error-message">{{ error.message }}</p>
-      <p v-if="candidates.length > 0" class="candidate-panel__error-note">
+    <div v-if="error" class="grid justify-items-start gap-1 border border-error bg-base-200 p-3" role="alert">
+      <p class="font-semibold">{{ t("review.candidateError") }}</p>
+      <code class="font-mono text-xs text-error">{{ error.code }}</code>
+      <p class="text-xs text-muted">{{ error.message }}</p>
+      <p v-if="candidates.length > 0" class="text-xs text-muted">
         {{ t("review.candidateKeepPrevious") }}
       </p>
       <AppButton data-testid="candidate-retry" @click="emit('retry')">
@@ -139,15 +139,15 @@ function submitManual(): void {
       </AppButton>
     </div>
 
-    <div v-if="loading" class="candidate-panel__skeletons" aria-busy="true">
-      <div v-for="row in 3" :key="row" class="candidate-skeleton" />
+    <div v-if="loading" class="grid min-h-[120px] gap-2" aria-busy="true">
+      <div v-for="row in 3" :key="row" class="h-24 border border-line bg-base-300" />
     </div>
 
-    <p v-else-if="searched && candidates.length === 0 && !error" class="candidate-panel__empty">
+    <p v-else-if="searched && candidates.length === 0 && !error" class="text-sm text-muted">
       {{ t("review.candidateEmpty") }}
     </p>
 
-    <ul v-if="candidates.length > 0" class="candidate-panel__list">
+    <ul v-if="candidates.length > 0" class="m-0 grid list-none gap-2 p-0">
       <li v-for="candidate in candidates" :key="`${candidate.provider}-${candidate.subject_id}`">
         <CandidateCard
           :candidate="candidate"
@@ -160,10 +160,10 @@ function submitManual(): void {
       </li>
     </ul>
 
-    <div class="candidate-panel__manual">
+    <div class="grid gap-2 border-t border-line pt-2">
       <button
         type="button"
-        class="candidate-panel__manual-toggle"
+        class="justify-self-start border-0 bg-transparent p-0 text-xs text-info"
         data-testid="candidate-manual-toggle"
         :aria-expanded="manualOpen"
         @click="manualOpen = !manualOpen"
@@ -171,11 +171,11 @@ function submitManual(): void {
         {{ t("review.candidateManual") }}
       </button>
 
-      <div v-if="manualOpen" class="candidate-panel__manual-body">
-        <p class="candidate-panel__hint">{{ t("review.candidateManualHint") }}</p>
-        <div class="candidate-panel__manual-row">
+      <div v-if="manualOpen" class="grid justify-items-start gap-2">
+        <p class="text-sm text-muted">{{ t("review.candidateManualHint") }}</p>
+        <div class="grid w-full grid-cols-[96px_minmax(0,1fr)] gap-2">
           <select
-            class="candidate-panel__select"
+            class="select select-sm"
             data-testid="candidate-manual-provider"
             :value="manualProvider"
             :aria-label="t('review.candidateManualProvider')"
@@ -191,7 +191,7 @@ function submitManual(): void {
             :aria-label="t('review.candidateManualId')"
           />
         </div>
-        <p v-if="manualError" class="candidate-panel__manual-error" role="alert">
+        <p v-if="manualError" class="text-xs text-error" role="alert">
           {{ manualError }}
         </p>
         <AppButton data-testid="candidate-manual-submit" @click="submitManual">
@@ -202,131 +202,3 @@ function submitManual(): void {
   </section>
 </template>
 
-<style scoped>
-.candidate-panel {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-
-.candidate-panel__header {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.candidate-panel__title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.candidate-panel__searched {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-
-.candidate-panel__search {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px auto;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.candidate-panel__select {
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--text-sm);
-}
-
-.candidate-panel__hint,
-.candidate-panel__empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.candidate-panel__error {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--danger);
-  background: var(--surface-1);
-}
-
-.candidate-panel__error-title {
-  font-weight: var(--weight-semibold);
-}
-
-.candidate-panel__error-code {
-  color: var(--danger);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.candidate-panel__error-message,
-.candidate-panel__error-note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.candidate-panel__skeletons,
-.candidate-panel__list {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.candidate-panel__skeletons {
-  min-height: 120px;
-}
-
-.candidate-skeleton {
-  height: 96px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-}
-
-.candidate-panel__list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.candidate-panel__manual {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-
-.candidate-panel__manual-toggle {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--info);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.candidate-panel__manual-body {
-  display: grid;
-  justify-items: start;
-  gap: var(--space-2);
-}
-
-.candidate-panel__manual-row {
-  display: grid;
-  width: 100%;
-  grid-template-columns: 96px minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.candidate-panel__manual-error {
-  color: var(--danger);
-  font-size: var(--text-xs);
-}
-</style>

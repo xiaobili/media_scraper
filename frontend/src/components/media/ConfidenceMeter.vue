@@ -2,7 +2,7 @@
 import { Lock } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
-import { confidenceLabelKey, confidenceTone } from "@/lib/labels";
+import { confidenceLabelKey, confidenceTone, type Tone } from "@/lib/labels";
 import { formatConfidence } from "@/lib/format";
 
 const props = withDefaults(
@@ -22,11 +22,19 @@ const width = computed(() =>
   props.confidence === null ? "0%" : `${Math.min(1, Math.max(0, props.confidence)) * 100}%`,
 );
 const ariaLabel = computed(() => `${t("review.confidence")} ${value.value} ${label.value}`);
+
+const fillClass: Record<Tone, string> = {
+  success: "bg-success",
+  info: "bg-info",
+  warning: "bg-warning",
+  danger: "bg-error",
+  muted: "bg-faint",
+};
 </script>
 
 <template>
   <span
-    class="confidence"
+    class="confidence inline-flex min-w-0 items-center gap-2 whitespace-nowrap text-xs tabular-nums text-muted"
     :data-tone="tone"
     :role="confidence !== null ? 'meter' : undefined"
     :aria-valuemin="confidence !== null ? 0 : undefined"
@@ -34,62 +42,14 @@ const ariaLabel = computed(() => `${t("review.confidence")} ${value.value} ${lab
     :aria-valuenow="confidence ?? undefined"
     :aria-label="confidence !== null ? ariaLabel : `${t('review.confidence')} ${label}`"
   >
-    <span class="confidence__track" aria-hidden="true">
-      <span class="confidence__fill" :style="{ width }" />
+    <span class="block h-1 w-11 bg-surface-3" aria-hidden="true">
+      <span class="block h-full" :class="fillClass[tone]" :style="{ width }" />
     </span>
-    <span class="confidence__value">{{ value }}</span>
-    <span class="confidence__label">{{ label }}</span>
-    <span v-if="locked" class="confidence__lock" data-testid="confidence-lock">
+    <span class="font-mono text-base-content">{{ value }}</span>
+    <span>{{ label }}</span>
+    <span v-if="locked" class="inline-flex text-info" data-testid="confidence-lock">
       <Lock :size="12" aria-hidden="true" />
       <span class="sr-only">{{ t("review.locked") }}</span>
     </span>
   </span>
 </template>
-
-<style scoped>
-.confidence {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.confidence__track {
-  display: block;
-  width: 44px;
-  height: 4px;
-  background: var(--surface-3);
-}
-
-.confidence__fill {
-  display: block;
-  height: 100%;
-  background: var(--text-faint);
-}
-
-.confidence[data-tone="success"] .confidence__fill {
-  background: var(--success);
-}
-
-.confidence[data-tone="warning"] .confidence__fill {
-  background: var(--warning);
-}
-
-.confidence[data-tone="danger"] .confidence__fill {
-  background: var(--danger);
-}
-
-.confidence__value {
-  color: var(--text);
-  font-family: var(--font-mono);
-}
-
-.confidence__lock {
-  display: inline-flex;
-  color: var(--info);
-}
-</style>

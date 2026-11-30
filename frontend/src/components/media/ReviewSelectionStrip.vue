@@ -32,21 +32,30 @@ const STATUS_KEYS: Record<ReviewBatchStatus, string> = {
   failed: "review.batchFailed",
   skipped: "review.batchSkipped",
 };
+
+function statusClass(status: ReviewBatchStatus): string {
+  if (status === "done") return "text-success";
+  if (status === "failed") return "text-error";
+  return "text-muted";
+}
 </script>
 
 <template>
-  <section class="review-selection-strip" data-testid="review-selection-strip">
-    <header class="review-selection-strip__header">
-      <div class="review-selection-strip__summary">
-        <h2 class="review-selection-strip__title">{{ t("review.selectionTitle") }}</h2>
-        <span class="review-selection-strip__count">
+  <section
+    class="review-selection-strip grid gap-2 rounded-xs border border-line-strong bg-base-200 p-3"
+    data-testid="review-selection-strip"
+  >
+    <header class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-baseline gap-3">
+        <h2 class="text-sm font-semibold">{{ t("review.selectionTitle") }}</h2>
+        <span class="font-mono text-xs text-muted">
           {{ t("review.selectionCount", { count: selectedCount }) }}
         </span>
-        <span class="review-selection-strip__eligible">
+        <span class="text-xs text-muted">
           {{ t("review.selectionPlanEligible", { count: planEligibleCount }) }}
         </span>
       </div>
-      <div class="review-selection-strip__actions">
+      <div class="ml-auto flex flex-wrap gap-2">
         <AppButton
           data-testid="selection-generate-plan"
           variant="primary"
@@ -76,126 +85,26 @@ const STATUS_KEYS: Record<ReviewBatchStatus, string> = {
       </div>
     </header>
 
-    <p v-if="selectedCount > MAX_BATCH_ITEMS" class="review-selection-strip__limit">
+    <p v-if="selectedCount > MAX_BATCH_ITEMS" class="m-0 text-xs text-warning">
       {{ t("review.batchLimit", { max: MAX_BATCH_ITEMS }) }}
     </p>
 
-    <ul v-if="items.length > 0" class="review-selection-strip__items">
+    <ul v-if="items.length > 0" class="m-0 grid list-none border-t border-line p-0">
       <li
         v-for="item in items"
         :key="item.seriesId"
-        class="review-selection-strip__item batch-strip__item"
+        class="review-selection-strip__item batch-strip__item flex flex-wrap items-baseline gap-2 border-t border-line py-1 text-xs first:border-t-0"
         :data-status="item.status"
       >
-        <span class="review-selection-strip__name">{{ item.title }}</span>
-        <span class="review-selection-strip__status">{{ t(STATUS_KEYS[item.status]) }}</span>
-        <span v-if="item.skipReason === 'noCurrentMatch'" class="review-selection-strip__note">
+        <span class="min-w-[120px]">{{ item.title }}</span>
+        <span :class="statusClass(item.status)">{{ t(STATUS_KEYS[item.status]) }}</span>
+        <span v-if="item.skipReason === 'noCurrentMatch'" class="text-2xs text-muted">
           {{ t("review.batchNoMatch") }}
         </span>
-        <span v-else-if="item.error" class="review-selection-strip__error">
+        <span v-else-if="item.error" class="text-2xs text-error">
           {{ item.error.message }}
         </span>
       </li>
     </ul>
   </section>
 </template>
-
-<style scoped>
-.review-selection-strip {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--line-strong);
-  background: var(--surface-1);
-}
-
-.review-selection-strip__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.review-selection-strip__summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
-.review-selection-strip__title {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.review-selection-strip__count,
-.review-selection-strip__eligible {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.review-selection-strip__count {
-  font-family: var(--font-mono);
-}
-
-.review-selection-strip__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.review-selection-strip__limit {
-  margin: 0;
-  color: var(--warning);
-  font-size: var(--text-xs);
-}
-
-.review-selection-strip__items {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  border-top: 1px solid var(--line);
-  list-style: none;
-}
-
-.review-selection-strip__item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding: var(--space-1) 0;
-  border-top: 1px solid var(--line);
-  font-size: var(--text-xs);
-}
-
-.review-selection-strip__item:first-child {
-  border-top: 0;
-}
-
-.review-selection-strip__name {
-  min-width: 120px;
-}
-
-.review-selection-strip__status {
-  color: var(--text-muted);
-}
-
-.review-selection-strip__item[data-status="done"] .review-selection-strip__status {
-  color: var(--success);
-}
-
-.review-selection-strip__item[data-status="failed"] .review-selection-strip__status {
-  color: var(--danger);
-}
-
-.review-selection-strip__note,
-.review-selection-strip__error {
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-}
-
-.review-selection-strip__error {
-  color: var(--danger);
-}
-</style>
