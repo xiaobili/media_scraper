@@ -88,6 +88,31 @@ export function planItemCounts(items: readonly PlanItem[]): Record<PlanItemStatu
   return counts;
 }
 
+export interface PlanKpi {
+  total: number;
+  rename: number;
+  archive: number;
+  failed: number;
+  completed: number;
+  skipped: number;
+  undone: number;
+  pending: number;
+}
+
+export function planKpi(plan: Pick<PlanDetail, "kind" | "summary" | "items">): PlanKpi {
+  const counts = planItemCounts(plan.items);
+  return {
+    total: plan.summary.items ?? plan.items.length,
+    rename: plan.summary.rename ?? plan.items.filter((item) => item.action === "rename").length,
+    archive: plan.summary.archive ?? plan.items.filter((item) => item.action === "archive").length,
+    failed: counts.failed,
+    completed: counts.succeeded,
+    skipped: counts.skipped,
+    undone: counts.undone,
+    pending: counts.pending,
+  };
+}
+
 export function planSidecarCounts(plan: Pick<PlanDetail, "items" | "series_sidecars">): {
   nfo: number;
   images: number;
