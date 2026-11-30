@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 const MIGRATED = [
   "src/components/media/SeriesRow.vue",
   "src/components/media/ReviewQueue.vue",
+  "src/pages/ReviewPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

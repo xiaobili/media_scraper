@@ -16,4 +16,13 @@ describe("StatStrip", () => {
     expect(wrapper.get('[data-testid="kpi-failed"]').text()).toContain("失败任务");
     expect(wrapper.get('[data-testid="kpi-failed"]').classes()).toContain("text-error");
   });
+
+  it("supports a custom test id prefix", () => {
+    const wrapper = mount(StatStrip, {
+      props: { items, testIdPrefix: "review-kpi" },
+    });
+
+    expect(wrapper.get('[data-testid="review-kpi-review"]').text()).toContain("18");
+    expect(wrapper.find('[data-testid="kpi-review"]').exists()).toBe(false);
+  });
 });

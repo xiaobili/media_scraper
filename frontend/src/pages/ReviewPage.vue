@@ -27,6 +27,7 @@ import ErrorState from "@/components/base/ErrorState.vue";
 import ReadOnlyBadge from "@/components/base/ReadOnlyBadge.vue";
 import CandidatePanel from "@/components/media/CandidatePanel.vue";
 import ReviewQueue from "@/components/media/ReviewQueue.vue";
+import StatStrip, { type StatItem } from "@/components/base/StatStrip.vue";
 import ReviewSelectionStrip from "@/components/media/ReviewSelectionStrip.vue";
 import SeriesDetailPanel from "@/components/media/SeriesDetailPanel.vue";
 import PlanCreateDialog from "@/components/plans/PlanCreateDialog.vue";
@@ -37,6 +38,8 @@ import type { Provider } from "@/domain/library";
 import type { Candidate, Series, SeriesState } from "@/domain/series";
 import type { Task } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
+import { formatCount } from "@/lib/format";
+import { seriesStateLabelKey } from "@/lib/labels";
 import { isEditableTarget, nextSeriesId, sortSeriesForReview } from "@/lib/review";
 import {
   changeReviewFilters,
@@ -194,6 +197,15 @@ const emptyCounts: Record<SeriesState, number | null> = {
   ignored: null,
 };
 const counts = computed(() => countsQuery.data.value ?? emptyCounts);
+
+const kpiItems = computed<StatItem[]>(() =>
+  REVIEW_STATES.map((state) => ({
+    key: state,
+    label: t(seriesStateLabelKey(state)),
+    value: counts.value[state] === null ? "—" : formatCount(counts.value[state] ?? 0),
+    tone: state === "low_confidence" ? "warning" : state === "unmatched" ? "danger" : "default",
+  })),
+);
 const planGeneration = usePlanGeneration({
   onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
 });
@@ -557,7 +569,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="page review"
+    class="page review grid gap-4"
     :class="{ 'review--detail-open': mobileDetail }"
     data-testid="review-root"
   >
@@ -571,27 +583,27 @@ onBeforeUnmount(() => {
     />
 
     <template v-else>
-      <header class="review__header">
-        <div class="review__heading">
+      <header class="review__header flex items-start justify-between gap-4">
+        <div class="review__heading grid gap-1">
           <RouterLink
-            class="review__back"
+            class="review__back text-xs text-info no-underline"
             :to="{ name: 'libraryDetail', params: { id: libraryId } }"
           >
             ← {{ t("common.back") }}
           </RouterLink>
-          <div class="review__title-row">
-            <h1>{{ library?.name ?? t("common.loading") }} · {{ t("review.title") }}</h1>
+          <div class="review__title-row flex flex-wrap items-center gap-3">
+            <h1 class="text-2xl">{{ library?.name ?? t("common.loading") }} · {{ t("review.title") }}</h1>
             <ReadOnlyBadge
               v-if="library"
               :writable="library.effective_writable"
               :reason="library.read_only_reason"
             />
           </div>
-          <p v-if="library && library.stats.series > 0" class="review__meta">
+          <p v-if="library && library.stats.series > 0" class="review__meta text-sm text-muted">
             {{ t("review.entryPending", { count: library.stats.review_pending }) }}
           </p>
         </div>
-        <div class="review__header-actions">
+        <div class="review__header-actions flex flex-wrap gap-2">
           <AppButton
             data-testid="review-auto-match"
             :disabled="autoMatchMutation.isPending.value"
@@ -605,9 +617,11 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <p v-if="library && !library.effective_writable" class="review__readonly">
+      <p v-if="library && !library.effective_writable" class="review__readonly border border-warning px-3 py-2 text-sm text-muted">
         {{ library.read_only_reason ?? t("common.readOnly") }} · {{ t("library.readOnlyBody") }}
       </p>
+
+      <StatStrip :items="kpiItems" test-id-prefix="review-kpi" />
 
       <ReviewSelectionStrip
         v-if="selectedSeriesById.size > 0 || batch.items.value.length > 0"
@@ -622,8 +636,8 @@ onBeforeUnmount(() => {
         @clear="clearSelection"
       />
 
-      <div class="review__grid">
-        <section class="review__queue-column">
+      <div class="review__grid grid items-start gap-4 min-[960px]:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_380px]">
+        <section class="review__queue-column min-w-0" :class="{ 'max-[959px]:hidden': mobileDetail }">
           <ReviewQueue
             ref="queueRef"
             :series="series"
@@ -643,21 +657,25 @@ onBeforeUnmount(() => {
           />
         </section>
 
-        <section class="review__detail" data-testid="review-detail">
+        <section
+          class="review__detail grid min-w-0 content-start gap-3"
+          :class="{ 'max-[959px]:hidden': !mobileDetail }"
+          data-testid="review-detail"
+        >
           <button
             type="button"
-            class="review__mobile-back"
+            class="review__mobile-back inline-flex min-h-8 items-center border border-line-strong bg-base-200 px-3 text-sm min-[960px]:hidden"
             data-testid="review-mobile-back"
             @click="backToQueue"
           >
             {{ t("review.mobileBack") }}
           </button>
 
-          <p v-if="selectedId === null" class="review__placeholder">
+          <p v-if="selectedId === null" class="review__placeholder text-sm text-muted">
             {{ t("review.selectSeries") }}
           </p>
 
-          <div v-else-if="detailQuery.isPending.value" class="review__skeleton" aria-busy="true">
+          <div v-else-if="detailQuery.isPending.value" class="review__skeleton grid gap-3" aria-busy="true">
             <div class="skeleton skeleton--title" />
             <div class="skeleton skeleton--line" />
             <div class="skeleton skeleton--block" />
@@ -687,7 +705,7 @@ onBeforeUnmount(() => {
           />
         </section>
 
-        <aside v-if="wide && selectedSeries" class="review__candidates">
+        <aside v-if="wide && selectedSeries" class="review__candidates grid min-w-0 content-start gap-2 border-l border-line pl-4">
           <CandidatePanel
             :series="selectedSeries"
             :candidates="candidates"
@@ -770,140 +788,3 @@ onBeforeUnmount(() => {
   </div>
 </template>
 
-<style scoped>
-.review {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.review__header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.review__heading {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.review__header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.review__back {
-  color: var(--info);
-  font-size: var(--text-xs);
-  text-decoration: none;
-}
-
-.review__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.review__title-row h1 {
-  font-size: var(--text-2xl);
-}
-
-.review__meta {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.review__readonly {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--warning);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.review__grid {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr) 380px;
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.review__queue-column,
-.review__detail,
-.review__candidates {
-  min-width: 0;
-}
-
-.review__detail {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-}
-
-.review__candidates {
-  display: grid;
-  gap: var(--space-2);
-  align-content: start;
-  padding-left: var(--space-4);
-  border-left: 1px solid var(--line);
-}
-
-.review__candidates-title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.review__placeholder {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.review__skeleton {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.review__mobile-back {
-  display: none;
-  justify-self: start;
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: var(--text-sm);
-  cursor: pointer;
-}
-
-@media (max-width: 1279px) {
-  .review__grid {
-    grid-template-columns: 300px minmax(0, 1fr);
-  }
-
-  .review__candidates {
-    display: none;
-  }
-}
-
-@media (max-width: 959px) {
-  .review__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .review__mobile-back {
-    display: inline-flex;
-    align-items: center;
-  }
-
-  .review:not(.review--detail-open) .review__detail {
-    display: none;
-  }
-
-  .review--detail-open .review__queue-column {
-    display: none;
-  }
-}
-</style>

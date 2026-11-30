@@ -186,6 +186,14 @@ beforeEach(() => {
 });
 
 describe("ReviewPage shell", () => {
+  it("renders the review KPI strip from real counts", async () => {
+    const { wrapper } = await mountPage();
+
+    expect(wrapper.get('[data-testid="review-kpi-unmatched"]').text()).toContain("12");
+    expect(wrapper.findAll('[data-testid^="review-kpi-"]')).toHaveLength(5);
+    expect(wrapper.find(".review__grid").exists()).toBe(true);
+  });
+
   it("renders daisyUI state filter buttons", async () => {
     const { wrapper } = await mountPage();
     const filter = wrapper.get(".review-state-filter");

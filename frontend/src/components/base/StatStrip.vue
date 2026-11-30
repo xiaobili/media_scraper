@@ -9,7 +9,9 @@ export interface StatItem {
 </script>
 
 <script setup lang="ts">
-defineProps<{ items: StatItem[] }>();
+withDefaults(defineProps<{ items: StatItem[]; testIdPrefix?: string }>(), {
+  testIdPrefix: "kpi",
+});
 
 const toneClass: Record<NonNullable<StatItem["tone"]>, string> = {
   default: "",
@@ -25,7 +27,7 @@ const toneClass: Record<NonNullable<StatItem["tone"]>, string> = {
       :key="item.key"
       class="stat"
       :class="toneClass[item.tone ?? 'default']"
-      :data-testid="`kpi-${item.key}`"
+      :data-testid="`${testIdPrefix}-${item.key}`"
     >
       <div class="stat-title text-2xs uppercase tracking-[0.08em] text-muted">{{ item.label }}</div>
       <div class="stat-value font-mono text-2xl tabular-nums">{{ item.value }}</div>
