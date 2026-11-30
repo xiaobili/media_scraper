@@ -15,128 +15,49 @@ const indexLabel = computed(() => String(props.index).padStart(2, "0"));
 const statusLabel = computed(() => t(planItemStatusLabelKey(props.item.status)));
 const statusTone = computed(() => toneForPlanItemStatus(props.item.status));
 const actionLabel = computed(() => t(planActionLabelKey(props.item.action)));
+
+const labelClass = "hidden text-2xs text-faint max-[959px]:block";
+const cellClass = "max-[959px]:grid max-[959px]:min-w-0 max-[959px]:gap-1 max-[959px]:border-0 max-[959px]:p-0";
 </script>
 
 <template>
   <tr
-    class="ledger-row"
+    class="ledger-row max-[959px]:grid max-[959px]:gap-2 max-[959px]:border-b max-[959px]:border-line max-[959px]:p-3"
     :class="{ 'ledger-row--failed': item.status === 'failed' }"
     :data-testid="`plan-row-${item.id}`"
   >
-    <td class="ledger-row__index">{{ indexLabel }}</td>
-    <td class="ledger-row__state">
-      <StatusBadge :tone="statusTone" :label="statusLabel" />
-      <span class="ledger-row__action">{{ actionLabel }}</span>
+    <td class="w-[3.5ch] font-mono text-xs tabular-nums text-faint" :class="cellClass">
+      {{ indexLabel }}
     </td>
-    <td class="ledger-row__path">
-      <span class="ledger-row__label" data-testid="ledger-before-label">
+    <td
+      class="flex flex-wrap items-baseline gap-2 whitespace-nowrap"
+      :class="cellClass"
+    >
+      <StatusBadge :tone="statusTone" :label="statusLabel" />
+      <span class="text-xs text-muted">{{ actionLabel }}</span>
+    </td>
+    <td class="min-w-0 max-[959px]:overflow-hidden" :class="cellClass">
+      <span :class="labelClass" data-testid="ledger-before-label">
         {{ t("plan.ledger.before") }}
       </span>
       <PathText v-if="item.src_path" :path="item.src_path" />
-      <span v-else class="ledger-row__muted">—</span>
+      <span v-else class="text-faint">—</span>
     </td>
-    <td class="ledger-row__path">
-      <span class="ledger-row__label" data-testid="ledger-after-label">
+    <td class="min-w-0 max-[959px]:overflow-hidden" :class="cellClass">
+      <span :class="labelClass" data-testid="ledger-after-label">
         {{ t("plan.ledger.after") }}
       </span>
       <PathText v-if="item.dst_path" :path="item.dst_path" />
-      <span v-else class="ledger-row__muted">—</span>
+      <span v-else class="text-faint">—</span>
     </td>
-    <td class="ledger-row__sidecars">
-      <span class="ledger-row__label">{{ t("plan.ledger.sidecars") }}</span>
+    <td class="min-w-0" :class="cellClass">
+      <span :class="labelClass">{{ t("plan.ledger.sidecars") }}</span>
       <SidecarChips :sidecars="item.sidecars" />
     </td>
-    <td class="ledger-row__error">
-      <span class="ledger-row__label">{{ t("plan.ledger.error") }}</span>
+    <td class="break-words text-xs text-error" :class="cellClass">
+      <span :class="labelClass">{{ t("plan.ledger.error") }}</span>
       <span v-if="item.error_message">{{ item.error_message }}</span>
-      <span v-else class="ledger-row__muted">—</span>
+      <span v-else class="text-faint">—</span>
     </td>
   </tr>
 </template>
-
-<style scoped>
-.ledger-row td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  vertical-align: top;
-}
-
-.ledger-row__index {
-  width: 3.5ch;
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-.ledger-row__state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-2);
-  white-space: nowrap;
-}
-
-.ledger-row__action {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.ledger-row__path {
-  min-width: 0;
-}
-
-.ledger-row__sidecars {
-  min-width: 0;
-}
-
-.ledger-row__error {
-  color: var(--danger);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
-}
-
-.ledger-row--failed .ledger-row__error {
-  color: var(--danger);
-}
-
-.ledger-row__muted {
-  color: var(--text-faint);
-}
-
-.ledger-row__label {
-  display: none;
-  color: var(--text-faint);
-  font-size: var(--text-2xs);
-}
-
-@media (max-width: 959px) {
-  .ledger-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .ledger-row > td {
-    min-width: 0;
-  }
-
-  .ledger-row__path {
-    overflow: hidden;
-  }
-
-  .ledger-row td {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-    padding: 0;
-    border-bottom: 0;
-  }
-
-  .ledger-row__label {
-    display: block;
-  }
-}
-</style>

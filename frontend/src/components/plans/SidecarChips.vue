@@ -39,57 +39,25 @@ const unknownJson = computed(() =>
 </script>
 
 <template>
-  <span class="sidecar-chips" data-testid="plan-sidecars">
-    <span v-for="chip in chips" :key="chip.key" class="sidecar-chip" data-testid="plan-sidecar">
+  <span class="sidecar-chips inline-flex flex-wrap items-center gap-1" data-testid="plan-sidecars">
+    <span
+      v-for="chip in chips"
+      :key="chip.key"
+      class="inline-flex items-center whitespace-nowrap rounded-xs border border-line bg-base-200 px-2 font-mono text-2xs leading-5 text-muted"
+      data-testid="plan-sidecar"
+    >
       {{ chip.label }}
     </span>
     <details
       v-if="unknownEntries.length > 0"
-      class="sidecar-unknown"
+      class="text-2xs text-muted"
       data-testid="plan-sidecar-unknown"
     >
-      <summary>{{ t("plan.sidecars.unknown") }}</summary>
-      <pre class="sidecar-unknown__json">{{ unknownJson }}</pre>
+      <summary class="cursor-pointer">{{ t("plan.sidecars.unknown") }}</summary>
+      <pre class="mt-1 max-w-[32ch] whitespace-pre-wrap break-words font-mono text-2xs">{{
+        unknownJson
+      }}</pre>
     </details>
     <span v-if="chips.length === 0 && unknownEntries.length === 0">—</span>
   </span>
 </template>
-
-<style scoped>
-.sidecar-chips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.sidecar-chip {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  line-height: 20px;
-  white-space: nowrap;
-}
-
-.sidecar-unknown {
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-}
-
-.sidecar-unknown summary {
-  cursor: pointer;
-}
-
-.sidecar-unknown__json {
-  max-width: 32ch;
-  margin: var(--space-1) 0 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  white-space: pre-wrap;
-}
-</style>

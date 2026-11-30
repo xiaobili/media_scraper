@@ -22,8 +22,11 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <div class="plan-task-strip" data-testid="plan-task-strip">
-    <div class="plan-task-strip__progress">
+  <div
+    class="plan-task-strip flex flex-wrap items-center justify-between gap-3 rounded-xs border border-line bg-base-200 p-3"
+    data-testid="plan-task-strip"
+  >
+    <div class="min-w-0 flex-1 basis-[260px]">
       <TaskProgress
         :progress="task.progress"
         :status="task.status"
@@ -31,7 +34,7 @@ const { t } = useI18n();
         :cancel-requested="Boolean(task.cancel_requested)"
       />
     </div>
-    <div class="plan-task-strip__actions">
+    <div class="flex flex-wrap gap-2">
       <AppButton data-testid="plan-task-view" @click="emit('view')">
         {{ t("plan.actions.viewTask") }}
       </AppButton>
@@ -47,27 +50,3 @@ const { t } = useI18n();
     </div>
   </div>
 </template>
-
-<style scoped>
-.plan-task-strip {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.plan-task-strip__progress {
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-.plan-task-strip__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-</style>
