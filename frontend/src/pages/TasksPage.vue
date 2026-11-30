@@ -167,19 +167,19 @@ function viewTaskPlan(task: TaskSummary): void {
 </script>
 
 <template>
-  <div class="page tasks-page">
-    <header class="tasks-page__header">
-      <div class="tasks-page__heading">
-        <h1>{{ t("task.title") }}</h1>
-        <p>{{ t("task.description") }}</p>
+  <div class="page tasks-page grid gap-5">
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="grid gap-1">
+        <h1 class="text-2xl">{{ t("task.title") }}</h1>
+        <p class="text-sm text-muted">{{ t("task.description") }}</p>
       </div>
       <AppButton data-testid="task-refresh" @click="refresh">{{ t("common.refresh") }}</AppButton>
     </header>
 
-    <div class="tasks-page__filters">
-      <label class="tasks-page__filter">
+    <div class="flex flex-wrap gap-4">
+      <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.filters.status") }}</span>
-        <select
+        <select class="select select-sm max-sm:min-h-11"
           data-testid="task-status-filter"
           :value="filters.status ?? ''"
           @change="onStatusChange"
@@ -191,9 +191,9 @@ function viewTaskPlan(task: TaskSummary): void {
         </select>
       </label>
 
-      <label class="tasks-page__filter">
+      <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.filters.type") }}</span>
-        <select data-testid="task-type-filter" :value="filters.type ?? ''" @change="onTypeChange">
+        <select class="select select-sm max-sm:min-h-11" data-testid="task-type-filter" :value="filters.type ?? ''" @change="onTypeChange">
           <option value="">{{ t("task.filters.all") }}</option>
           <option v-for="type in TASK_TYPES" :key="type" :value="type">
             {{ t(taskTypeLabelKey(type)) }}
@@ -201,9 +201,9 @@ function viewTaskPlan(task: TaskSummary): void {
         </select>
       </label>
 
-      <label class="tasks-page__filter">
+      <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.filters.library") }}</span>
-        <select
+        <select class="select select-sm max-sm:min-h-11"
           data-testid="task-library-filter"
           :value="filters.library_id ?? ''"
           @change="onLibraryChange"
@@ -215,9 +215,9 @@ function viewTaskPlan(task: TaskSummary): void {
         </select>
       </label>
 
-      <label class="tasks-page__filter">
+      <label class="grid gap-1 text-xs text-muted">
         <span>{{ t("task.pageSize") }}</span>
-        <select data-testid="task-page-size" :value="filters.page_size" @change="onPageSizeChange">
+        <select class="select select-sm max-sm:min-h-11" data-testid="task-page-size" :value="filters.page_size" @change="onPageSizeChange">
           <option value="50">50</option>
           <option value="100">100</option>
           <option value="200">200</option>
@@ -225,7 +225,7 @@ function viewTaskPlan(task: TaskSummary): void {
       </label>
     </div>
 
-    <p v-if="actionError" class="tasks-page__error" role="alert">{{ actionError }}</p>
+    <p v-if="actionError" class="text-sm text-error" role="alert">{{ actionError }}</p>
 
     <ErrorState
       v-if="tasksError"
@@ -241,11 +241,11 @@ function viewTaskPlan(task: TaskSummary): void {
       :title="t('task.emptyTitle')"
       :description="t('task.emptyBody')"
     >
-      <RouterLink class="tasks-page__link" to="/libraries">{{ t("common.back") }}</RouterLink>
+      <RouterLink class="text-info" to="/libraries">{{ t("common.back") }}</RouterLink>
     </EmptyState>
 
     <template v-else>
-      <div class="table-wrap">
+      <div class="table-wrap overflow-x-auto">
         <table class="data-table data-table--cards table table-sm">
           <thead>
             <tr>
@@ -262,12 +262,12 @@ function viewTaskPlan(task: TaskSummary): void {
           <tbody>
             <template v-if="loading">
               <tr v-for="index in 4" :key="index" aria-busy="true">
-                <td colspan="8" data-label=""><span class="tasks-page__skeleton" /></td>
+                <td colspan="8" data-label=""><span class="block h-5 border border-line bg-base-300" /></td>
               </tr>
             </template>
             <template v-else>
               <tr v-for="task in tasks" :key="task.id" :data-testid="`task-row-${task.id}`">
-                <td class="tasks-page__mono" data-label="ID">#{{ task.id }}</td>
+                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">#{{ task.id }}</td>
                 <td :data-label="t('common.type')">{{ t(taskTypeLabelKey(task.type)) }}</td>
                 <td :data-label="t('task.library')">{{ libraryName(task.library_id) }}</td>
                 <td :data-label="t('common.status')">
@@ -287,7 +287,7 @@ function viewTaskPlan(task: TaskSummary): void {
                 <td :data-label="t('common.error')">
                   <span
                     v-if="task.error_message"
-                    class="tasks-page__error"
+                    class="text-sm text-error"
                     :title="task.error_message"
                   >
                     {{ task.error_message }}
@@ -298,7 +298,7 @@ function viewTaskPlan(task: TaskSummary): void {
                   <RelativeTime :ms="task.created_at_ms" />
                 </td>
                 <td :data-label="t('common.actions')">
-                  <div class="tasks-page__actions">
+                  <div class="flex flex-wrap gap-2">
                     <AppButton
                       v-if="canCancel(task.status)"
                       :data-testid="`task-cancel-${task.id}`"
@@ -336,7 +336,7 @@ function viewTaskPlan(task: TaskSummary): void {
         </table>
       </div>
 
-      <footer v-if="total > 0" class="tasks-page__pagination">
+      <footer v-if="total > 0" class="flex flex-wrap items-center gap-4 text-xs text-muted">
         <span>{{ t("task.total", { total: formatCount(total) }) }}</span>
         <span>{{ t("task.pagination", { page: filters.page, pages: pageCount }) }}</span>
         <AppButton
@@ -365,121 +365,3 @@ function viewTaskPlan(task: TaskSummary): void {
   </div>
 </template>
 
-<style scoped>
-.tasks-page {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.tasks-page__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-.tasks-page__heading {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.tasks-page__heading h1 {
-  font-size: var(--text-2xl);
-}
-
-.tasks-page__heading p {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.tasks-page__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-
-.tasks-page__filter {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.tasks-page__filter select {
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--text-sm);
-}
-
-.tasks-page__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.tasks-page__link {
-  color: var(--info);
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.data-table th,
-.data-table td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.data-table th {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.tasks-page__mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.tasks-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.tasks-page__pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.tasks-page__skeleton {
-  display: block;
-  height: 20px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-@media (max-width: 639px) {
-  .tasks-page__filter select {
-    min-height: 44px;
-  }
-}
-</style>

@@ -210,16 +210,16 @@ function logLevelLabel(level: string): string {
     :description="t('task.detailDescription')"
     @update:open="onOpenChange"
   >
-    <p v-if="taskQuery.isPending.value" class="task-drawer__muted" aria-busy="true">
+    <p v-if="taskQuery.isPending.value" class="text-sm text-muted" aria-busy="true">
       {{ t("common.loading") }}
     </p>
 
     <Banner v-else-if="taskError" tone="danger">{{ taskError }}</Banner>
 
     <template v-else-if="task">
-      <header class="task-drawer__header">
+      <header class="mb-4 flex flex-wrap items-center gap-3">
         <StatusBadge :tone="statusTone" :label="statusLabel" />
-        <span class="task-drawer__type">{{ typeLabel }}</span>
+        <span class="text-sm text-muted">{{ typeLabel }}</span>
       </header>
 
       <Banner v-if="task.error_message" tone="danger">
@@ -227,11 +227,11 @@ function logLevelLabel(level: string): string {
         {{ task.error_message }}
       </Banner>
 
-      <p v-if="task.retry_of_task_id !== null" class="task-drawer__retry">
+      <p v-if="task.retry_of_task_id !== null" class="mb-3 font-mono text-xs text-muted">
         {{ t("task.retryOf", { id: task.retry_of_task_id }) }}
       </p>
 
-      <dl class="task-drawer__facts">
+      <dl class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
         <div>
           <dt>{{ t("task.library") }}</dt>
           <dd>{{ task.library_id ?? t("common.notAvailable") }}</dd>
@@ -254,9 +254,9 @@ function logLevelLabel(level: string): string {
         </div>
       </dl>
 
-      <section v-if="countEntries.length > 0" class="task-drawer__section">
+      <section v-if="countEntries.length > 0" class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
         <h3>{{ t("task.counts") }}</h3>
-        <dl class="task-drawer__kv">
+        <dl class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
           <div v-for="[key, value] in countEntries" :key="key">
             <dt>{{ key }}</dt>
             <dd>{{ formatCount(Number(value)) }}</dd>
@@ -264,12 +264,12 @@ function logLevelLabel(level: string): string {
         </dl>
       </section>
 
-      <section class="task-drawer__section">
+      <section class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
         <h3>{{ t("task.params") }}</h3>
-        <p v-if="paramEntries.length === 0" class="task-drawer__muted">
+        <p v-if="paramEntries.length === 0" class="text-sm text-muted">
           {{ t("task.noParams") }}
         </p>
-        <dl v-else class="task-drawer__kv">
+        <dl v-else class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
           <div v-for="[key, value] in paramEntries" :key="key">
             <dt>{{ key }}</dt>
             <dd>{{ displayValue(value) }}</dd>
@@ -277,18 +277,18 @@ function logLevelLabel(level: string): string {
         </dl>
       </section>
 
-      <section class="task-drawer__section">
+      <section class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
         <h3>{{ t("task.result") }}</h3>
-        <p v-if="resultEntries.length === 0" class="task-drawer__muted">
+        <p v-if="resultEntries.length === 0" class="text-sm text-muted">
           {{ t("task.noResult") }}
         </p>
-        <dl v-else class="task-drawer__kv">
+        <dl v-else class="m-0 mb-4 grid gap-2 [&>div]:grid [&>div]:grid-cols-[minmax(90px,auto)_minmax(0,1fr)] [&>div]:gap-3 [&>div]:text-sm [&_dt]:font-mono [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:break-words">
           <div v-for="[key, value] in resultEntries" :key="key">
             <dt>{{ key }}</dt>
             <dd>{{ displayValue(value) }}</dd>
           </div>
         </dl>
-        <p v-if="planId !== null" class="task-drawer__plan">
+        <p v-if="planId !== null" class="text-sm text-info [&_a]:text-sm [&_a]:text-info">
           <RouterLink
             data-testid="task-drawer-plan"
             :to="{ name: 'planDetail', params: { id: planId } }"
@@ -298,7 +298,7 @@ function logLevelLabel(level: string): string {
         </p>
       </section>
 
-      <div v-if="canCancelTask || canRetryTask" class="task-drawer__actions">
+      <div v-if="canCancelTask || canRetryTask" class="mt-4 flex flex-wrap gap-3">
         <AppButton v-if="canCancelTask" :loading="cancelling" @click="requestCancel">
           {{ t("task.cancel") }}
         </AppButton>
@@ -306,27 +306,27 @@ function logLevelLabel(level: string): string {
           {{ t("task.retry") }}
         </AppButton>
       </div>
-      <p v-if="actionError" class="task-drawer__error" role="alert">{{ actionError }}</p>
+      <p v-if="actionError" class="text-sm text-error" role="alert">{{ actionError }}</p>
 
-      <section class="task-drawer__section">
+      <section class="mt-4 grid gap-2 border-t border-line pt-4 [&_h3]:text-sm [&_h3]:font-semibold">
         <h3>{{ t("task.logs") }}</h3>
-        <p v-if="logsError" class="task-drawer__error" role="alert">{{ logsError }}</p>
-        <p v-if="logsLoading && logEntries.length === 0" class="task-drawer__muted">
+        <p v-if="logsError" class="text-sm text-error" role="alert">{{ logsError }}</p>
+        <p v-if="logsLoading && logEntries.length === 0" class="text-sm text-muted">
           {{ t("common.loading") }}
         </p>
-        <p v-else-if="logEntries.length === 0 && !logsError" class="task-drawer__muted">
+        <p v-else-if="logEntries.length === 0 && !logsError" class="text-sm text-muted">
           {{ t("task.noLogs") }}
         </p>
-        <ol v-else class="task-drawer__logs">
+        <ol v-else class="m-0 grid list-none gap-3 p-0 [&>li]:grid [&>li]:gap-1 [&>li]:border [&>li]:border-line [&>li]:bg-base-200 [&>li]:p-3 [&>li]:text-sm">
           <li v-for="entry in logEntries" :key="entry.id">
-            <div class="task-drawer__log-head">
+            <div class="flex flex-wrap gap-3 font-mono text-xs text-muted">
               <time :datetime="new Date(entry.created_at_ms).toISOString()">
                 {{ formatDateTime(entry.created_at_ms) }}
               </time>
-              <span class="task-drawer__log-level">{{ logLevelLabel(entry.level) }}</span>
+              <span class="text-info">{{ logLevelLabel(entry.level) }}</span>
             </div>
             <p>{{ entry.message }}</p>
-            <pre v-if="Object.keys(entry.detail).length > 0">{{
+            <pre v-if="Object.keys(entry.detail).length > 0" class="m-0 max-w-full overflow-x-auto bg-base-300 p-2 text-xs">{{
               JSON.stringify(entry.detail, null, 2)
             }}</pre>
           </li>
@@ -336,127 +336,3 @@ function logLevelLabel(level: string): string {
   </Drawer>
 </template>
 
-<style scoped>
-.task-drawer__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.task-drawer__type {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.task-drawer__retry {
-  margin-bottom: var(--space-3);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.task-drawer__facts,
-.task-drawer__kv {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0 0 var(--space-4);
-}
-
-.task-drawer__facts > div,
-.task-drawer__kv > div {
-  display: grid;
-  grid-template-columns: minmax(90px, auto) minmax(0, 1fr);
-  gap: var(--space-3);
-  font-size: var(--text-sm);
-}
-
-.task-drawer__facts dt,
-.task-drawer__kv dt {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.task-drawer__facts dd,
-.task-drawer__kv dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-
-.task-drawer__section {
-  display: grid;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.task-drawer__section h3 {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.task-drawer__plan a {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.task-drawer__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-
-.task-drawer__muted {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.task-drawer__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.task-drawer__logs {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.task-drawer__logs li {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-  font-size: var(--text-sm);
-}
-
-.task-drawer__log-head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.task-drawer__log-level {
-  color: var(--info);
-}
-
-.task-drawer__logs pre {
-  max-width: 100%;
-  overflow-x: auto;
-  margin: 0;
-  padding: var(--space-2);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-</style>

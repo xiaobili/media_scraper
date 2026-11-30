@@ -36,6 +36,10 @@ const MIGRATED = [
   "src/components/settings/SecretField.vue",
   "src/components/settings/SystemSettings.vue",
   "src/pages/SettingsPage.vue",
+  "src/components/shell/ActivityPill.vue",
+  "src/components/tasks/TaskProgress.vue",
+  "src/components/tasks/TaskDrawer.vue",
+  "src/pages/TasksPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

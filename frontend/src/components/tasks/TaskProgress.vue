@@ -62,7 +62,7 @@ const label = computed(() => {
 
 <template>
   <div
-    class="task-progress"
+    class="grid min-w-[120px] gap-1"
     :data-tone="tone"
     :class="{ 'task-progress--indeterminate': indeterminate }"
   >
@@ -77,78 +77,7 @@ const label = computed(() => {
       :value="indeterminate ? undefined : percent"
       max="100"
     />
-    <p class="task-progress__label">{{ label }}</p>
+    <p class="text-xs tabular-nums text-muted">{{ label }}</p>
   </div>
 </template>
 
-<style scoped>
-.task-progress {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 120px;
-}
-
-.task-progress__track {
-  height: 2px;
-  overflow: hidden;
-  background: var(--line);
-}
-
-.task-progress__bar {
-  display: block;
-  height: 100%;
-  background: var(--text-faint);
-  transition: width 200ms ease-out;
-}
-
-.task-progress[data-tone="success"] .task-progress__bar {
-  background: var(--success);
-}
-
-.task-progress[data-tone="info"] .task-progress__bar {
-  background: var(--info);
-}
-
-.task-progress[data-tone="warning"] .task-progress__bar {
-  background: var(--warning);
-}
-
-.task-progress[data-tone="danger"] .task-progress__bar {
-  background: var(--danger);
-}
-
-.task-progress--indeterminate .task-progress__track {
-  position: relative;
-}
-
-.task-progress--indeterminate .task-progress__bar {
-  position: absolute;
-  width: 35%;
-  animation: task-progress-slide 1.2s linear infinite;
-}
-
-.task-progress__label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
-}
-
-@keyframes task-progress-slide {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(285%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .task-progress__bar {
-    transition-duration: 0.01ms;
-  }
-
-  .task-progress--indeterminate .task-progress__bar {
-    animation-duration: 0.01ms;
-  }
-}
-</style>

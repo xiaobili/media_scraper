@@ -18,6 +18,14 @@ const maxProgress = computed(() =>
   runningTasks.value.reduce((max, task) => Math.max(max, progressPercent(task.progress)), 0),
 );
 
+const dotClass = computed(() =>
+  summary.value.tone === "info"
+    ? "status-info"
+    : summary.value.tone === "danger"
+      ? "status-error"
+      : "status-neutral",
+);
+
 const summary = computed<{ text: string; tone: Tone }>(() => {
   if (activity.connection === "offline") {
     return { text: t("activity.offline"), tone: "danger" };
@@ -66,63 +74,17 @@ function onDrawerOpen(open: boolean): void {
 <template>
   <button
     type="button"
-    class="activity-pill"
+    class="inline-flex min-h-8 items-center gap-2 rounded-xs border border-line bg-base-300 px-3 text-xs text-muted disabled:cursor-default data-[tone=info]:text-info data-[tone=danger]:text-error"
     :data-tone="summary.tone"
     data-testid="activity-pill"
     :aria-label="summary.text"
     :disabled="!currentTask"
     @click="openTask"
   >
-    <span class="activity-pill__dot" aria-hidden="true" />
+    <span class="status status-xs" :class="dotClass" aria-hidden="true" />
     <span>{{ summary.text }}</span>
   </button>
 
   <TaskDrawer :open="drawerTaskId !== null" :task-id="drawerTaskId" @update:open="onDrawerOpen" />
 </template>
 
-<style scoped>
-.activity-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-2);
-  background: var(--surface-2);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.activity-pill:hover:not(:disabled) {
-  color: var(--text);
-}
-
-.activity-pill:disabled {
-  cursor: default;
-}
-
-.activity-pill__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--text-faint);
-}
-
-.activity-pill[data-tone="info"] .activity-pill__dot {
-  background: var(--info);
-}
-
-.activity-pill[data-tone="danger"] .activity-pill__dot {
-  background: var(--danger);
-}
-
-.activity-pill[data-tone="info"] {
-  color: var(--info);
-}
-
-.activity-pill[data-tone="danger"] {
-  color: var(--danger);
-}
-</style>
