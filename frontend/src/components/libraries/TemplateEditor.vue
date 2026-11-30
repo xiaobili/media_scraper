@@ -222,9 +222,9 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <div class="template-editor" data-testid="template-editor">
-    <p class="template-editor__note">{{ t("library.templates.mobileHint") }}</p>
-    <p v-if="formError" class="template-editor__error" role="alert">{{ formError }}</p>
+  <div class="grid max-w-[760px] gap-4" data-testid="template-editor">
+    <p class="text-xs text-muted">{{ t("library.templates.mobileHint") }}</p>
+    <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
     <SegmentedControl
       :model-value="mode"
@@ -235,14 +235,14 @@ async function save(): Promise<void> {
       @update:model-value="onMode"
     />
 
-    <div class="template-editor__field">
-      <label class="template-editor__label" :for="`template-${mode}-${primaryType}`">
+    <div class="grid gap-2">
+      <label class="text-sm font-medium" :for="`template-${mode}-${primaryType}`">
         {{ t(`mediaType.${primaryType}`) }}
       </label>
       <textarea
         :id="`template-${mode}-${primaryType}`"
         :ref="(el) => setInput(el, `${mode}-${primaryType}`)"
-        class="template-editor__textarea"
+        class="textarea min-h-[72px] w-full border border-line-strong bg-base-200 p-2 font-mono text-sm text-base-content data-[invalid=true]:border-error"
         :data-testid="`template-input-${mode}-${primaryType}`"
         :data-invalid="templateError(`${mode}-${primaryType}`) ? 'true' : null"
         :aria-invalid="templateError(`${mode}-${primaryType}`) ? 'true' : undefined"
@@ -252,23 +252,23 @@ async function save(): Promise<void> {
         @input="onInput(`${mode}-${primaryType}`, $event)"
         @focus="onFocus(`${mode}-${primaryType}`)"
       />
-      <p v-if="templateError(`${mode}-${primaryType}`)" class="template-editor__error">
+      <p v-if="templateError(`${mode}-${primaryType}`)" class="text-sm text-error">
         {{ templateError(`${mode}-${primaryType}`) }}
       </p>
     </div>
 
-    <details class="template-editor__others">
-      <summary class="template-editor__summary">
+    <details class="border-t border-line pt-3">
+      <summary class="cursor-pointer text-sm font-medium">
         {{ t("library.templates.otherMediaTypes") }}
       </summary>
-      <div v-for="type in otherTypes" :key="type" class="template-editor__field">
-        <label class="template-editor__label" :for="`template-${mode}-${type}`">
+      <div v-for="type in otherTypes" :key="type" class="grid gap-2">
+        <label class="text-sm font-medium" :for="`template-${mode}-${type}`">
           {{ t(`mediaType.${type}`) }}
         </label>
         <textarea
           :id="`template-${mode}-${type}`"
           :ref="(el) => setInput(el, `${mode}-${type}`)"
-          class="template-editor__textarea"
+          class="textarea min-h-[72px] w-full border border-line-strong bg-base-200 p-2 font-mono text-sm text-base-content data-[invalid=true]:border-error"
           :data-testid="`template-input-${mode}-${type}`"
           :data-invalid="templateError(`${mode}-${type}`) ? 'true' : null"
           :aria-invalid="templateError(`${mode}-${type}`) ? 'true' : undefined"
@@ -281,14 +281,14 @@ async function save(): Promise<void> {
       </div>
     </details>
 
-    <div class="template-editor__variables">
-      <span class="template-editor__label">{{ t("library.templates.variables") }}</span>
-      <div class="template-editor__chips">
+    <div class="grid gap-2">
+      <span class="text-sm font-medium">{{ t("library.templates.variables") }}</span>
+      <div class="flex flex-wrap gap-1">
         <button
           v-for="name in TEMPLATE_VARIABLES"
           :key="name"
           type="button"
-          class="template-editor__chip"
+          class="cursor-pointer rounded-xs border border-line-strong bg-base-200 px-2 py-0.5 font-mono text-xs text-base-content hover:bg-base-300"
           :data-testid="`template-var-${name}`"
           :aria-label="t('library.templates.insert', { name })"
           @click="insertVariable(name)"
@@ -298,21 +298,21 @@ async function save(): Promise<void> {
       </div>
     </div>
 
-    <div class="template-editor__preview">
-      <div class="template-editor__preview-head">
-        <span class="template-editor__label">{{ t("library.templates.preview") }}</span>
-        <span class="template-editor__badge">{{ t("library.templates.previewLabel") }}</span>
+    <div class="grid gap-2 rounded-xs border border-line bg-base-200 p-3">
+      <div class="flex items-center gap-2">
+        <span class="text-sm font-medium">{{ t("library.templates.preview") }}</span>
+        <span class="rounded-xs border border-line-strong px-2 text-2xs text-muted">{{ t("library.templates.previewLabel") }}</span>
       </div>
-      <code class="template-editor__rendered" data-testid="template-preview">
+      <code class="break-words font-mono text-sm" data-testid="template-preview">
         {{ renderedPreview || t("library.templates.warningEmpty") }}
       </code>
-      <p v-if="activeError" class="template-editor__error" role="alert">{{ activeError }}</p>
-      <ul v-if="warnings.length" class="template-editor__warnings" data-testid="template-warnings">
+      <p v-if="activeError" class="text-sm text-error" role="alert">{{ activeError }}</p>
+      <ul v-if="warnings.length" class="m-0 pl-4 text-xs text-warning" data-testid="template-warnings">
         <li v-for="warning in warnings" :key="warning">{{ warning }}</li>
       </ul>
     </div>
 
-    <div class="template-editor__actions">
+    <div class="flex justify-end">
       <AppButton
         data-testid="templates-save"
         type="button"
@@ -326,119 +326,3 @@ async function save(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.template-editor {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 760px;
-}
-
-.template-editor__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.template-editor__field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.template-editor__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.template-editor__textarea {
-  width: 100%;
-  min-height: 72px;
-  padding: var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  resize: vertical;
-}
-
-.template-editor__textarea[data-invalid="true"] {
-  border-color: var(--danger);
-}
-
-.template-editor__others {
-  border-top: 1px solid var(--line);
-  padding-top: var(--space-3);
-}
-
-.template-editor__summary {
-  cursor: pointer;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.template-editor__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.template-editor__chip {
-  padding: 2px var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.template-editor__chip:hover {
-  background: var(--surface-2);
-}
-
-.template-editor__preview {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.template-editor__preview-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.template-editor__badge {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  color: var(--text-muted);
-  font-size: var(--text-2xs);
-}
-
-.template-editor__rendered {
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-}
-
-.template-editor__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.template-editor__warnings {
-  margin: 0;
-  padding-left: var(--space-4);
-  color: var(--warning);
-  font-size: var(--text-xs);
-}
-
-.template-editor__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>

@@ -47,6 +47,8 @@ const MIGRATED = [
   "src/components/libraries/ExclusionsEditor.vue",
   "src/components/libraries/DangerZone.vue",
   "src/components/libraries/ScanDialog.vue",
+  "src/components/libraries/TemplateEditor.vue",
+  "src/components/libraries/LibrarySettingsDrawer.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

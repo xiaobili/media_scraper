@@ -169,8 +169,8 @@ async function save(): Promise<void> {
     :description="t('library.description')"
     @update:open="emit('update:open', $event)"
   >
-    <form class="settings" @submit.prevent="save">
-      <p v-if="formError" class="settings__error" role="alert">{{ formError }}</p>
+    <form class="grid gap-4" @submit.prevent="save">
+      <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
       <Field id="settings-name" :label="t('library.name')" :error="nameError" required>
         <template #default="{ id, describedBy, invalid }">
@@ -184,14 +184,14 @@ async function save(): Promise<void> {
         </template>
       </Field>
 
-      <div class="settings__field">
-        <label class="settings__label" for="settings-provider">
+      <div class="grid gap-2">
+        <label class="text-sm font-medium" for="settings-provider">
           {{ t("library.defaultProvider") }}
         </label>
         <select
           id="settings-provider"
           data-testid="settings-provider"
-          class="settings__select"
+          class="select select-sm max-sm:min-h-11"
           :value="provider"
           @change="onProviderChange"
         >
@@ -201,12 +201,12 @@ async function save(): Promise<void> {
         </select>
       </div>
 
-      <div class="settings__field">
-        <label class="settings__label" for="settings-fallback">{{ t("library.fallback") }}</label>
+      <div class="grid gap-2">
+        <label class="text-sm font-medium" for="settings-fallback">{{ t("library.fallback") }}</label>
         <select
           id="settings-fallback"
           data-testid="settings-fallback"
-          class="settings__select"
+          class="select select-sm max-sm:min-h-11"
           :value="fallback"
           @change="onFallbackChange"
         >
@@ -228,7 +228,7 @@ async function save(): Promise<void> {
         </template>
       </Field>
 
-      <label class="settings__check">
+      <label class="inline-flex items-center gap-2 text-sm">
         <input
           id="settings-auto-execute"
           v-model="autoExecute"
@@ -237,35 +237,35 @@ async function save(): Promise<void> {
         />
         <span>{{ t("library.autoExecute") }}</span>
       </label>
-      <p class="settings__note">{{ t("library.autoExecuteNote") }}</p>
+      <p class="text-xs text-muted">{{ t("library.autoExecuteNote") }}</p>
 
-      <section class="settings__section">
-        <h3 class="settings__section-title">{{ t("library.writeOptions.sectionTitle") }}</h3>
+      <section class="grid gap-3 border-t border-line pt-3">
+        <h3 class="m-0 text-sm font-medium">{{ t("library.writeOptions.sectionTitle") }}</h3>
 
-        <label class="settings__check" data-testid="settings-write-nfo">
+        <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-nfo">
           <input v-model="nfoWrite" type="checkbox" />
           <span>{{ t("library.writeOptions.nfo") }}</span>
         </label>
 
-        <label class="settings__check" data-testid="settings-write-images">
+        <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-images">
           <input v-model="imageWrite" type="checkbox" />
           <span>{{ t("library.writeOptions.images") }}</span>
         </label>
 
-        <div class="settings__subchecks">
-          <label class="settings__check" data-testid="settings-write-poster">
+        <div class="grid gap-2 pl-4">
+          <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-poster">
             <input v-model="posterWrite" type="checkbox" :disabled="!imageWrite" />
             <span>{{ t("library.writeOptions.poster") }}</span>
           </label>
-          <label class="settings__check" data-testid="settings-write-fanart">
+          <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-fanart">
             <input v-model="fanartWrite" type="checkbox" :disabled="!imageWrite" />
             <span>{{ t("library.writeOptions.fanart") }}</span>
           </label>
-          <label class="settings__check" data-testid="settings-write-season-poster">
+          <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-season-poster">
             <input v-model="seasonPosterWrite" type="checkbox" :disabled="!imageWrite" />
             <span>{{ t("library.writeOptions.seasonPoster") }}</span>
           </label>
-          <label class="settings__check" data-testid="settings-write-thumb">
+          <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-write-thumb">
             <input v-model="thumbWrite" type="checkbox" :disabled="!imageWrite" />
             <span>{{ t("library.writeOptions.thumb") }}</span>
           </label>
@@ -286,12 +286,12 @@ async function save(): Promise<void> {
             />
           </template>
         </Field>
-        <p class="settings__note">
+        <p class="text-xs text-muted">
           {{ t("library.writeOptions.executionConcurrencyHint") }}
         </p>
       </section>
 
-      <div class="settings__actions">
+      <div class="flex justify-end gap-3 border-t border-line pt-3">
         <AppButton type="button" @click="close">{{ t("common.cancel") }}</AppButton>
         <AppButton
           data-testid="settings-save"
@@ -307,73 +307,3 @@ async function save(): Promise<void> {
   </Drawer>
 </template>
 
-<style scoped>
-.settings,
-.settings__field {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.settings__field {
-  gap: var(--space-2);
-}
-
-.settings__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.settings__select {
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.settings__check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.settings__section {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-.settings__section-title {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.settings__subchecks {
-  display: grid;
-  gap: var(--space-2);
-  padding-left: var(--space-4);
-}
-
-.settings__note,
-.settings__error {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.settings__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.settings__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-</style>
