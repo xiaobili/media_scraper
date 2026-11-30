@@ -86,11 +86,11 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <div class="exclusions-editor" data-testid="exclusions-editor">
-    <p class="exclusions-editor__note">{{ t("library.exclusions.description") }}</p>
-    <p class="exclusions-editor__note">{{ t("library.exclusions.defaultsNote") }}</p>
-    <p class="exclusions-editor__mobile-hint">{{ t("library.exclusions.mobileHint") }}</p>
-    <p v-if="formError" class="exclusions-editor__error" role="alert">{{ formError }}</p>
+  <div class="grid max-w-[720px] gap-4" data-testid="exclusions-editor">
+    <p class="max-w-[68ch] text-xs text-muted">{{ t("library.exclusions.description") }}</p>
+    <p class="max-w-[68ch] text-xs text-muted">{{ t("library.exclusions.defaultsNote") }}</p>
+    <p class="hidden text-xs text-warning max-sm:block">{{ t("library.exclusions.mobileHint") }}</p>
+    <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
     <ChipListEditor
       v-model:values="form.extensions"
@@ -117,11 +117,11 @@ async function save(): Promise<void> {
       :add-label="t('library.exclusions.add')"
     />
 
-    <div class="exclusions-editor__size">
-      <label class="exclusions-editor__label" for="exclusions-min-size">
+    <div class="grid gap-2">
+      <label class="text-sm font-medium" for="exclusions-min-size">
         {{ t("library.exclusions.minSize") }}
       </label>
-      <div class="exclusions-editor__size-row">
+      <div class="flex items-center gap-2 [&_.app-input]:w-[120px]">
         <AppInput
           id="exclusions-min-size"
           v-model="minSize"
@@ -129,14 +129,14 @@ async function save(): Promise<void> {
           :invalid="Boolean(minSizeError)"
           :described-by="minSizeError ? 'exclusions-min-size-error' : ''"
         />
-        <span class="exclusions-editor__unit">{{ t("library.exclusions.minSizeUnit") }}</span>
+        <span class="text-sm text-muted">{{ t("library.exclusions.minSizeUnit") }}</span>
       </div>
-      <p v-if="minSizeError" id="exclusions-min-size-error" class="exclusions-editor__error">
+      <p v-if="minSizeError" id="exclusions-min-size-error" class="text-sm text-error">
         {{ minSizeError }}
       </p>
     </div>
 
-    <div class="exclusions-editor__actions">
+    <div class="flex justify-end">
       <AppButton
         data-testid="exclusions-save"
         type="button"
@@ -150,63 +150,3 @@ async function save(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.exclusions-editor {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 720px;
-}
-
-.exclusions-editor__note {
-  max-width: 68ch;
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.exclusions-editor__mobile-hint {
-  display: none;
-  color: var(--warning);
-  font-size: var(--text-xs);
-}
-
-.exclusions-editor__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.exclusions-editor__size {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.exclusions-editor__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.exclusions-editor__size-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.exclusions-editor__size-row :deep(.app-input) {
-  width: 120px;
-}
-
-.exclusions-editor__unit {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.exclusions-editor__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
-@media (max-width: 639px) {
-  .exclusions-editor__mobile-hint {
-    display: block;
-  }
-}
-</style>

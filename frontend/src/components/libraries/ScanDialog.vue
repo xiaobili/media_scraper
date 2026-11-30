@@ -120,23 +120,23 @@ async function onSubmit(): Promise<void> {
     :description="t('library.scanDescription')"
     @update:open="emit('update:open', $event)"
   >
-    <form class="scan-dialog" @submit.prevent="onSubmit">
-      <p v-if="formError" class="scan-dialog__error" role="alert">{{ formError }}</p>
+    <form class="grid gap-4" @submit.prevent="onSubmit">
+      <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
       <Banner tone="info">{{ t("library.scanDescription") }}</Banner>
       <Banner v-if="!library.effective_writable" tone="warning">
         {{ t("library.scanReadOnlyNote") }}
       </Banner>
 
-      <div class="scan-dialog__mode">
-        <p class="scan-dialog__label">{{ t("library.scanMode") }}</p>
+      <div class="grid gap-2">
+        <p class="text-sm font-medium">{{ t("library.scanMode") }}</p>
         <SegmentedControl
           v-model="mode"
           data-testid="scan-mode"
           name="scan-mode"
           :options="modeOptions"
         />
-        <p class="scan-dialog__hint">{{ modeHint }}</p>
+        <p class="text-xs text-muted">{{ modeHint }}</p>
       </div>
 
       <Field
@@ -152,7 +152,7 @@ async function onSubmit(): Promise<void> {
         </template>
       </Field>
 
-      <footer class="scan-dialog__actions">
+      <footer class="mt-2 flex justify-end gap-3">
         <AppButton type="button" @click="emit('update:open', false)">
           {{ t("common.cancel") }}
         </AppButton>
@@ -164,36 +164,3 @@ async function onSubmit(): Promise<void> {
   </Drawer>
 </template>
 
-<style scoped>
-.scan-dialog {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.scan-dialog__mode {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.scan-dialog__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.scan-dialog__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.scan-dialog__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.scan-dialog__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-</style>

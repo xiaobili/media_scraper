@@ -36,19 +36,19 @@ function remove(value: string): void {
 </script>
 
 <template>
-  <div class="chip-editor">
-    <span class="chip-editor__label">{{ label }}</span>
-    <div class="chip-editor__chips">
+  <div class="grid gap-2">
+    <span class="text-sm font-medium">{{ label }}</span>
+    <div class="flex flex-wrap gap-1">
       <span
         v-for="value in values"
         :key="value"
-        class="chip-editor__chip"
+        class="inline-flex items-center gap-1 rounded-xs border border-line-strong bg-base-200 px-2 py-0.5 font-mono text-xs"
         :data-testid="`exclusions-chip-${field}-${value}`"
       >
         {{ value }}
         <button
           type="button"
-          class="chip-editor__remove"
+          class="inline-flex h-[18px] w-[18px] items-center justify-center border-0 bg-transparent text-muted hover:text-error max-sm:h-11 max-sm:w-11"
           :aria-label="t('library.exclusions.remove', { value })"
           :data-testid="`exclusions-chip-remove-${field}-${value}`"
           @click="remove(value)"
@@ -56,11 +56,11 @@ function remove(value: string): void {
           ×
         </button>
       </span>
-      <span v-if="values.length === 0" class="chip-editor__empty">
+      <span v-if="values.length === 0" class="text-xs text-muted">
         {{ t("library.exclusions.default") }}
       </span>
     </div>
-    <div class="chip-editor__entry">
+    <div class="flex flex-wrap gap-2 [&_.app-input]:min-w-[180px] [&_.app-input]:flex-1">
       <AppInput
         v-model="draft"
         :data-testid="`exclusions-${field}-input`"
@@ -75,70 +75,3 @@ function remove(value: string): void {
   </div>
 </template>
 
-<style scoped>
-.chip-editor {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.chip-editor__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.chip-editor__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-}
-
-.chip-editor__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 2px var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
-}
-
-.chip-editor__remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.chip-editor__remove:hover {
-  color: var(--danger);
-}
-
-.chip-editor__empty {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.chip-editor__entry {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.chip-editor__entry :deep(.app-input) {
-  flex: 1;
-  min-width: 180px;
-}
-@media (max-width: 639px) {
-  .chip-editor__remove {
-    width: 44px;
-    height: 44px;
-  }
-}
-</style>

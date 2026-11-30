@@ -43,6 +43,10 @@ const MIGRATED = [
   "src/components/shell/CommandPalette.vue",
   "src/components/shell/ShortcutsDialog.vue",
   "src/components/shell/AppShell.vue",
+  "src/components/libraries/ChipListEditor.vue",
+  "src/components/libraries/ExclusionsEditor.vue",
+  "src/components/libraries/DangerZone.vue",
+  "src/components/libraries/ScanDialog.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;
