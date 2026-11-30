@@ -549,6 +549,23 @@
       "images": "图片 {count}",
       "note": "执行时逐条校验源文件大小与修改时间；冲突默认跳过，不覆盖。"
     },
+    "kpi": {
+      "total": "条目",
+      "rename": "重命名",
+      "archive": "归档",
+      "failed": "失败",
+      "completed": "已完成",
+      "undone": "已撤销",
+      "skipped": "跳过",
+      "pending": "待处理",
+      "skippedHint": "跳过 {count}"
+    },
+    "info": {
+      "title": "计划信息",
+      "library": "媒体库",
+      "mode": "模式",
+      "created": "创建时间"
+    },
     "sidecars": {
       "unknown": "未知产物"
     },

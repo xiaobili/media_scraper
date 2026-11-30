@@ -16,6 +16,10 @@ const MIGRATED = [
   "src/components/media/ReviewStateFilter.vue",
   "src/components/media/SeriesDetailPanel.vue",
   "src/pages/ReviewEntryPage.vue",
+  "src/components/plans/PlanSummaryBar.vue",
+  "src/components/plans/PlanActionBar.vue",
+  "src/components/plans/ConfirmArm.vue",
+  "src/pages/PlanDetailPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

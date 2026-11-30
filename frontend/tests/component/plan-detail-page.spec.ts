@@ -185,11 +185,25 @@ afterEach(() => {
 });
 
 describe("PlanDetailPage", () => {
+  it("renders the plan KPI strip and sticky action bar", async () => {
+    const { wrapper } = await mountPage("/plans/42");
+    expect(wrapper.get('[data-testid="plan-summary"]').find(".stats").exists()).toBe(true);
+    expect(wrapper.findAll('[data-testid^="plan-kpi-"]').length).toBeGreaterThanOrEqual(4);
+    expect(wrapper.get(".plan-action-bar").classes()).toEqual(
+      expect.arrayContaining([
+        "sticky",
+        "bottom-[calc(3.5rem+env(safe-area-inset-bottom))]",
+        "lg:bottom-0",
+      ]),
+    );
+    expect(wrapper.find('[data-testid="plan-title"]').exists()).toBe(true);
+  });
+
   it("loads a plan, renders header, summary and ledger", async () => {
     const { wrapper } = await mountPage("/plans/42");
     expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("执行计划 #42");
     expect(wrapper.get('[data-testid="plan-status"]').text()).toContain("草稿");
-    expect(wrapper.get('[data-testid="plan-summary"]').text()).toContain("条目 3");
+    expect(wrapper.get('[data-testid="plan-kpi-total"]').text()).toContain("3");
     expect(wrapper.get('[data-testid="plan-series-sidecars"]').text()).toContain("剧集级产物");
     expect(wrapper.findAll('[data-testid^="plan-row-"]')).toHaveLength(3);
   });

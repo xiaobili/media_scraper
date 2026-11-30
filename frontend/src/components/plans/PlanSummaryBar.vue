@@ -1,62 +1,58 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
+import StatStrip, { type StatItem } from "@/components/base/StatStrip.vue";
 import type { PlanDetail } from "@/domain/plan";
-import { planSidecarCounts } from "@/lib/plan";
+import { planKpi } from "@/lib/plan";
 
 const props = defineProps<{ plan: PlanDetail }>();
 
 const { t } = useI18n();
+const kpi = computed(() => planKpi(props.plan));
 
-const items = computed(() => props.plan.summary.items ?? props.plan.items.length);
-const rename = computed(
-  () =>
-    props.plan.summary.rename ?? props.plan.items.filter((item) => item.action === "rename").length,
-);
-const archive = computed(
-  () =>
-    props.plan.summary.archive ??
-    props.plan.items.filter((item) => item.action === "archive").length,
-);
-const sidecars = computed(() => planSidecarCounts(props.plan));
+const items = computed<StatItem[]>(() => {
+  if (props.plan.kind === "undo") {
+    const undoItems: StatItem[] = [
+      { key: "total", label: t("plan.kpi.total"), value: String(kpi.value.total) },
+      { key: "undone", label: t("plan.kpi.undone"), value: String(kpi.value.undone) },
+      {
+        key: "failed",
+        label: t("plan.kpi.failed"),
+        value: String(kpi.value.failed),
+        tone: kpi.value.failed > 0 ? "danger" : "default",
+      },
+      { key: "skipped", label: t("plan.kpi.skipped"), value: String(kpi.value.skipped) },
+      { key: "pending", label: t("plan.kpi.pending"), value: String(kpi.value.pending) },
+    ];
+    return undoItems;
+  }
+
+  const applyItems: StatItem[] = [
+    {
+      key: "total",
+      label: t("plan.kpi.total"),
+      value: String(kpi.value.total),
+      ...(kpi.value.skipped > 0
+        ? { hint: t("plan.kpi.skippedHint", { count: kpi.value.skipped }) }
+        : {}),
+    },
+    { key: "rename", label: t("plan.kpi.rename"), value: String(kpi.value.rename) },
+    { key: "archive", label: t("plan.kpi.archive"), value: String(kpi.value.archive) },
+    {
+      key: "failed",
+      label: t("plan.kpi.failed"),
+      value: String(kpi.value.failed),
+      tone: kpi.value.failed > 0 ? "danger" : "default",
+    },
+    { key: "completed", label: t("plan.kpi.completed"), value: String(kpi.value.completed) },
+  ];
+  return applyItems;
+});
 </script>
 
 <template>
-  <div class="plan-summary" data-testid="plan-summary">
-    <p class="plan-summary__counts">
-      <span>{{ t("plan.summary.items", { count: items }) }}</span>
-      <span>{{ t("plan.summary.rename", { count: rename }) }}</span>
-      <span>{{ t("plan.summary.archive", { count: archive }) }}</span>
-      <span>{{ t("plan.summary.nfo", { count: sidecars.nfo }) }}</span>
-      <span>{{ t("plan.summary.images", { count: sidecars.images }) }}</span>
-    </p>
-    <p class="plan-summary__note">{{ t("plan.summary.note") }}</p>
+  <div class="min-w-0" data-testid="plan-summary">
+    <StatStrip :items="items" test-id-prefix="plan-kpi" />
+    <p class="mt-2 text-xs text-muted">{{ t("plan.summary.note") }}</p>
   </div>
 </template>
-
-<style scoped>
-.plan-summary {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-}
-
-.plan-summary__counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-sm);
-}
-
-.plan-summary__counts span + span {
-  position: relative;
-}
-
-.plan-summary__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-</style>

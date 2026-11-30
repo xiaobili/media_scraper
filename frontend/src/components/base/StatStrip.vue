@@ -21,7 +21,7 @@ const toneClass: Record<NonNullable<StatItem["tone"]>, string> = {
 </script>
 
 <template>
-  <div class="stats stats-horizontal w-full rounded-none border border-line bg-base-200">
+  <div class="stats stats-horizontal w-full min-w-0 overflow-x-auto rounded-none border border-line bg-base-200">
     <div
       v-for="item in items"
       :key="item.key"

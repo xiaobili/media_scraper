@@ -8,6 +8,7 @@ import { normalizeError } from "@/api/normalize";
 import { confirmPlan, executePlan, getPlan, retryFailedPlanItems, undoPlan } from "@/api/plans";
 import { queryKeys } from "@/api/query-keys";
 import { cancelTask, getTask, listTasks } from "@/api/tasks";
+import AppPanel from "@/components/base/AppPanel.vue";
 import Banner from "@/components/base/Banner.vue";
 import ConfirmDialog from "@/components/base/ConfirmDialog.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
@@ -346,7 +347,7 @@ function onCancelOpen(open: boolean): void {
 </script>
 
 <template>
-  <div class="page plan-detail" data-testid="plan-detail">
+  <div class="page plan-detail grid min-w-0 gap-5" data-testid="plan-detail">
     <ErrorState
       v-if="planError"
       :code="planError.code"
@@ -358,27 +359,27 @@ function onCancelOpen(open: boolean): void {
 
     <div
       v-else-if="loading"
-      class="plan-detail__skeleton"
+      class="grid gap-3"
       data-testid="plan-skeleton"
       aria-busy="true"
     >
-      <div class="skeleton skeleton--title" />
-      <div class="skeleton skeleton--line" />
-      <div class="skeleton skeleton--block" />
+      <div class="skeleton h-8 w-2/5 rounded-xs bg-surface-3" />
+      <div class="skeleton h-4 rounded-xs bg-surface-3" />
+      <div class="skeleton h-40 rounded-xs bg-surface-3" />
     </div>
 
     <template v-else-if="plan">
-      <header class="plan-detail__header">
+      <header class="plan-detail__header grid min-w-0 gap-3">
         <RouterLink
-          class="plan-detail__back"
+          class="plan-detail__back text-sm text-info no-underline"
           data-testid="plan-back"
           :to="{ name: 'plans', query: { library_id: plan.library_id } }"
         >
           {{ t("plan.backToList") }}
         </RouterLink>
 
-        <div class="plan-detail__heading">
-          <h1 data-testid="plan-title">{{ title }}</h1>
+        <div class="plan-detail__heading flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl" data-testid="plan-title">{{ title }}</h1>
           <StatusBadge data-testid="plan-status" :tone="statusTone" :label="statusLabel" />
           <ReadOnlyBadge
             v-if="!writableKnown || readOnly"
@@ -387,13 +388,7 @@ function onCancelOpen(open: boolean): void {
           />
         </div>
 
-        <p class="plan-detail__meta">
-          <span>{{ modeLabel }}</span>
-          <span>· {{ t("plan.summary.items", { count: itemCount }) }}</span>
-          <span>· <RelativeTime :ms="plan.created_at_ms" /></span>
-        </p>
-
-        <p v-if="plan.kind === 'undo' && plan.undo_of_plan_id !== null" class="plan-detail__chain">
+        <p v-if="plan.kind === 'undo' && plan.undo_of_plan_id !== null" class="plan-detail__chain text-sm text-info">
           <RouterLink
             data-testid="plan-original-link"
             :to="{ name: 'planDetail', params: { id: plan.undo_of_plan_id } }"
@@ -410,47 +405,66 @@ function onCancelOpen(open: boolean): void {
           {{ t("plan.libraryError") }}
         </Banner>
 
-        <p v-if="actionError && !dialogOpen" class="plan-detail__error" role="alert">
+        <p v-if="actionError && !dialogOpen" class="text-sm text-error" role="alert">
           {{ actionError }}
         </p>
 
-        <PlanActionBar
-          :plan="plan"
-          :read-only="readOnly"
-          :writable-known="writableKnown"
-          :read-only-reason="readOnlyReason"
-          :busy="busy"
-          @confirm="openArm"
-          @execute="openExecute"
-          @retry-failed="retryFailed"
-          @undo="openUndo"
-        />
-
-        <ConfirmArm
-          v-if="armOpen"
-          :count="itemCount"
-          :busy="busy"
-          @confirm="confirmArm"
-          @cancel="armOpen = false"
-        />
-
-        <PlanTaskStrip
-          v-if="showTaskStrip && displayTask"
-          :task="displayTask"
-          :can-cancel="canCancelTask"
-          :busy="busy"
-          @view="viewTask"
-          @cancel="openCancel"
-        />
-
-        <p v-if="resultLine" class="plan-detail__result" data-testid="plan-result">
+        <p
+          v-if="resultLine"
+          class="plan-detail__result font-mono text-sm tabular-nums"
+          data-testid="plan-result"
+        >
           {{ resultLine }}
         </p>
       </header>
 
       <PlanSummaryBar :plan="plan" />
-      <SeriesSidecars :sidecars="plan.series_sidecars" />
-      <PlanLedger :key="plan.id" :plan="plan" />
+
+      <div class="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <PlanLedger :key="plan.id" :plan="plan" />
+        <aside class="grid content-start gap-4">
+          <AppPanel :title="t('plan.info.title')" test-id="plan-info">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+              <dt class="text-muted">{{ t("plan.info.library") }}</dt>
+              <dd>{{ library?.name ?? t("common.notAvailable") }}</dd>
+              <dt class="text-muted">{{ t("plan.info.mode") }}</dt>
+              <dd>{{ modeLabel }}</dd>
+              <dt class="text-muted">{{ t("plan.info.created") }}</dt>
+              <dd><RelativeTime :ms="plan.created_at_ms" /></dd>
+            </dl>
+          </AppPanel>
+          <PlanTaskStrip
+            v-if="showTaskStrip && displayTask"
+            :task="displayTask"
+            :can-cancel="canCancelTask"
+            :busy="busy"
+            @view="viewTask"
+            @cancel="openCancel"
+          />
+          <SeriesSidecars :sidecars="plan.series_sidecars" />
+        </aside>
+      </div>
+
+      <PlanActionBar
+        :plan="plan"
+        :read-only="readOnly"
+        :writable-known="writableKnown"
+        :read-only-reason="readOnlyReason"
+        :busy="busy"
+        @confirm="openArm"
+        @execute="openExecute"
+        @retry-failed="retryFailed"
+        @undo="openUndo"
+      >
+        <div v-if="armOpen" class="w-full">
+          <ConfirmArm
+            :count="itemCount"
+            :busy="busy"
+            @confirm="confirmArm"
+            @cancel="armOpen = false"
+          />
+        </div>
+      </PlanActionBar>
 
       <ConfirmDialog
         :open="executeOpen"
@@ -462,7 +476,7 @@ function onCancelOpen(open: boolean): void {
         @update:open="onExecuteOpen"
         @confirm="confirmExecute"
       >
-        <p v-if="actionError" class="plan-detail__dialog-error" role="alert">
+        <p v-if="actionError" class="text-sm text-error" role="alert">
           {{ actionError }}
         </p>
       </ConfirmDialog>
@@ -478,7 +492,7 @@ function onCancelOpen(open: boolean): void {
         @update:open="onUndoOpen"
         @confirm="confirmUndo"
       >
-        <p v-if="actionError" class="plan-detail__dialog-error" role="alert">
+        <p v-if="actionError" class="text-sm text-error" role="alert">
           {{ actionError }}
         </p>
       </ConfirmDialog>
@@ -493,7 +507,7 @@ function onCancelOpen(open: boolean): void {
         @update:open="onCancelOpen"
         @confirm="confirmCancel"
       >
-        <p v-if="actionError" class="plan-detail__dialog-error" role="alert">
+        <p v-if="actionError" class="text-sm text-error" role="alert">
           {{ actionError }}
         </p>
       </ConfirmDialog>
@@ -507,80 +521,3 @@ function onCancelOpen(open: boolean): void {
   </div>
 </template>
 
-<style scoped>
-.plan-detail {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.plan-detail__header {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.plan-detail__back {
-  color: var(--info);
-  font-size: var(--text-sm);
-  text-decoration: none;
-}
-
-.plan-detail__heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.plan-detail__heading h1 {
-  font-size: var(--text-2xl);
-}
-
-.plan-detail__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.plan-detail__chain a {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.plan-detail__result {
-  font-family: var(--font-mono);
-  font-size: var(--text-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.plan-detail__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.plan-detail__dialog-error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.plan-detail__skeleton {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.plan-detail__skeleton .skeleton {
-  min-height: 18px;
-  border-radius: var(--radius-1);
-  background: var(--surface-3);
-}
-
-.plan-detail__skeleton .skeleton--title {
-  width: 40%;
-  min-height: 32px;
-}
-
-.plan-detail__skeleton .skeleton--block {
-  min-height: 160px;
-}
-</style>

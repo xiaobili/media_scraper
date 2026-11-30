@@ -53,7 +53,9 @@ const showUndo = computed(
 </script>
 
 <template>
-  <div class="plan-action-bar">
+  <div
+    class="plan-action-bar sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 flex min-w-0 flex-wrap items-start gap-3 border-t border-line bg-base-100/95 px-4 py-3 backdrop-blur lg:bottom-0"
+  >
     <AppButton
       v-if="showConfirm"
       data-testid="plan-action-confirm"
@@ -96,13 +98,7 @@ const showUndo = computed(
     >
       {{ t("plan.actions.undo") }}
     </AppButton>
+
+    <slot />
   </div>
 </template>
-
-<style scoped>
-.plan-action-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-</style>

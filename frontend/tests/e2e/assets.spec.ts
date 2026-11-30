@@ -297,7 +297,7 @@ test("asset flow", async ({ page }) => {
   await page.waitForURL(/\/plans\/\d+$/, { timeout: 30_000 });
   const planUrl = page.url();
   await expect(page.getByTestId("plan-status")).toContainText("草稿");
-  await expect(page.getByTestId("plan-summary")).toContainText("条目 3");
+  await expect(page.getByTestId("plan-kpi-total")).toContainText("3");
   await expect(page.locator('[data-testid^="plan-row-"]')).toHaveCount(3);
   await expectNoSeriousViolations(page, "plan detail");
 
@@ -402,6 +402,7 @@ test("asset flow", async ({ page }) => {
 
   // 13. Mobile plan ledger keeps its stacked layout and before/after labels.
   await page.goto(planUrl);
+  await expect(page.locator('[data-testid^="plan-row-"]').first()).toBeVisible();
   await expectMobileLayout(page);
   await expect(page.getByTestId("plan-ledger")).toBeVisible();
   await expect(page.getByTestId("plan-ledger")).toContainText("执行前");

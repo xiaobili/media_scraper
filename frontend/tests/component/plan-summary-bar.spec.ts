@@ -76,16 +76,33 @@ const plan = planDetailSchema.parse({
 });
 
 describe("PlanSummaryBar", () => {
-  it("summarizes items, actions and sidecar counts without inventing conflicts", () => {
+  it("renders apply KPIs without inventing conflicts", () => {
     const wrapper = mount(PlanSummaryBar, {
       props: { plan },
       global: { plugins: [i18n] },
     });
-    expect(wrapper.get('[data-testid="plan-summary"]').text()).toContain("条目 3");
-    expect(wrapper.text()).toContain("整理归档 2");
-    expect(wrapper.text()).toContain("NFO 2");
-    expect(wrapper.text()).toContain("图片 1");
+    expect(wrapper.get('[data-testid="plan-summary"]').find(".stats").exists()).toBe(true);
+    expect(wrapper.get('[data-testid="plan-kpi-total"]').text()).toContain("3");
+    expect(wrapper.get('[data-testid="plan-kpi-rename"]').text()).toContain("1");
+    expect(wrapper.get('[data-testid="plan-kpi-archive"]').text()).toContain("2");
+    expect(wrapper.get('[data-testid="plan-kpi-failed"]').text()).toContain("1");
+    expect(wrapper.get('[data-testid="plan-kpi-completed"]').text()).toContain("1");
+    expect(wrapper.get('[data-testid="plan-kpi-total"]').text()).toContain("跳过 1");
     expect(wrapper.text()).not.toContain("冲突数");
+  });
+
+  it("uses undo KPIs for undo plans", () => {
+    const undoPlan = {
+      ...plan,
+      kind: "undo",
+      items: plan.items.map((item) => ({ ...item, status: "undone" })),
+    } as never;
+    const wrapper = mount(PlanSummaryBar, {
+      props: { plan: undoPlan },
+      global: { plugins: [i18n] },
+    });
+    expect(wrapper.get('[data-testid="plan-kpi-undone"]').text()).toContain("3");
+    expect(wrapper.find('[data-testid="plan-kpi-completed"]').exists()).toBe(false);
   });
 
   it("falls back to item counts when summary counts are missing", () => {
@@ -93,6 +110,6 @@ describe("PlanSummaryBar", () => {
       props: { plan: { ...plan, summary: {}, items: plan.items } },
       global: { plugins: [i18n] },
     });
-    expect(wrapper.text()).toContain("条目 3");
+    expect(wrapper.get('[data-testid="plan-kpi-total"]').text()).toContain("3");
   });
 });

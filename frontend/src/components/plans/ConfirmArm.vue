@@ -39,15 +39,18 @@ function submit(): void {
 </script>
 
 <template>
-  <div class="confirm-arm" data-testid="confirm-arm">
+  <div
+    class="confirm-arm grid max-h-[40vh] gap-3 overflow-y-auto rounded-xs border border-line-strong bg-base-200 p-3"
+    data-testid="confirm-arm"
+  >
     <Banner tone="info">{{ t("plan.confirmArm.body") }}</Banner>
 
-    <label class="confirm-arm__check">
-      <input v-model="checked" type="checkbox" data-testid="confirm-arm-checkbox" />
+    <label class="flex items-center gap-2 text-sm">
+      <input v-model="checked" type="checkbox" class="checkbox checkbox-xs" data-testid="confirm-arm-checkbox" />
       <span>{{ t("plan.confirmArm.checkbox") }}</span>
     </label>
 
-    <div class="confirm-arm__actions">
+    <div class="flex justify-end gap-3">
       <AppButton data-testid="confirm-arm-cancel" @click="emit('cancel')">
         {{ t("common.cancel") }}
       </AppButton>
@@ -63,26 +66,3 @@ function submit(): void {
     </div>
   </div>
 </template>
-
-<style scoped>
-.confirm-arm {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--line-strong);
-  background: var(--surface-1);
-}
-
-.confirm-arm__check {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.confirm-arm__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-}
-</style>
