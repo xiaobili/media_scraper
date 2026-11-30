@@ -81,8 +81,8 @@ async function onSubmit(): Promise<void> {
     :description="t('plan.create.description')"
     @update:open="emit('update:open', $event)"
   >
-    <form class="plan-create" data-testid="plan-create-form" @submit.prevent="onSubmit">
-      <p v-if="formError" class="plan-create__error" role="alert">{{ formError }}</p>
+    <form class="grid gap-4" data-testid="plan-create-form" @submit.prevent="onSubmit">
+      <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
       <Banner tone="info">{{ t("plan.create.description") }}</Banner>
       <Banner v-if="seriesIds !== undefined" tone="info">
@@ -92,18 +92,18 @@ async function onSubmit(): Promise<void> {
         {{ t("plan.create.readOnlyNote") }}
       </Banner>
 
-      <div class="plan-create__mode">
-        <p class="plan-create__label">{{ t("plan.create.mode") }}</p>
+      <div class="grid gap-2">
+        <p class="text-sm font-medium">{{ t("plan.create.mode") }}</p>
         <SegmentedControl
           v-model="mode"
           data-testid="plan-mode"
           name="plan-mode"
           :options="modeOptions"
         />
-        <p class="plan-create__hint">{{ modeHint }}</p>
+        <p class="text-xs text-muted">{{ modeHint }}</p>
       </div>
 
-      <footer class="plan-create__actions">
+      <footer class="mt-2 flex justify-end gap-3">
         <AppButton data-testid="plan-create-cancel" @click="emit('update:open', false)">
           {{ t("common.cancel") }}
         </AppButton>
@@ -120,36 +120,3 @@ async function onSubmit(): Promise<void> {
   </Drawer>
 </template>
 
-<style scoped>
-.plan-create {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.plan-create__mode {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.plan-create__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.plan-create__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.plan-create__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.plan-create__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  margin-top: var(--space-2);
-}
-</style>

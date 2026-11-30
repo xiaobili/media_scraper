@@ -287,11 +287,11 @@ function retryPlans(): void {
 </script>
 
 <template>
-  <div class="page plans-page">
-    <header class="plans-page__header">
+  <div class="page plans-page grid gap-5">
+    <header>
       <div>
-        <h1>{{ t("plan.listTitle") }}</h1>
-        <p>{{ t("plan.listDescription") }}</p>
+        <h1 class="text-2xl">{{ t("plan.listTitle") }}</h1>
+        <p class="text-sm text-muted">{{ t("plan.listDescription") }}</p>
       </div>
     </header>
 
@@ -309,16 +309,16 @@ function retryPlans(): void {
       :title="t('plan.noLibrariesTitle')"
       :description="t('plan.noLibrariesBody')"
     >
-      <RouterLink class="plans-page__link" data-testid="plans-new-library" to="/libraries/new">
+      <RouterLink class="text-sm text-info" data-testid="plans-new-library" to="/libraries/new">
         {{ t("plan.create.title") }}
       </RouterLink>
     </EmptyState>
 
     <template v-else>
-      <div class="plans-page__filters">
-        <label class="plans-page__filter">
+      <div class="flex flex-wrap items-end gap-3">
+        <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.library") }}</span>
-          <select
+          <select class="select select-sm"
             data-testid="plans-library"
             :value="filters.library_id ?? ''"
             @change="onLibraryChange"
@@ -329,9 +329,9 @@ function retryPlans(): void {
           </select>
         </label>
 
-        <label class="plans-page__filter">
+        <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.status") }}</span>
-          <select data-testid="plans-status" :value="filters.status ?? ''" @change="onStatusChange">
+          <select class="select select-sm" data-testid="plans-status" :value="filters.status ?? ''" @change="onStatusChange">
             <option value="">{{ t("plan.filters.all") }}</option>
             <option v-for="status in statusOptions" :key="status" :value="status">
               {{ t(planStatusLabelKey(status)) }}
@@ -339,9 +339,9 @@ function retryPlans(): void {
           </select>
         </label>
 
-        <label class="plans-page__filter">
+        <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("task.pageSize") }}</span>
-          <select
+          <select class="select select-sm"
             data-testid="plans-page-size"
             :value="filters.page_size"
             @change="onPageSizeChange"
@@ -357,7 +357,7 @@ function retryPlans(): void {
         </AppButton>
       </div>
 
-      <p v-if="actionError" class="plans-page__error" role="alert">{{ actionError }}</p>
+      <p v-if="actionError" class="text-sm text-error" role="alert">{{ actionError }}</p>
 
       <ErrorState
         v-if="plansError"
@@ -377,7 +377,7 @@ function retryPlans(): void {
       >
         <RouterLink
           v-if="filters.library_id !== undefined"
-          class="plans-page__link"
+          class="text-sm text-info"
           data-testid="plans-generate-link"
           :to="{
             name: 'libraryDetail',
@@ -406,12 +406,12 @@ function retryPlans(): void {
             <tbody>
               <template v-if="loading">
                 <tr v-for="index in 4" :key="index" aria-busy="true">
-                  <td colspan="7" data-label=""><span class="plans-page__skeleton" /></td>
+                  <td colspan="7" data-label=""><span class="block h-[18px] rounded-xs bg-surface-3" /></td>
                 </tr>
               </template>
               <template v-else>
                 <tr v-for="plan in plans" :key="plan.id" :data-testid="`plan-row-${plan.id}`">
-                  <td class="plans-page__mono" data-label="ID">#{{ plan.id }}</td>
+                  <td class="font-mono tabular-nums" data-label="ID">#{{ plan.id }}</td>
                   <td :data-label="t('common.type')">{{ t(planKindLabelKey(plan.kind)) }}</td>
                   <td :data-label="t('library.planMode')">{{ t(planModeLabelKey(plan.mode)) }}</td>
                   <td :data-label="t('common.status')">
@@ -420,14 +420,14 @@ function retryPlans(): void {
                       :label="t(planStatusLabelKey(plan.status))"
                     />
                   </td>
-                  <td class="plans-page__mono" :data-label="t('library.planItems')">
+                  <td class="font-mono tabular-nums" :data-label="t('library.planItems')">
                     {{ itemCount(plan) }}
                   </td>
                   <td :data-label="t('common.createdAt')">
                     <RelativeTime :ms="plan.created_at_ms" />
                   </td>
                   <td :data-label="t('common.actions')">
-                    <div class="plans-page__actions">
+                    <div class="flex flex-wrap gap-2">
                       <AppButton :data-testid="`plan-view-${plan.id}`" @click="viewPlan(plan.id)">
                         {{ t("plan.view") }}
                       </AppButton>
@@ -449,7 +449,7 @@ function retryPlans(): void {
           </table>
         </div>
 
-        <footer class="plans-page__pagination">
+        <footer class="flex flex-wrap items-center justify-end gap-3 text-xs text-muted">
           <span>{{ t("task.total", { total: formatCount(total) }) }}</span>
           <span>{{ t("task.pagination", { page: filters.page, pages: pageCount }) }}</span>
           <AppButton
@@ -495,85 +495,3 @@ function retryPlans(): void {
   </div>
 </template>
 
-<style scoped>
-.plans-page {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.plans-page__header h1 {
-  font-size: var(--text-2xl);
-}
-
-.plans-page__header p {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.plans-page__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-}
-
-.plans-page__filter {
-  display: grid;
-  gap: var(--space-1);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.plans-page__filter select {
-  min-height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: var(--text-sm);
-}
-
-.plans-page__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.plans-page__mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.plans-page__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.plans-page__link {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.plans-page__skeleton {
-  display: block;
-  height: 18px;
-  border-radius: var(--radius-1);
-  background: var(--surface-3);
-}
-
-.plans-page__pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-@media (max-width: 639px) {
-  .plans-page__filter select {
-    min-height: 44px;
-  }
-}
-</style>
