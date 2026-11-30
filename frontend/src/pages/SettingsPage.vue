@@ -66,10 +66,10 @@ function onSettingsSaved(saved: Settings): void {
 </script>
 
 <template>
-  <div class="settings-page mx-auto" data-testid="settings-page">
-    <header class="settings-page__header">
-      <h1>{{ t("settings.title") }}</h1>
-      <p class="settings-page__description">{{ t("settings.description") }}</p>
+  <div class="settings-page mx-auto grid max-w-[960px] gap-5 px-6 pt-6 pb-12" data-testid="settings-page">
+    <header class="grid gap-2">
+      <h1 class="text-2xl">{{ t("settings.title") }}</h1>
+      <p class="max-w-[62ch] text-sm text-muted">{{ t("settings.description") }}</p>
     </header>
 
     <nav data-testid="settings-nav" class="overflow-x-auto">
@@ -94,7 +94,7 @@ function onSettingsSaved(saved: Settings): void {
         retryable
         @retry="settingsQuery.refetch()"
       />
-      <p v-else class="settings-page__placeholder">{{ t("settings.loading") }}</p>
+      <p v-else class="text-sm text-muted">{{ t("settings.loading") }}</p>
     </SettingsSection>
 
     <SettingsSection id="proxy" :title="t('settings.sections.proxy')">
@@ -107,7 +107,7 @@ function onSettingsSaved(saved: Settings): void {
         retryable
         @retry="settingsQuery.refetch()"
       />
-      <p v-else class="settings-page__placeholder">{{ t("settings.loading") }}</p>
+      <p v-else class="text-sm text-muted">{{ t("settings.loading") }}</p>
     </SettingsSection>
 
     <SettingsSection id="cache" :title="t('settings.sections.cache')">
@@ -130,49 +130,11 @@ function onSettingsSaved(saved: Settings): void {
     </SettingsSection>
 
     <SettingsSection id="about" :title="t('settings.sections.about')">
-      <p class="settings-page__about">{{ t("settings.about.body") }}</p>
-      <p class="settings-page__about settings-page__about--muted">
+      <p class="max-w-[72ch] text-sm">{{ t("settings.about.body") }}</p>
+      <p class="max-w-[72ch] text-xs text-muted">
         {{ t("settings.about.license") }}
       </p>
     </SettingsSection>
   </div>
 </template>
 
-<style scoped>
-.settings-page {
-  display: grid;
-  gap: var(--space-5);
-  max-width: 960px;
-  padding: var(--space-5) var(--gutter) var(--space-7);
-}
-
-.settings-page__header {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.settings-page__header h1 {
-  font-size: var(--text-2xl);
-}
-
-.settings-page__description {
-  max-width: 62ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.settings-page__placeholder {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.settings-page__about {
-  max-width: 72ch;
-  font-size: var(--text-sm);
-}
-
-.settings-page__about--muted {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-</style>

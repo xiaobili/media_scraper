@@ -31,6 +31,11 @@ const MIGRATED = [
   "src/components/settings/AppearanceSettings.vue",
   "src/components/settings/CacheSettings.vue",
   "src/components/settings/AccountSettings.vue",
+  "src/components/settings/ProviderSettingsForm.vue",
+  "src/components/settings/ProxySettingsForm.vue",
+  "src/components/settings/SecretField.vue",
+  "src/components/settings/SystemSettings.vue",
+  "src/pages/SettingsPage.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

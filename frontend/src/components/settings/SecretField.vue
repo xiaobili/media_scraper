@@ -74,27 +74,27 @@ function undoClear(): void {
 </script>
 
 <template>
-  <div class="secret-field">
-    <div class="secret-field__head">
-      <label v-if="showInput" class="secret-field__label" :for="id">{{ label }}</label>
-      <span v-else class="secret-field__label">{{ label }}</span>
+  <div class="grid gap-2">
+    <div class="flex flex-wrap items-center gap-2">
+      <label v-if="showInput" class="text-sm font-medium" :for="id">{{ label }}</label>
+      <span v-else class="text-sm font-medium">{{ label }}</span>
       <span
         v-if="configured && modelValue === null && !editing"
-        class="secret-field__status"
+        class="rounded-xs border border-line px-2 text-xs text-muted"
         data-tone="configured"
       >
         {{ t("settings.providers.configured") }}
       </span>
       <span
         v-else-if="!configured && modelValue === null"
-        class="secret-field__status"
+        class="rounded-xs border border-line px-2 text-xs text-muted"
         data-tone="empty"
       >
         {{ t("settings.providers.notConfigured") }}
       </span>
     </div>
 
-    <div v-if="configured && modelValue === null && !editing" class="secret-field__actions">
+    <div v-if="configured && modelValue === null && !editing" class="flex flex-wrap items-center gap-2">
       <AppButton :data-testid="`${id}-replace`" @click="startReplace">
         {{ t("settings.providers.replace") }}
       </AppButton>
@@ -103,17 +103,17 @@ function undoClear(): void {
       </AppButton>
     </div>
 
-    <div v-else-if="modelValue === ''" class="secret-field__actions">
-      <span class="secret-field__will-clear">{{ t("settings.providers.willClear") }}</span>
+    <div v-else-if="modelValue === ''" class="flex flex-wrap items-center gap-2">
+      <span class="text-sm text-warning">{{ t("settings.providers.willClear") }}</span>
       <AppButton :data-testid="`${id}-undo-clear`" @click="undoClear">
         {{ t("settings.providers.undoClear") }}
       </AppButton>
     </div>
 
-    <div v-else class="secret-field__entry">
+    <div v-else class="flex flex-wrap items-center gap-2">
       <input
         :id="id"
-        class="secret-field__input input input-sm w-full font-mono"
+        class="input input-sm min-w-[220px] w-full font-mono"
         :data-testid="`${id}-input`"
         type="password"
         autocomplete="off"
@@ -121,73 +121,13 @@ function undoClear(): void {
         :value="inputValue"
         @input="onInput"
       />
-      <span class="secret-field__hint">{{ t("settings.providers.secretHint") }}</span>
+      <span class="text-xs text-muted">{{ t("settings.providers.secretHint") }}</span>
       <AppButton v-if="configured" :data-testid="`${id}-cancel-replace`" @click="cancelReplace">
         {{ t("settings.providers.cancelReplace") }}
       </AppButton>
     </div>
 
-    <p v-if="hint" class="secret-field__hint">{{ hint }}</p>
+    <p v-if="hint" class="text-xs text-muted">{{ hint }}</p>
   </div>
 </template>
 
-<style scoped>
-.secret-field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.secret-field__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.secret-field__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.secret-field__status {
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-1);
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.secret-field__status[data-tone="configured"] {
-  border-color: var(--info);
-  color: var(--info);
-}
-
-.secret-field__actions,
-.secret-field__entry {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.secret-field__input {
-  min-width: 220px;
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-family: var(--font-mono);
-}
-
-.secret-field__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.secret-field__will-clear {
-  color: var(--warning);
-  font-size: var(--text-sm);
-}
-</style>

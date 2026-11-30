@@ -66,9 +66,9 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <form class="proxy-settings" @submit.prevent="save">
-    <p class="proxy-settings__note">{{ t("settings.proxy.note") }}</p>
-    <p v-if="formError" class="proxy-settings__error" role="alert">{{ formError }}</p>
+  <form class="grid max-w-[640px] gap-4" @submit.prevent="save">
+    <p class="text-xs text-muted">{{ t("settings.proxy.note") }}</p>
+    <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
     <SecretField
       id="http-proxy"
@@ -89,7 +89,7 @@ async function save(): Promise<void> {
       </template>
     </Field>
 
-    <div class="proxy-settings__actions">
+    <div class="flex justify-end">
       <AppButton
         data-testid="proxy-save"
         type="button"
@@ -103,25 +103,3 @@ async function save(): Promise<void> {
   </form>
 </template>
 
-<style scoped>
-.proxy-settings {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 640px;
-}
-
-.proxy-settings__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.proxy-settings__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.proxy-settings__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>

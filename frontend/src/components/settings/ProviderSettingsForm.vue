@@ -72,13 +72,13 @@ async function save(): Promise<void> {
 </script>
 
 <template>
-  <form class="provider-settings" @submit.prevent="save">
-    <p class="provider-settings__hint">{{ t("settings.providers.secretHint") }}</p>
-    <p class="provider-settings__hint">{{ t("settings.providers.envHint") }}</p>
-    <p v-if="formError" class="provider-settings__error" role="alert">{{ formError }}</p>
+  <form class="grid max-w-[640px] gap-4" @submit.prevent="save">
+    <p class="text-xs text-muted">{{ t("settings.providers.secretHint") }}</p>
+    <p class="text-xs text-muted">{{ t("settings.providers.envHint") }}</p>
+    <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
 
-    <fieldset class="provider-settings__group">
-      <legend class="provider-settings__legend">{{ t("settings.providers.tmdb") }}</legend>
+    <fieldset class="m-0 grid gap-3 border-0 border-t border-line pt-3">
+      <legend class="p-0 text-md font-semibold text-base-content">{{ t("settings.providers.tmdb") }}</legend>
       <SecretField
         id="tmdb-api-key"
         v-model="draft.tmdbApiKey"
@@ -126,8 +126,8 @@ async function save(): Promise<void> {
       </Field>
     </fieldset>
 
-    <fieldset class="provider-settings__group">
-      <legend class="provider-settings__legend">{{ t("settings.providers.bangumi") }}</legend>
+    <fieldset class="m-0 grid gap-3 border-0 border-t border-line pt-3">
+      <legend class="p-0 text-md font-semibold text-base-content">{{ t("settings.providers.bangumi") }}</legend>
       <SecretField
         id="bangumi-access-token"
         v-model="draft.bangumiAccessToken"
@@ -162,7 +162,7 @@ async function save(): Promise<void> {
       </Field>
     </fieldset>
 
-    <div class="provider-settings__actions">
+    <div class="flex justify-end">
       <AppButton
         data-testid="providers-save"
         type="button"
@@ -176,41 +176,3 @@ async function save(): Promise<void> {
   </form>
 </template>
 
-<style scoped>
-.provider-settings {
-  display: grid;
-  gap: var(--space-4);
-  max-width: 640px;
-}
-
-.provider-settings__group {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-3) 0 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-
-.provider-settings__legend {
-  padding: 0;
-  color: var(--text);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.provider-settings__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.provider-settings__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.provider-settings__actions {
-  display: flex;
-  justify-content: flex-end;
-}
-</style>
