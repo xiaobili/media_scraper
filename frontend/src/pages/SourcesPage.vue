@@ -176,7 +176,7 @@ async function onPreflighted(): Promise<void> {
   <div class="page sources-page grid gap-5">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="grid gap-2">
-        <h1 class="text-2xl">{{ t("source.title") }}</h1>
+        <h1 class="text-[32px]">{{ t("source.title") }}</h1>
         <p class="max-w-[60ch] text-sm text-muted">{{ t("source.description") }}</p>
       </div>
       <div class="flex flex-wrap gap-3">

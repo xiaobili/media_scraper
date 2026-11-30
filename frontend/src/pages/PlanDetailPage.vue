@@ -374,7 +374,7 @@ function onCancelOpen(open: boolean): void {
         </RouterLink>
 
         <div class="plan-detail__heading flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl" data-testid="plan-title">{{ title }}</h1>
+          <h1 class="text-[32px]" data-testid="plan-title">{{ title }}</h1>
           <StatusBadge data-testid="plan-status" :tone="statusTone" :label="statusLabel" />
           <ReadOnlyBadge
             v-if="!writableKnown || readOnly"

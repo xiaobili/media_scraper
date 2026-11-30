@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
             ← {{ t("common.back") }}
           </RouterLink>
           <div class="review__title-row flex flex-wrap items-center gap-3">
-            <h1 class="text-2xl">
+            <h1 class="text-[32px]">
               {{ library?.name ?? t("common.loading") }} · {{ t("review.title") }}
             </h1>
             <ReadOnlyBadge

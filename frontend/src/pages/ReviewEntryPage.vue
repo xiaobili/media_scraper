@@ -53,7 +53,7 @@ function openLibrary(id: number): void {
 <template>
   <div class="page review-entry grid gap-5">
     <header class="review-entry__header grid gap-2">
-      <h1 class="text-2xl">{{ t("review.entryTitle") }}</h1>
+      <h1 class="text-[32px]">{{ t("review.entryTitle") }}</h1>
       <p class="text-sm text-muted">{{ t("review.entryDescription") }}</p>
     </header>
 

@@ -102,7 +102,7 @@ async function confirmDelete(): Promise<void> {
   <div class="page libraries-page grid gap-5">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="grid gap-2">
-        <h1 class="text-2xl">{{ t("library.title") }}</h1>
+        <h1 class="text-[32px]">{{ t("library.title") }}</h1>
         <p class="max-w-[60ch] text-sm text-muted">{{ t("library.description") }}</p>
       </div>
       <AppButton data-testid="library-create" variant="primary" @click="createLibrary">

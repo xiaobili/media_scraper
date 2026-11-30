@@ -170,7 +170,7 @@ function viewTaskPlan(task: TaskSummary): void {
   <div class="page tasks-page grid gap-5">
     <header class="flex flex-wrap items-start justify-between gap-4">
       <div class="grid gap-1">
-        <h1 class="text-2xl">{{ t("task.title") }}</h1>
+        <h1 class="text-[32px]">{{ t("task.title") }}</h1>
         <p class="text-sm text-muted">{{ t("task.description") }}</p>
       </div>
       <AppButton data-testid="task-refresh" @click="refresh">{{ t("common.refresh") }}</AppButton>

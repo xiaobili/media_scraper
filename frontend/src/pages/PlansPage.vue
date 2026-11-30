@@ -290,7 +290,7 @@ function retryPlans(): void {
   <div class="page plans-page grid gap-5">
     <header>
       <div>
-        <h1 class="text-2xl">{{ t("plan.listTitle") }}</h1>
+        <h1 class="text-[32px]">{{ t("plan.listTitle") }}</h1>
         <p class="text-sm text-muted">{{ t("plan.listDescription") }}</p>
       </div>
     </header>

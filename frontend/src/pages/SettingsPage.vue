@@ -71,7 +71,7 @@ function onSettingsSaved(saved: Settings): void {
     data-testid="settings-page"
   >
     <header class="grid gap-2">
-      <h1 class="text-2xl">{{ t("settings.title") }}</h1>
+      <h1 class="text-[32px]">{{ t("settings.title") }}</h1>
       <p class="max-w-[62ch] text-sm text-muted">{{ t("settings.description") }}</p>
     </header>
 

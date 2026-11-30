@@ -67,7 +67,7 @@ const radii: Array<[string, string]> = [
     class="dev-tokens mx-auto grid max-w-[1600px] gap-12 px-6 pb-16 pt-6 [&_code]:font-mono [&_code]:text-xs [&_code]:text-muted"
   >
     <header class="grid gap-4">
-      <h1 class="text-2xl">{{ t("dev.tokensTitle") }}</h1>
+      <h1 class="text-[32px]">{{ t("dev.tokensTitle") }}</h1>
       <Banner tone="info">{{ t("dev.notice") }}</Banner>
     </header>
 

@@ -198,7 +198,7 @@ function onDrawerOpen(open: boolean): void {
 <template>
   <div class="page dashboard grid gap-6">
     <header class="dashboard__header">
-      <h1 class="text-2xl">{{ t("dashboard.title") }}</h1>
+      <h1 class="text-[32px]">{{ t("dashboard.title") }}</h1>
     </header>
 
     <ErrorState

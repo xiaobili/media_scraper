@@ -433,7 +433,7 @@ async function confirmDelete(): Promise<void> {
     <template v-else-if="library">
       <header class="grid gap-4">
         <div class="flex flex-wrap items-center gap-3">
-          <h1 class="text-2xl">{{ library.name }}</h1>
+          <h1 class="text-[32px]">{{ library.name }}</h1>
           <ReadOnlyBadge
             :writable="library.effective_writable"
             :reason="library.read_only_reason"

@@ -276,7 +276,7 @@ async function create(): Promise<void> {
   <div class="page wizard-page grid gap-5">
     <header>
       <div>
-        <h1 class="text-2xl">{{ t("library.createTitle") }}</h1>
+        <h1 class="text-[32px]">{{ t("library.createTitle") }}</h1>
         <p class="max-w-[60ch] text-sm text-muted">{{ t("library.description") }}</p>
       </div>
     </header>
