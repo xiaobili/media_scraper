@@ -44,7 +44,7 @@ watch(seriesOptions, (options) => {
       <div class="flex flex-wrap gap-3">
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.status") }}</span>
-          <select class="select select-sm" v-model="statusFilter" data-testid="plan-filter-status">
+          <select class="select select-sm max-sm:min-h-11" v-model="statusFilter" data-testid="plan-filter-status">
             <option value="">{{ t("plan.filters.all") }}</option>
             <option v-for="status in PLAN_ITEM_STATUSES" :key="status" :value="status">
               {{ t(planItemStatusLabelKey(status)) }}
@@ -54,7 +54,7 @@ watch(seriesOptions, (options) => {
 
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.action") }}</span>
-          <select class="select select-sm" v-model="actionFilter" data-testid="plan-filter-action">
+          <select class="select select-sm max-sm:min-h-11" v-model="actionFilter" data-testid="plan-filter-action">
             <option value="">{{ t("plan.filters.all") }}</option>
             <option v-for="action in PLAN_ACTIONS" :key="action" :value="action">
               {{ t(planActionLabelKey(action)) }}
@@ -64,7 +64,7 @@ watch(seriesOptions, (options) => {
 
         <label class="grid gap-1 text-xs text-muted">
           <span>{{ t("plan.filters.series") }}</span>
-          <select class="select select-sm" v-model="seriesFilter" data-testid="plan-filter-series">
+          <select class="select select-sm max-sm:min-h-11" v-model="seriesFilter" data-testid="plan-filter-series">
             <option value="">{{ t("plan.filters.allSeries") }}</option>
             <option v-for="option in seriesOptions" :key="option.id" :value="String(option.id)">
               {{ option.title }}

@@ -28,9 +28,9 @@ function onDensity(value: string): void {
 </script>
 
 <template>
-  <div class="appearance-settings">
-    <div class="appearance-settings__row">
-      <span class="appearance-settings__label">{{ t("settings.appearance.theme") }}</span>
+  <div class="grid max-w-[520px] gap-3">
+    <div class="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-3">
+      <span class="text-sm font-medium">{{ t("settings.appearance.theme") }}</span>
       <SegmentedControl
         :model-value="ui.themePreference"
         :options="themeOptions"
@@ -40,8 +40,8 @@ function onDensity(value: string): void {
         @update:model-value="onTheme"
       />
     </div>
-    <div class="appearance-settings__row">
-      <span class="appearance-settings__label">{{ t("settings.appearance.density") }}</span>
+    <div class="grid grid-cols-[120px_minmax(0,1fr)] items-center gap-3">
+      <span class="text-sm font-medium">{{ t("settings.appearance.density") }}</span>
       <SegmentedControl
         :model-value="ui.density"
         :options="densityOptions"
@@ -51,31 +51,7 @@ function onDensity(value: string): void {
         @update:model-value="onDensity"
       />
     </div>
-    <p class="appearance-settings__note">{{ t("settings.appearance.note") }}</p>
+    <p class="text-xs text-muted">{{ t("settings.appearance.note") }}</p>
   </div>
 </template>
 
-<style scoped>
-.appearance-settings {
-  display: grid;
-  gap: var(--space-3);
-  max-width: 520px;
-}
-
-.appearance-settings__row {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.appearance-settings__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.appearance-settings__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-</style>

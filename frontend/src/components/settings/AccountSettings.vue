@@ -71,24 +71,24 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <div class="account-settings">
+  <div class="grid gap-4">
     <Banner v-if="session.authDisabled" tone="warning">
       <strong>{{ t("settings.system.authDisabled") }}</strong>
       {{ t("settings.system.authDisabledBody") }}
     </Banner>
 
-    <dl class="account-settings__facts">
+    <dl class="m-0 flex gap-5">
       <div>
-        <dt>{{ t("settings.account.username") }}</dt>
-        <dd data-testid="settings-username">{{ session.user?.username ?? "—" }}</dd>
+        <dt class="text-xs text-muted">{{ t("settings.account.username") }}</dt>
+        <dd class="m-0 text-md" data-testid="settings-username">{{ session.user?.username ?? "—" }}</dd>
       </div>
     </dl>
 
-    <form class="account-settings__form" @submit.prevent="submit">
-      <h3 class="account-settings__title">{{ t("settings.account.passwordTitle") }}</h3>
-      <p class="account-settings__hint">{{ t("settings.account.passwordHint") }}</p>
-      <p v-if="formError" class="account-settings__error" role="alert">{{ formError }}</p>
-      <p v-if="successMessage" class="account-settings__success" role="status">
+    <form class="grid max-w-[420px] gap-4 border-t border-line pt-3" @submit.prevent="submit">
+      <h3 class="text-md font-semibold">{{ t("settings.account.passwordTitle") }}</h3>
+      <p class="text-xs text-muted">{{ t("settings.account.passwordHint") }}</p>
+      <p v-if="formError" class="text-sm text-error" role="alert">{{ formError }}</p>
+      <p v-if="successMessage" class="text-sm text-info" role="status">
         {{ successMessage }}
       </p>
 
@@ -149,7 +149,7 @@ async function logout(): Promise<void> {
         </template>
       </Field>
 
-      <div class="account-settings__actions">
+      <div class="flex flex-wrap gap-3">
         <AppButton
           data-testid="password-submit"
           type="button"
@@ -172,58 +172,3 @@ async function logout(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.account-settings,
-.account-settings__form {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.account-settings__facts {
-  display: flex;
-  gap: var(--space-5);
-  margin: 0;
-}
-
-.account-settings__facts dt {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.account-settings__facts dd {
-  margin: 0;
-  font-size: var(--text-md);
-}
-
-.account-settings__form {
-  max-width: 420px;
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-
-.account-settings__title {
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-}
-
-.account-settings__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.account-settings__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.account-settings__success {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.account-settings__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-</style>

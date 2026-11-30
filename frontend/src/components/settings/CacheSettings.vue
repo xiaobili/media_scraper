@@ -34,16 +34,16 @@ async function clear(): Promise<void> {
 </script>
 
 <template>
-  <div class="cache-settings">
-    <label class="cache-settings__label" for="cache-provider">
+  <div class="grid max-w-[640px] gap-2">
+    <label class="text-sm font-medium" for="cache-provider">
       {{ t("settings.cache.provider") }}
     </label>
-    <div class="cache-settings__row">
+    <div class="flex flex-wrap gap-2">
       <select
         id="cache-provider"
         v-model="scope"
         data-testid="cache-provider"
-        class="cache-settings__select select select-sm"
+        class="select select-sm max-sm:min-h-11"
       >
         <option value="all">{{ t("settings.cache.all") }}</option>
         <option value="tmdb">{{ t("settings.cache.tmdb") }}</option>
@@ -59,58 +59,11 @@ async function clear(): Promise<void> {
         {{ t("settings.cache.clear") }}
       </AppButton>
     </div>
-    <p v-if="cleared !== null" class="cache-settings__result" role="status">
+    <p v-if="cleared !== null" class="text-sm text-info" role="status">
       {{ t("settings.cache.cleared", { count: cleared }) }}
     </p>
-    <p v-if="error" class="cache-settings__error" role="alert">{{ error }}</p>
-    <p class="cache-settings__note">{{ t("settings.cache.note") }}</p>
+    <p v-if="error" class="text-sm text-error" role="alert">{{ error }}</p>
+    <p class="text-xs text-muted">{{ t("settings.cache.note") }}</p>
   </div>
 </template>
 
-<style scoped>
-.cache-settings {
-  display: grid;
-  gap: var(--space-2);
-  max-width: 640px;
-}
-
-.cache-settings__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.cache-settings__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.cache-settings__select {
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-}
-
-.cache-settings__result {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.cache-settings__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.cache-settings__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-@media (max-width: 639px) {
-  .cache-settings__select {
-    min-height: 44px;
-  }
-}
-</style>
