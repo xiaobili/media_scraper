@@ -273,11 +273,11 @@ async function create(): Promise<void> {
 </script>
 
 <template>
-  <div class="page wizard-page">
-    <header class="wizard-page__header">
+  <div class="page wizard-page grid gap-5">
+    <header>
       <div>
-        <h1>{{ t("library.createTitle") }}</h1>
-        <p>{{ t("library.description") }}</p>
+        <h1 class="text-2xl">{{ t("library.createTitle") }}</h1>
+        <p class="max-w-[60ch] text-sm text-muted">{{ t("library.description") }}</p>
       </div>
     </header>
 
@@ -299,7 +299,7 @@ async function create(): Promise<void> {
       </AppButton>
     </EmptyState>
 
-    <section v-else class="wizard">
+    <section v-else class="grid max-w-[720px] gap-5">
       <ol class="wizard__steps steps" data-testid="wizard-steps">
         <li
           v-for="(label, index) in stepLabels"
@@ -313,8 +313,8 @@ async function create(): Promise<void> {
         </li>
       </ol>
 
-      <form class="wizard__body" @submit.prevent="create">
-        <section v-if="step === 1" class="wizard__section">
+      <form class="grid gap-4" @submit.prevent="create">
+        <section v-if="step === 1" class="grid gap-4">
           <Field id="wizard-name" :label="t('library.name')" :error="nameError" required>
             <template #default="{ id, describedBy, invalid }">
               <AppInput
@@ -328,8 +328,8 @@ async function create(): Promise<void> {
             </template>
           </Field>
 
-          <div class="wizard__field">
-            <span class="wizard__label">{{ t("library.mediaType") }}</span>
+          <div class="grid gap-2">
+            <span class="text-sm font-medium">{{ t("library.mediaType") }}</span>
             <SegmentedControl
               data-testid="wizard-media-type"
               :model-value="form.media_type"
@@ -340,7 +340,7 @@ async function create(): Promise<void> {
             />
           </div>
 
-          <dl class="wizard__defaults">
+          <dl class="m-0 flex flex-wrap gap-5 rounded-xs border border-line bg-base-200 px-4 py-3 text-sm [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0">
             <div>
               <dt>{{ t("library.defaultProvider") }}</dt>
               <dd>{{ providerLabel }}</dd>
@@ -351,7 +351,7 @@ async function create(): Promise<void> {
             </div>
           </dl>
 
-          <div class="wizard__actions">
+          <div class="flex justify-end gap-3 border-t border-line pt-3">
             <AppButton type="button" @click="goToLibraries">{{ t("common.cancel") }}</AppButton>
             <AppButton data-testid="wizard-next" type="button" variant="primary" @click="next">
               {{ t("common.next") }}
@@ -359,13 +359,13 @@ async function create(): Promise<void> {
           </div>
         </section>
 
-        <section v-else-if="step === 2" class="wizard__section">
-          <div class="wizard__field">
-            <label class="wizard__label" for="wizard-source">{{ t("library.source") }}</label>
+        <section v-else-if="step === 2" class="grid gap-4">
+          <div class="grid gap-2">
+            <label class="text-sm font-medium" for="wizard-source">{{ t("library.source") }}</label>
             <select
               id="wizard-source"
               data-testid="wizard-source"
-              class="wizard__select"
+              class="select select-sm max-sm:min-h-11"
               :value="form.endpoint_id ?? ''"
               @change="onSourceChange"
             >
@@ -374,7 +374,7 @@ async function create(): Promise<void> {
                 {{ source.name }}
               </option>
             </select>
-            <p v-if="endpointError" class="wizard__error" role="alert">{{ endpointError }}</p>
+            <p v-if="endpointError" class="text-sm text-error" role="alert">{{ endpointError }}</p>
           </div>
 
           <Field
@@ -396,7 +396,7 @@ async function create(): Promise<void> {
             </template>
           </Field>
 
-          <div v-if="conflictList.length" class="wizard__conflict" role="alert">
+          <div v-if="conflictList.length" class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted" role="alert">
             <h2>{{ t("library.rootConflictTitle") }}</h2>
             <p>{{ t("library.rootConflictBody") }}</p>
             <ul>
@@ -406,7 +406,7 @@ async function create(): Promise<void> {
             </ul>
           </div>
 
-          <div class="wizard__actions">
+          <div class="flex justify-end gap-3 border-t border-line pt-3">
             <AppButton data-testid="wizard-back" type="button" @click="previous">
               {{ t("common.previous") }}
             </AppButton>
@@ -416,15 +416,15 @@ async function create(): Promise<void> {
           </div>
         </section>
 
-        <section v-else class="wizard__section">
-          <div class="wizard__field">
-            <label class="wizard__label" for="wizard-provider">
+        <section v-else class="grid gap-4">
+          <div class="grid gap-2">
+            <label class="text-sm font-medium" for="wizard-provider">
               {{ t("library.defaultProvider") }}
             </label>
             <select
               id="wizard-provider"
               data-testid="wizard-provider"
-              class="wizard__select"
+              class="select select-sm max-sm:min-h-11"
               :value="form.default_provider"
               @change="onProviderChange"
             >
@@ -434,12 +434,12 @@ async function create(): Promise<void> {
             </select>
           </div>
 
-          <div class="wizard__field">
-            <label class="wizard__label" for="wizard-fallback">{{ t("library.fallback") }}</label>
+          <div class="grid gap-2">
+            <label class="text-sm font-medium" for="wizard-fallback">{{ t("library.fallback") }}</label>
             <select
               id="wizard-fallback"
               data-testid="wizard-fallback"
-              class="wizard__select"
+              class="select select-sm max-sm:min-h-11"
               :value="fallbackChoice"
               @change="onFallbackChange"
             >
@@ -461,7 +461,7 @@ async function create(): Promise<void> {
             </template>
           </Field>
 
-          <label class="wizard__check">
+          <label class="inline-flex items-center gap-2 text-sm">
             <input
               id="wizard-auto-execute"
               v-model="form.auto_execute"
@@ -470,10 +470,10 @@ async function create(): Promise<void> {
             />
             <span>{{ t("library.autoExecute") }}</span>
           </label>
-          <p class="wizard__note">{{ t("library.autoExecuteNote") }}</p>
+          <p class="text-xs text-muted">{{ t("library.autoExecuteNote") }}</p>
           <Banner tone="info">{{ t("library.useDefaultsNote") }}</Banner>
 
-          <div v-if="conflictList.length" class="wizard__conflict" role="alert">
+          <div v-if="conflictList.length" class="grid gap-2 rounded-xs border border-warning bg-base-200 p-4 text-sm [&_h2]:text-md [&_ul]:m-0 [&_ul]:list-disc [&_ul]:pl-4 [&_ul]:text-muted" role="alert">
             <h2>{{ t("library.rootConflictTitle") }}</h2>
             <p>{{ t("library.rootConflictBody") }}</p>
             <ul>
@@ -482,9 +482,9 @@ async function create(): Promise<void> {
               </li>
             </ul>
           </div>
-          <p v-if="createError" class="wizard__error" role="alert">{{ createError }}</p>
+          <p v-if="createError" class="text-sm text-error" role="alert">{{ createError }}</p>
 
-          <div class="wizard__actions">
+          <div class="flex justify-end gap-3 border-t border-line pt-3">
             <AppButton data-testid="wizard-back" type="button" @click="previous">
               {{ t("common.previous") }}
             </AppButton>
@@ -505,114 +505,3 @@ async function create(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.wizard-page {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.wizard-page__header h1 {
-  font-size: var(--text-2xl);
-}
-
-.wizard-page__header p {
-  max-width: 60ch;
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.wizard {
-  display: grid;
-  gap: var(--space-5);
-  max-width: 720px;
-}
-
-.wizard__body,
-.wizard__section {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.wizard__field {
-  display: grid;
-  gap: var(--space-2);
-}
-
-.wizard__label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.wizard__select {
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-}
-
-.wizard__defaults {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  background: var(--surface-1);
-  font-size: var(--text-sm);
-}
-
-.wizard__defaults dt {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.wizard__defaults dd {
-  margin: 0;
-}
-
-.wizard__error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.wizard__note {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.wizard__check {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-}
-
-.wizard__conflict {
-  display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4);
-  border: 1px solid var(--warning);
-  background: var(--surface-1);
-  font-size: var(--text-sm);
-}
-
-.wizard__conflict h2 {
-  font-size: var(--text-md);
-}
-
-.wizard__conflict ul {
-  margin: 0;
-  padding-left: var(--space-4);
-  color: var(--text-muted);
-}
-
-.wizard__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--line);
-}
-</style>

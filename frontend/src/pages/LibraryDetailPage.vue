@@ -414,7 +414,7 @@ async function confirmDelete(): Promise<void> {
 </script>
 
 <template>
-  <div class="page library-detail">
+  <div class="page library-detail grid gap-5">
     <ErrorState
       v-if="queryError"
       :code="queryError.code"
@@ -426,26 +426,26 @@ async function confirmDelete(): Promise<void> {
 
     <div
       v-else-if="loading"
-      class="library-detail__skeleton"
+      class="grid gap-4"
       data-testid="library-skeleton"
       aria-busy="true"
     >
-      <div class="skeleton skeleton--title" />
-      <div class="skeleton skeleton--line" />
-      <div class="skeleton skeleton--block" />
+      <div class="skeleton h-8 w-[220px] rounded-xs border border-line bg-base-300" />
+      <div class="skeleton h-4 w-[420px] max-w-full rounded-xs border border-line bg-base-300" />
+      <div class="skeleton h-[120px] w-full rounded-xs border border-line bg-base-300" />
     </div>
 
     <template v-else-if="library">
-      <header class="library-detail__header">
-        <div class="library-detail__heading">
-          <h1>{{ library.name }}</h1>
+      <header class="grid gap-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <h1 class="text-2xl">{{ library.name }}</h1>
           <ReadOnlyBadge
             :writable="library.effective_writable"
             :reason="library.read_only_reason"
           />
         </div>
 
-        <dl class="library-detail__meta">
+        <dl class="m-0 flex flex-wrap gap-5 text-sm [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0">
           <div>
             <dt>{{ t("library.source") }}</dt>
             <dd>{{ sourceName }}</dd>
@@ -468,7 +468,7 @@ async function confirmDelete(): Promise<void> {
           </div>
         </dl>
 
-        <div class="library-detail__actions">
+        <div class="flex flex-wrap gap-3">
           <AppButton data-testid="library-scan" variant="primary" @click="scanOpen = true">
             {{ t("library.scan") }}
           </AppButton>
@@ -496,16 +496,16 @@ async function confirmDelete(): Promise<void> {
 
       <section
         v-if="tab === 'overview'"
-        class="library-detail__section"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
         data-testid="library-overview-tab"
       >
-        <div class="library-detail__section-head">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <h2>{{ t("library.overview") }}</h2>
           <AppButton data-testid="library-review" @click="goReview">
             {{ t("library.review") }}
           </AppButton>
         </div>
-        <dl class="library-detail__stats" data-testid="library-stats">
+        <dl class="m-0 flex flex-wrap gap-6 [&_dt]:text-xs [&_dt]:text-muted [&_dd]:m-0 [&_dd]:text-xl [&_dd]:tabular-nums" data-testid="library-stats">
           <div v-for="item in statItems" :key="item.label">
             <dt>{{ item.label }}</dt>
             <dd>{{ formatCount(item.value) }}</dd>
@@ -513,16 +513,16 @@ async function confirmDelete(): Promise<void> {
         </dl>
       </section>
 
-      <section v-if="tab === 'overview'" class="library-detail__section">
+      <section v-if="tab === 'overview'" class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
         <h2>{{ t("library.recentTasks") }}</h2>
-        <p v-if="tasksLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
-        <p v-else-if="tasksError" class="library-detail__inline-error">
+        <p v-if="tasksLoading" class="text-sm text-muted">{{ t("common.loading") }}</p>
+        <p v-else-if="tasksError" class="text-sm text-error">
           {{ tasksError.message }}
         </p>
-        <p v-else-if="tasks.length === 0" class="library-detail__muted">
+        <p v-else-if="tasks.length === 0" class="text-sm text-muted">
           {{ t("library.noTasks") }}
         </p>
-        <div v-else class="table-wrap">
+        <div v-else class="table-wrap overflow-x-auto">
           <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
@@ -541,7 +541,7 @@ async function confirmDelete(): Promise<void> {
                     :label="t(taskStatusLabelKey(task.status))"
                   />
                 </td>
-                <td class="library-detail__number" :data-label="t('common.progress')">
+                <td class="whitespace-nowrap font-mono tabular-nums" :data-label="t('common.progress')">
                   {{ Math.round(task.progress * 100) }}%
                   <span v-if="task.counts.total !== undefined">
                     · {{ task.counts.done ?? 0 }} / {{ task.counts.total }}
@@ -556,12 +556,12 @@ async function confirmDelete(): Promise<void> {
         </div>
       </section>
 
-      <section v-if="tab === 'overview'" class="library-detail__section">
-        <div class="library-detail__section-head">
+      <section v-if="tab === 'overview'" class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <h2>{{ t("library.recentPlans") }}</h2>
-          <div class="library-detail__section-actions">
+          <div class="flex flex-wrap items-center gap-3">
             <RouterLink
-              class="library-detail__link"
+              class="text-sm text-info"
               data-testid="library-all-plans"
               :to="{ name: 'plans', query: { library_id: libraryId } }"
             >
@@ -569,14 +569,14 @@ async function confirmDelete(): Promise<void> {
             </RouterLink>
           </div>
         </div>
-        <p v-if="plansLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
-        <p v-else-if="plansError" class="library-detail__inline-error">
+        <p v-if="plansLoading" class="text-sm text-muted">{{ t("common.loading") }}</p>
+        <p v-else-if="plansError" class="text-sm text-error">
           {{ plansError.message }}
         </p>
-        <p v-else-if="plans.length === 0" class="library-detail__muted">
+        <p v-else-if="plans.length === 0" class="text-sm text-muted">
           {{ t("library.noPlans") }}
         </p>
-        <div v-else class="table-wrap">
+        <div v-else class="table-wrap overflow-x-auto">
           <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
@@ -589,7 +589,7 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="plan in plans" :key="plan.id">
-                <td class="library-detail__number" data-label="ID">#{{ plan.id }}</td>
+                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">#{{ plan.id }}</td>
                 <td :data-label="t('library.planMode')">{{ t(`planMode.${plan.mode}`) }}</td>
                 <td :data-label="t('common.status')">
                   <StatusBadge
@@ -597,7 +597,7 @@ async function confirmDelete(): Promise<void> {
                     :label="t(planStatusLabelKey(plan.status))"
                   />
                 </td>
-                <td class="library-detail__number" :data-label="t('library.planItems')">
+                <td class="whitespace-nowrap font-mono tabular-nums" :data-label="t('library.planItems')">
                   {{
                     plan.summary.items !== undefined
                       ? formatCount(plan.summary.items)
@@ -615,7 +615,7 @@ async function confirmDelete(): Promise<void> {
 
       <section
         v-else-if="tab === 'series'"
-        class="library-detail__section"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
         data-testid="library-series-tab"
       >
         <SeriesTable
@@ -632,7 +632,7 @@ async function confirmDelete(): Promise<void> {
 
       <section
         v-else-if="tab === 'exclusions'"
-        class="library-detail__section"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
         data-testid="library-exclusions-tab"
       >
         <ExclusionsEditor :library="library" @saved="onLibraryContentSaved" />
@@ -640,7 +640,7 @@ async function confirmDelete(): Promise<void> {
 
       <section
         v-else-if="tab === 'templates'"
-        class="library-detail__section"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
         data-testid="library-templates-tab"
       >
         <TemplateEditor :library="library" @saved="onLibraryContentSaved" />
@@ -648,12 +648,12 @@ async function confirmDelete(): Promise<void> {
 
       <section
         v-else-if="tab === 'plans'"
-        class="library-detail__section"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
         data-testid="library-plans-tab"
       >
-        <div class="library-detail__section-head">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <h2>{{ t("library.tabs.plans") }}</h2>
-          <div class="library-detail__section-actions">
+          <div class="flex flex-wrap items-center gap-3">
             <AppButton
               data-testid="library-plans-generate"
               variant="primary"
@@ -662,24 +662,24 @@ async function confirmDelete(): Promise<void> {
               {{ t("library.generatePlan") }}
             </AppButton>
             <RouterLink
-              class="library-detail__link"
+              class="text-sm text-info"
               :to="{ name: 'plans', query: { library_id: libraryId } }"
             >
               {{ t("library.allPlans") }}
             </RouterLink>
           </div>
         </div>
-        <p v-if="plansTabTotal > 100" class="library-detail__muted">
+        <p v-if="plansTabTotal > 100" class="text-sm text-muted">
           {{ t("library.planLimit") }}
         </p>
-        <p v-if="plansTabLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
-        <p v-else-if="plansTabError" class="library-detail__inline-error">
+        <p v-if="plansTabLoading" class="text-sm text-muted">{{ t("common.loading") }}</p>
+        <p v-else-if="plansTabError" class="text-sm text-error">
           {{ plansTabError.message }}
         </p>
-        <p v-else-if="plansTabItems.length === 0" class="library-detail__muted">
+        <p v-else-if="plansTabItems.length === 0" class="text-sm text-muted">
           {{ t("library.noPlans") }}
         </p>
-        <div v-else class="table-wrap">
+        <div v-else class="table-wrap overflow-x-auto">
           <table class="data-table data-table--cards table table-sm">
             <thead>
               <tr>
@@ -692,7 +692,7 @@ async function confirmDelete(): Promise<void> {
             </thead>
             <tbody>
               <tr v-for="plan in plansTabItems" :key="plan.id">
-                <td class="library-detail__number" data-label="ID">#{{ plan.id }}</td>
+                <td class="whitespace-nowrap font-mono tabular-nums" data-label="ID">#{{ plan.id }}</td>
                 <td :data-label="t('library.planMode')">{{ t(`planMode.${plan.mode}`) }}</td>
                 <td :data-label="t('common.status')">
                   <StatusBadge
@@ -700,7 +700,7 @@ async function confirmDelete(): Promise<void> {
                     :label="t(planStatusLabelKey(plan.status))"
                   />
                 </td>
-                <td class="library-detail__number" :data-label="t('library.planItems')">
+                <td class="whitespace-nowrap font-mono tabular-nums" :data-label="t('library.planItems')">
                   {{
                     plan.summary.items !== undefined
                       ? formatCount(plan.summary.items)
@@ -718,7 +718,7 @@ async function confirmDelete(): Promise<void> {
 
       <section
         v-else-if="tab === 'danger'"
-        class="library-detail__section"
+        class="grid gap-3 border-t border-line pt-4 [&_h2]:text-lg [&_h2]:font-semibold"
         data-testid="library-danger-tab"
       >
         <DangerZone
@@ -755,7 +755,7 @@ async function confirmDelete(): Promise<void> {
         :description="t('library.series.openDetail')"
         @update:open="onDrawerOpen"
       >
-        <p v-if="detailLoading" class="library-detail__muted">{{ t("common.loading") }}</p>
+        <p v-if="detailLoading" class="text-sm text-muted">{{ t("common.loading") }}</p>
         <ErrorState
           v-else-if="detailError"
           :code="detailError.code"
@@ -816,7 +816,7 @@ async function confirmDelete(): Promise<void> {
         @update:open="onDeleteOpen"
         @confirm="confirmDelete"
       >
-        <p v-if="deleteError" class="library-detail__inline-error" role="alert">
+        <p v-if="deleteError" class="text-sm text-error" role="alert">
           {{ deleteError }}
         </p>
       </ConfirmDialog>
@@ -824,165 +824,3 @@ async function confirmDelete(): Promise<void> {
   </div>
 </template>
 
-<style scoped>
-.library-detail {
-  display: grid;
-  gap: var(--space-5);
-}
-
-.library-detail__header {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.library-detail__heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.library-detail__heading h1 {
-  font-size: var(--text-2xl);
-}
-
-.library-detail__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-5);
-  margin: 0;
-  font-size: var(--text-sm);
-}
-
-.library-detail__meta dt {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.library-detail__meta dd {
-  margin: 0;
-}
-
-.library-detail__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-
-.library-detail__section {
-  display: grid;
-  gap: var(--space-3);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--line);
-}
-
-.library-detail__section h2 {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-}
-
-.library-detail__section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.library-detail__section-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.library-detail__link {
-  color: var(--info);
-  font-size: var(--text-sm);
-}
-
-.library-detail__stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  margin: 0;
-}
-
-.library-detail__stats dt {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.library-detail__stats dd {
-  margin: 0;
-  font-size: var(--text-xl);
-  font-variant-numeric: tabular-nums;
-}
-
-.library-detail__muted {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.library-detail__inline-error {
-  color: var(--danger);
-  font-size: var(--text-sm);
-}
-
-.library-detail__number {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.table-wrap {
-  overflow-x: auto;
-}
-
-.data-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.data-table th,
-.data-table td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.data-table th {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.library-detail__skeleton {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.skeleton {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-}
-
-.skeleton--title {
-  width: 220px;
-  height: 32px;
-}
-
-.skeleton--line {
-  width: 420px;
-  max-width: 100%;
-  height: 16px;
-}
-
-.skeleton--block {
-  width: 100%;
-  height: 120px;
-}
-</style>

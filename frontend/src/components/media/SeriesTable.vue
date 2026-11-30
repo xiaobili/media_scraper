@@ -107,12 +107,12 @@ function titleOf(item: Series): string {
 </script>
 
 <template>
-  <div class="series-table" data-testid="series-table">
-    <div class="series-table__filters">
-      <label class="series-table__field">
-        <span class="series-table__label">{{ t("common.status") }}</span>
+  <div class="grid gap-3" data-testid="series-table">
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="grid gap-1">
+        <span class="text-xs text-muted">{{ t("common.status") }}</span>
         <select
-          class="series-table__select"
+          class="select select-sm max-sm:min-h-11"
           data-testid="series-state"
           :value="filters.state"
           @change="onStateChange"
@@ -123,7 +123,7 @@ function titleOf(item: Series): string {
         </select>
       </label>
 
-      <div class="series-table__field series-table__field--grow">
+      <div class="grid min-w-[200px] flex-1 gap-1">
         <AppInput
           v-model="search"
           data-testid="series-search"
@@ -132,10 +132,10 @@ function titleOf(item: Series): string {
         />
       </div>
 
-      <label class="series-table__field">
-        <span class="series-table__label">{{ t("library.series.pageSize") }}</span>
+      <label class="grid gap-1">
+        <span class="text-xs text-muted">{{ t("library.series.pageSize") }}</span>
         <select
-          class="series-table__select"
+          class="select select-sm max-sm:min-h-11"
           data-testid="series-page-size"
           :value="String(filters.page_size)"
           @change="onPageSizeChange"
@@ -154,7 +154,7 @@ function titleOf(item: Series): string {
       :message="error.message"
     />
 
-    <p v-else-if="loading" class="series-table__state">{{ t("library.series.loading") }}</p>
+    <p v-else-if="loading" class="text-sm text-muted">{{ t("library.series.loading") }}</p>
 
     <EmptyState
       v-else-if="series.length === 0"
@@ -164,7 +164,7 @@ function titleOf(item: Series): string {
       <button
         v-if="hasFilters"
         type="button"
-        class="series-table__clear"
+        class="btn btn-sm max-sm:min-h-11"
         data-testid="series-clear-filters"
         @click="clearFilters"
       >
@@ -173,8 +173,8 @@ function titleOf(item: Series): string {
     </EmptyState>
 
     <template v-else>
-      <div class="series-table__wrap">
-        <table class="series-table__table data-table--cards">
+      <div class="overflow-x-auto">
+        <table class="table table-sm w-full data-table--cards [&_th]:whitespace-nowrap [&_th]:text-xs [&_th]:font-medium [&_th]:text-muted">
           <thead>
             <tr>
               <th scope="col">{{ t("library.series.columns.poster") }}</th>
@@ -191,14 +191,14 @@ function titleOf(item: Series): string {
             <tr
               v-for="item in series"
               :key="item.id"
-              class="series-table__row"
+              class="cursor-pointer hover:bg-base-300"
               :data-testid="`series-table-row-${item.id}`"
               tabindex="0"
               @click="emit('select', item.id)"
               @keydown.enter="emit('select', item.id)"
             >
               <td :data-label="t('library.series.columns.poster')">
-                <PosterFrame
+                <PosterFrame class="w-10"
                   :src="item.poster_url"
                   :alt="titleOf(item)"
                   :fallback="t('mediaType.' + item.media_type).slice(0, 1)"
@@ -206,8 +206,8 @@ function titleOf(item: Series): string {
                 />
               </td>
               <td :data-label="t('library.series.columns.title')">
-                <span class="series-table__title">{{ titleOf(item) }}</span>
-                <span v-if="item.parsed_year" class="series-table__year">
+                <span class="font-medium">{{ titleOf(item) }}</span>
+                <span v-if="item.parsed_year" class="ml-2 font-mono text-2xs text-muted">
                   {{ item.parsed_year }}
                 </span>
               </td>
@@ -220,7 +220,7 @@ function titleOf(item: Series): string {
               <td :data-label="t('library.series.columns.provider')">
                 {{ providerName(item) }}
               </td>
-              <td :data-label="t('library.series.columns.seasons')" class="series-table__number">
+              <td :data-label="t('library.series.columns.seasons')" class="whitespace-nowrap font-mono tabular-nums">
                 {{ seasonCount(item) }}
               </td>
               <td :data-label="t('library.series.columns.lastScraped')">
@@ -229,7 +229,7 @@ function titleOf(item: Series): string {
               <td :data-label="t('library.series.columns.actions')">
                 <button
                   type="button"
-                  class="series-table__review"
+                  class="btn btn-xs max-sm:min-h-11"
                   :data-testid="`series-review-${item.id}`"
                   @click.stop="review(item.id)"
                 >
@@ -241,23 +241,23 @@ function titleOf(item: Series): string {
         </table>
       </div>
 
-      <div class="series-table__pagination">
+      <div class="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
-          class="series-table__page"
+          class="btn btn-sm max-sm:min-h-11"
           data-testid="series-prev"
           :disabled="filters.page <= 1"
           @click="emit('change', { page: filters.page - 1 })"
         >
           {{ t("library.series.previous") }}
         </button>
-        <span class="series-table__count">
+        <span class="text-xs text-muted">
           {{ t("library.series.pagination", { page: filters.page, pages: pageCount }) }}
           · {{ t("library.series.total", { total: formatCount(total) }) }}
         </span>
         <button
           type="button"
-          class="series-table__page"
+          class="btn btn-sm max-sm:min-h-11"
           data-testid="series-next"
           :disabled="filters.page >= pageCount"
           @click="emit('change', { page: filters.page + 1 })"
@@ -269,161 +269,3 @@ function titleOf(item: Series): string {
   </div>
 </template>
 
-<style scoped>
-.series-table {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.series-table__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: var(--space-3);
-}
-
-.series-table__field {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.series-table__field--grow {
-  flex: 1;
-  min-width: 200px;
-}
-
-.series-table__label {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.series-table__select {
-  height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-}
-
-.series-table__state {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-.series-table__clear {
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.series-table__wrap {
-  overflow-x: auto;
-}
-
-.series-table__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--text-sm);
-}
-
-.series-table__table th,
-.series-table__table td {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.series-table__table th {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-}
-
-.series-table__row {
-  cursor: pointer;
-}
-
-.series-table__row:hover {
-  background: var(--surface-2);
-}
-
-.series-table__row:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
-}
-
-.series-table__row :deep(.poster-frame) {
-  width: 40px;
-}
-
-.series-table__title {
-  font-weight: var(--weight-medium);
-}
-
-.series-table__year {
-  margin-left: var(--space-2);
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-}
-
-.series-table__number {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.series-table__review {
-  min-height: var(--control);
-  padding: 0 var(--space-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-  font-size: var(--text-xs);
-  cursor: pointer;
-}
-
-.series-table__pagination {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.series-table__page {
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-2);
-  color: var(--text);
-  cursor: pointer;
-}
-
-.series-table__page:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
-.series-table__count {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-@media (max-width: 639px) {
-  .series-table__select,
-  .series-table__page,
-  .series-table__review,
-  .series-table__clear {
-    min-height: 44px;
-  }
-}
-</style>
