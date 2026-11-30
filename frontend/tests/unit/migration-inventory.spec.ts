@@ -40,6 +40,9 @@ const MIGRATED = [
   "src/components/tasks/TaskProgress.vue",
   "src/components/tasks/TaskDrawer.vue",
   "src/pages/TasksPage.vue",
+  "src/components/shell/CommandPalette.vue",
+  "src/components/shell/ShortcutsDialog.vue",
+  "src/components/shell/AppShell.vue",
 ] as const;
 
 const LEGACY = /var\(--(?!(ms-|color-))[a-z0-9-]+\)/;

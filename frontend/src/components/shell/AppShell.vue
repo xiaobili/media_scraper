@@ -34,7 +34,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
-  <a class="skip-link" href="#main">{{ t("app.skipToContent") }}</a>
+  <a class="skip-link sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xs focus:border focus:border-line-strong focus:bg-base-300 focus:px-3 focus:py-2 focus:text-base-content" href="#main">{{ t("app.skipToContent") }}</a>
   <div class="app-shell console-grid min-h-screen bg-base-100">
     <TopNav @open-command="commandOpen = true" />
     <Breadcrumbs />
@@ -48,21 +48,3 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKeydown));
   </div>
 </template>
 
-<style scoped>
-.skip-link {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  z-index: 50;
-  padding: 8px 12px;
-  border: 1px solid var(--ms-line-strong);
-  border-radius: 2px;
-  background: var(--color-base-300);
-  color: var(--color-base-content);
-  transform: translateY(-200%);
-}
-
-.skip-link:focus {
-  transform: translateY(0);
-}
-</style>

@@ -204,9 +204,9 @@ function onKeydown(event: KeyboardEvent): void {
 <template>
   <DialogRoot :open="open" @update:open="emit('update:open', $event)">
     <DialogPortal>
-      <DialogOverlay class="command-overlay" />
+      <DialogOverlay class="fixed inset-0 z-50 bg-base-100/80" />
       <DialogContent
-        class="command-panel"
+        class="fixed left-1/2 top-[12vh] z-[51] grid max-h-[70vh] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 gap-3 rounded-xs border border-line-strong bg-base-300 p-4 text-base-content max-sm:inset-0 max-sm:h-screen max-sm:max-h-screen max-sm:w-screen max-sm:translate-x-0 max-sm:rounded-none max-sm:border-0"
         data-testid="command-palette"
         @keydown.escape="emit('update:open', false)"
       >
@@ -216,7 +216,7 @@ function onKeydown(event: KeyboardEvent): void {
         <input
           ref="inputRef"
           v-model="query"
-          class="command-panel__input"
+          class="input input-md h-9 w-full"
           data-testid="command-input"
           type="text"
           role="combobox"
@@ -232,18 +232,18 @@ function onKeydown(event: KeyboardEvent): void {
 
         <div
           id="command-list"
-          class="command-panel__list"
+          class="grid gap-2 overflow-y-auto"
           role="listbox"
           :aria-label="t('command.title')"
         >
           <div
             v-for="group in groups"
             :key="group.key"
-            class="command-panel__group"
+            class="grid gap-px"
             role="group"
             :aria-labelledby="`command-group-${group.key}`"
           >
-            <p :id="`command-group-${group.key}`" class="command-panel__group-label">
+            <p :id="`command-group-${group.key}`" class="px-2 py-1 text-2xs text-faint">
               {{ t(commandGroupLabelKey(group.key)) }}
             </p>
             <button
@@ -252,20 +252,20 @@ function onKeydown(event: KeyboardEvent): void {
               :key="item.id"
               type="button"
               role="option"
-              class="command-panel__item"
-              :class="{ 'is-active': item === activeItem }"
+              class="flex min-h-8 items-center justify-between gap-2 border border-transparent bg-transparent px-3 text-left text-sm text-base-content max-sm:min-h-11"
+              :class="{ 'border-line-strong bg-base-200': item === activeItem }"
               :aria-selected="item === activeItem"
               :data-testid="`command-item-${item.id}`"
               @click="execute(item)"
               @mousemove="activeIndex = flat.indexOf(item)"
             >
               <span>{{ item.label }}</span>
-              <span v-if="item.hint" class="command-panel__hint">{{ item.hint }}</span>
+              <span v-if="item.hint" class="text-xs text-muted">{{ item.hint }}</span>
             </button>
           </div>
         </div>
 
-        <p v-if="flat.length === 0" class="command-panel__empty">
+        <p v-if="flat.length === 0" class="text-sm text-muted">
           {{ t("command.empty") }}
         </p>
       </DialogContent>
@@ -273,99 +273,3 @@ function onKeydown(event: KeyboardEvent): void {
   </DialogRoot>
 </template>
 
-<style scoped>
-.command-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: var(--overlay);
-}
-
-.command-panel {
-  position: fixed;
-  top: 12vh;
-  left: 50%;
-  z-index: 51;
-  display: grid;
-  gap: var(--space-3);
-  width: min(560px, calc(100vw - 32px));
-  max-height: 70vh;
-  padding: var(--space-4);
-  border: 1px solid var(--line-strong);
-  background: var(--surface-2);
-  color: var(--text);
-  transform: translateX(-50%);
-}
-
-.command-panel__input {
-  width: 100%;
-  height: var(--control-lg);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-1);
-  background: var(--surface-1);
-  color: var(--text);
-  font-size: var(--text-md);
-}
-
-.command-panel__list {
-  display: grid;
-  gap: var(--space-2);
-  overflow-y: auto;
-}
-
-.command-panel__group {
-  display: grid;
-  gap: 1px;
-}
-
-.command-panel__group-label {
-  padding: var(--space-1) var(--space-2);
-  color: var(--text-faint);
-  font-size: var(--text-2xs);
-}
-
-.command-panel__item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  min-height: var(--control);
-  padding: 0 var(--space-3);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text);
-  font-size: var(--text-sm);
-  text-align: left;
-  cursor: pointer;
-}
-
-.command-panel__item.is-active {
-  border-color: var(--line-strong);
-  background: var(--surface-1);
-}
-
-.command-panel__hint {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.command-panel__empty {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-}
-
-@media (max-width: 639px) {
-  .command-panel {
-    top: 0;
-    width: 100vw;
-    max-height: 100vh;
-    height: 100vh;
-    border: 0;
-  }
-
-  .command-panel__item {
-    min-height: 44px;
-  }
-}
-</style>
