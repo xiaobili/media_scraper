@@ -59,6 +59,8 @@ CREATE TABLE source_endpoints (
     created_at_ms      INTEGER NOT NULL,
     updated_at_ms      INTEGER NOT NULL,
     row_version        INTEGER NOT NULL DEFAULT 0,
+    strm_base_url      TEXT,
+    strm_url_template  TEXT,
     CHECK (
         (type = 'local'    AND base_path IS NOT NULL AND base_url IS NULL)
         OR
@@ -93,6 +95,8 @@ CREATE TABLE libraries (
                            CHECK (execution_concurrency BETWEEN 1 AND 16),
     write_options_json     TEXT    NOT NULL DEFAULT '{}'
                            CHECK (json_valid(write_options_json)),
+    strm_json              TEXT    NOT NULL DEFAULT '{}'
+                           CHECK (json_valid(strm_json)),
     UNIQUE (endpoint_id, root_path_key),
     CHECK (root_path LIKE '/%')
 ) STRICT;
@@ -188,8 +192,8 @@ CREATE INDEX idx_episodes_season ON episodes(season_id, episode_number);
 CREATE TABLE plans (
     id                INTEGER PRIMARY KEY,
     library_id        INTEGER NOT NULL REFERENCES libraries(id) ON DELETE RESTRICT,
-    kind              TEXT    NOT NULL DEFAULT 'apply' CHECK (kind IN ('apply', 'undo')),
-    mode              TEXT    NOT NULL CHECK (mode IN ('rename_in_place', 'archive')),
+    kind              TEXT    NOT NULL DEFAULT 'apply' CHECK (kind IN ('apply', 'undo', 'strm')),
+    mode              TEXT    NOT NULL CHECK (mode IN ('rename_in_place', 'archive', 'local_mirror', 'openlist_mirror')),
     status            TEXT    NOT NULL DEFAULT 'draft'
                               CHECK (status IN ('draft', 'confirmed', 'executing', 'completed',
                                                 'partial', 'failed', 'canceled',
@@ -300,7 +304,7 @@ CREATE TABLE plan_items (
     id                   INTEGER PRIMARY KEY,
     plan_id              INTEGER NOT NULL REFERENCES plans(id) ON DELETE CASCADE,
     media_file_id        INTEGER NOT NULL REFERENCES media_files(id) ON DELETE RESTRICT,
-    action               TEXT    NOT NULL CHECK (action IN ('rename', 'archive', 'undo')),
+    action               TEXT    NOT NULL CHECK (action IN ('rename', 'archive', 'undo', 'strm')),
     src_path             TEXT,
     dst_path             TEXT,
     sidecar_json         TEXT    NOT NULL DEFAULT '{}' CHECK (json_valid(sidecar_json)),
@@ -336,6 +340,30 @@ CREATE TABLE plan_series_sidecars (
 ) STRICT;
 
 CREATE INDEX idx_plan_series_sidecars_plan ON plan_series_sidecars(plan_id, id);
+
+CREATE TABLE strm_artifacts (
+    id              INTEGER PRIMARY KEY,
+    library_id      INTEGER NOT NULL REFERENCES libraries(id) ON DELETE CASCADE,
+    endpoint_id     INTEGER NOT NULL REFERENCES source_endpoints(id) ON DELETE CASCADE,
+    series_id       INTEGER REFERENCES series(id) ON DELETE SET NULL,
+    kind            TEXT    NOT NULL CHECK (kind IN ('strm','episode_nfo','series_nfo',
+                                                      'poster','fanart','season_poster','thumb')),
+    source_path     TEXT,
+    dst_path        TEXT    NOT NULL,
+    dst_path_key    TEXT    NOT NULL,
+    content_sha256  TEXT,
+    content_text    TEXT,
+    source_url      TEXT,
+    size_bytes      INTEGER CHECK (size_bytes IS NULL OR size_bytes >= 0),
+    mtime_ms        INTEGER,
+    state           TEXT    NOT NULL DEFAULT 'active'
+                            CHECK (state IN ('active','unregistered','deleted')),
+    created_at_ms   INTEGER NOT NULL,
+    updated_at_ms   INTEGER NOT NULL,
+    UNIQUE (library_id, dst_path_key)
+) STRICT;
+CREATE INDEX idx_strm_artifacts_library_kind ON strm_artifacts(library_id, kind);
+CREATE INDEX idx_strm_artifacts_source ON strm_artifacts(source_path);
 
 CREATE TABLE operations (
     id             INTEGER PRIMARY KEY,

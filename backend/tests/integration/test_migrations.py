@@ -3,6 +3,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -31,7 +32,7 @@ def create_from_schema(database: Path) -> None:
 
 
 def _normalize_sql(sql: str | None) -> str | None:
-    return " ".join(sql.split()) if sql else sql
+    return " ".join(sql.replace('"', "").split()) if sql else sql
 
 
 def schema_objects(database: Path) -> list[tuple[str, str, str, str | None]]:
@@ -60,7 +61,7 @@ def test_migration_chain_matches_schema_sql(tmp_path: Path) -> None:
     command.upgrade(alembic_config(migrated_db), "head")
 
     baseline = schema_objects(schema_db)
-    assert len(baseline) == 42  # 17 tables + 24 indexes + 1 view
+    assert len(baseline) == 45  # 18 tables + 26 indexes + 1 view
     assert schema_objects(migrated_db) == baseline
 
 
@@ -97,7 +98,7 @@ def test_initialize_applies_migration_chain(tmp_path: Path) -> None:
     database.close()
 
     assert version == expected
-    assert table_count == 18  # 17 application tables + alembic_version
+    assert table_count == 19  # 18 application tables + alembic_version
 
 
 def test_initialize_stamps_legacy_schema_database(tmp_path: Path) -> None:
@@ -219,3 +220,54 @@ def test_0004_adds_library_execution_settings_with_defaults(tmp_path: Path) -> N
         connection.close()
 
     assert row == (4, "{}")
+
+
+def test_0005_adds_strm_schema_with_defaults(tmp_path: Path) -> None:
+    database = tmp_path / "migrated.db"
+    config = alembic_config(database)
+    command.upgrade(config, "0004_library_execution_settings")
+
+    connection = sqlite3.connect(database)
+    try:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(source_endpoints)")}
+        assert "strm_base_url" not in columns
+        assert "strm_url_template" not in columns
+    finally:
+        connection.close()
+
+    seed_legacy_plan(database)
+    command.upgrade(config, "head")
+
+    connection = sqlite3.connect(database)
+    try:
+        columns = {row[1] for row in connection.execute("PRAGMA table_info(source_endpoints)")}
+        assert {"strm_base_url", "strm_url_template"} <= columns
+        library_columns = {row[1] for row in connection.execute("PRAGMA table_info(libraries)")}
+        assert "strm_json" in library_columns
+        assert connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='strm_artifacts'"
+        ).fetchone()
+        assert connection.execute(
+            "SELECT id, kind, mode, status FROM plans"
+        ).fetchall() == [(1, "apply", "archive", "completed")]
+        assert connection.execute(
+            "SELECT id, action FROM plan_items"
+        ).fetchall() == [(1, "archive")]
+        connection.execute(
+            "INSERT INTO plans "
+            "(library_id, kind, mode, status, summary_json, created_at_ms, updated_at_ms) "
+            "VALUES (1, 'strm', 'local_mirror', 'draft', '{}', 1, 1)"
+        )
+        with pytest.raises(sqlite3.IntegrityError):
+            connection.execute(
+                "INSERT INTO plans "
+                "(library_id, kind, mode, status, summary_json, created_at_ms, updated_at_ms) "
+                "VALUES (1, 'apply', 'not_a_mode', 'draft', '{}', 1, 1)"
+            )
+        connection.execute(
+            "INSERT INTO plan_items "
+            "(plan_id, media_file_id, action, status, created_at_ms, updated_at_ms) "
+            "VALUES (2, 1, 'strm', 'pending', 1, 1)"
+        )
+    finally:
+        connection.close()
