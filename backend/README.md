@@ -129,5 +129,21 @@ migration.
     `limit` max 500).
   - `POST /api/v1/libraries/{id}/templates/preview` and
     `/exclusions/preview` validate configuration without writing.
+- STRM mirror generation (OpenList source libraries only):
+  - `GET/PUT/DELETE /api/v1/libraries/{id}/strm` reads, replaces or clears
+    the mirror config (`mode`, `endpoint_id`, `root_path`, `write_options`).
+    `keep_old_artifacts=true` is required when changing the target while
+    registered artifacts exist; otherwise generate a cleanup plan first.
+  - `POST /api/v1/libraries/{id}/strm-plans` generates a STRM plan
+    (optional `series_ids`); `POST /api/v1/libraries/{id}/strm/cleanup-plans`
+    generates a delete-only plan for the current mirror.
+  - `POST /api/v1/sources/{id}/strm-test` (`{"path": "/media/tv/..."}`)
+    builds the configured play URL and probes it with `HEAD` (falling back
+    to a ranged `GET`).
+  - OpenList source endpoints accept `strm_base_url` and
+    `strm_url_template` via `PATCH /api/v1/sources/{id}`. The default
+    template is `{base}/d/{path}`. The media server must be able to read
+    the `/d/` URL anonymously or as a guest; otherwise `.strm` files will
+    not play.
 - OpenList and TMDB/Bangumi credentials can be entered through the API/UI
   (`/api/v1/sources` and `/api/v1/settings`).
