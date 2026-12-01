@@ -17,6 +17,9 @@ from app.api.schemas.libraries import (
     ExclusionsPreviewRequest,
     LibraryCreate,
     LibraryOut,
+    LibraryStrmConfigBody,
+    LibraryStrmOut,
+    LibraryStrmUpdate,
     LibraryUpdate,
     TemplatePreviewOut,
     TemplatePreviewRequest,
@@ -24,6 +27,12 @@ from app.api.schemas.libraries import (
 from app.application.library_preview_service import LibraryPreviewService
 from app.application.library_service import LibraryService
 from app.domain.models.library import Library
+from app.domain.values.strm import (
+    StrmMirrorConfig,
+    resolve_strm_write_options,
+    strm_write_options_payload,
+)
+from app.errors import ValidationError
 
 router = APIRouter(prefix="/api/v1", tags=["libraries"])
 
@@ -47,6 +56,22 @@ def _library_payload(payload: LibraryCreate | LibraryUpdate) -> dict[str, object
     return data
 
 
+def _strm_out(
+    service: LibraryService, library_id: int
+) -> LibraryStrmOut | None:
+    resolved = service.get_strm(library_id)
+    if resolved is None:
+        return None
+    config, artifact_count = resolved
+    return LibraryStrmOut(
+        mode=cast(Any, config.mode),
+        endpoint_id=config.endpoint_id,
+        root_path=config.root_path,
+        write_options=strm_write_options_payload(config.write_options),
+        artifact_count=artifact_count,
+    )
+
+
 def _library_out(
     service: LibraryService,
     library: Library,
@@ -57,6 +82,7 @@ def _library_out(
         stats=service.stats_for(library.id),
         effective_writable=effective,
         read_only_reason=reason,
+        strm=_strm_out(service, library.id),
     )
 
 
@@ -75,6 +101,7 @@ def list_libraries(
                 stats=stats_by_id.get(library.id),
                 effective_writable=effective,
                 read_only_reason=reason,
+                strm=_strm_out(service, library.id),
             )
         )
     return ApiResponse(data=output)
@@ -122,9 +149,68 @@ def delete_library(
     _session: SessionDep,
     _csrf: CsrfDep,
     service: Annotated[LibraryService, Depends(get_library_service)],
+    keep_old_artifacts: bool = False,
 ) -> ApiResponse[dict[str, bool]]:
-    service.delete(library_id)
+    service.delete(library_id, keep_old_artifacts=keep_old_artifacts)
     return ApiResponse(data={"ok": True})
+
+
+@router.get(
+    "/libraries/{library_id}/strm",
+    response_model=ApiResponse[LibraryStrmOut | None],
+)
+def get_library_strm(
+    library_id: int,
+    _session: SessionDep,
+    service: Annotated[LibraryService, Depends(get_library_service)],
+) -> ApiResponse[LibraryStrmOut | None]:
+    return ApiResponse(data=_strm_out(service, library_id))
+
+
+@router.put(
+    "/libraries/{library_id}/strm",
+    response_model=ApiResponse[LibraryOut],
+)
+def update_library_strm(
+    library_id: int,
+    payload: LibraryStrmUpdate,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[LibraryService, Depends(get_library_service)],
+) -> ApiResponse[LibraryOut]:
+    try:
+        body: LibraryStrmConfigBody = payload.resolved()
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+    config = StrmMirrorConfig(
+        mode=body.mode,
+        endpoint_id=body.endpoint_id,
+        root_path=body.root_path,
+        write_options=resolve_strm_write_options(
+            body.write_options.model_dump(exclude_none=True)
+        ),
+    )
+    library = service.update_strm(
+        library_id, config, keep_old_artifacts=payload.keep_old_artifacts
+    )
+    return ApiResponse(data=_library_out(service, library))
+
+
+@router.delete(
+    "/libraries/{library_id}/strm",
+    response_model=ApiResponse[LibraryOut],
+)
+def clear_library_strm(
+    library_id: int,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[LibraryService, Depends(get_library_service)],
+    keep_old_artifacts: bool = False,
+) -> ApiResponse[LibraryOut]:
+    library = service.clear_strm(
+        library_id, keep_old_artifacts=keep_old_artifacts
+    )
+    return ApiResponse(data=_library_out(service, library))
 
 
 @router.post(

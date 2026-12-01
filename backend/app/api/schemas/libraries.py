@@ -129,6 +129,52 @@ class ExclusionsPreviewOut(BaseModel):
     samples: list[ExclusionSampleOut]
 
 
+class LibraryStrmWriteOptions(OmitNoneModel):
+    nfo: bool | None = None
+    poster: bool | None = None
+    fanart: bool | None = None
+    season_poster: bool | None = None
+    thumb: bool | None = None
+
+
+class LibraryStrmConfigBody(BaseModel):
+    mode: Literal["local_mirror", "openlist_mirror"]
+    endpoint_id: int
+    root_path: str
+    write_options: LibraryStrmWriteOptions = Field(
+        default_factory=LibraryStrmWriteOptions
+    )
+
+
+class LibraryStrmUpdate(BaseModel):
+    config: LibraryStrmConfigBody | None = None
+    mode: Literal["local_mirror", "openlist_mirror"] | None = None
+    endpoint_id: int | None = None
+    root_path: str | None = None
+    write_options: LibraryStrmWriteOptions | None = None
+    keep_old_artifacts: bool = False
+
+    def resolved(self) -> LibraryStrmConfigBody:
+        if self.config is not None:
+            return self.config
+        if self.mode is None or self.endpoint_id is None or self.root_path is None:
+            raise ValueError("mode、endpoint_id 与 root_path 必须同时提供")
+        return LibraryStrmConfigBody(
+            mode=self.mode,
+            endpoint_id=self.endpoint_id,
+            root_path=self.root_path,
+            write_options=self.write_options or LibraryStrmWriteOptions(),
+        )
+
+
+class LibraryStrmOut(BaseModel):
+    mode: Literal["local_mirror", "openlist_mirror"]
+    endpoint_id: int
+    root_path: str
+    write_options: dict[str, object]
+    artifact_count: int
+
+
 class LibraryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     endpoint_id: int
@@ -171,6 +217,7 @@ class LibraryOut(BaseModel):
     templates: LibraryTemplates
     execution_concurrency: int
     write_options: WriteOptionsOut
+    strm: LibraryStrmOut | None = None
     scan_schedule: str | None
     auto_execute: bool
     writable: bool
@@ -189,6 +236,7 @@ class LibraryOut(BaseModel):
         stats: LibraryStats | None = None,
         effective_writable: bool | None = None,
         read_only_reason: str | None = None,
+        strm: LibraryStrmOut | None = None,
     ) -> LibraryOut:
         return cls(
             id=library.id,
@@ -205,6 +253,7 @@ class LibraryOut(BaseModel):
             templates=LibraryTemplates.model_validate(library.templates),
             execution_concurrency=library.execution_concurrency,
             write_options=WriteOptionsOut.from_domain(library.write_options),
+            strm=strm,
             scan_schedule=library.scan_schedule,
             auto_execute=library.auto_execute,
             writable=library.writable,

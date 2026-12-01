@@ -5,17 +5,24 @@ from pathlib import Path
 from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.library_stats import LibraryStatsRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
+from app.adapters.db.repositories.strm_artifacts import StrmArtifactRepository
 from app.clock import now_ms
 from app.domain.models.library import Library
 from app.domain.models.library_stats import LibraryStats
 from app.domain.models.source import SourceEndpoint
 from app.domain.values.media_type import MediaType
 from app.domain.values.paths import is_within, normalize_path, overlaps
+from app.domain.values.strm import (
+    StrmMirrorConfig,
+    compact_strm_mirror_config,
+    resolve_strm_mirror_config,
+)
 from app.domain.values.write_options import (
     compact_write_options,
     resolve_write_options,
 )
 from app.errors import (
+    Conflict,
     LibraryRootOverlap,
     NotFound,
     ValidationError,
@@ -30,10 +37,12 @@ class LibraryService:
         sources: SourceEndpointRepository,
         libraries: LibraryRepository,
         stats: LibraryStatsRepository,
+        artifacts: StrmArtifactRepository,
     ) -> None:
         self._sources = sources
         self._libraries = libraries
         self._stats = stats
+        self._artifacts = artifacts
 
     def list_all(self) -> list[Library]:
         return self._libraries.list_all()
@@ -64,6 +73,49 @@ class LibraryService:
         if library is None:
             raise NotFound("媒体库不存在")
         return library
+
+    def get_strm(
+        self, library_id: int
+    ) -> tuple[StrmMirrorConfig, int] | None:
+        library = self.get(library_id)
+        config = resolve_strm_mirror_config(library.strm)
+        if config is None:
+            return None
+        return config, self._artifacts.count_active_by_library(library_id)
+
+    def update_strm(
+        self,
+        library_id: int,
+        config: StrmMirrorConfig,
+        *,
+        keep_old_artifacts: bool = False,
+    ) -> Library:
+        library = self.get(library_id)
+        self._validate_strm_config(library, config)
+        existing = resolve_strm_mirror_config(library.strm)
+        artifact_count = self._artifacts.count_active_by_library(library_id)
+        target_changed = existing is None or (
+            existing.mode,
+            existing.endpoint_id,
+            existing.root_path,
+        ) != (config.mode, config.endpoint_id, config.root_path)
+        if target_changed and artifact_count > 0:
+            if not keep_old_artifacts:
+                raise Conflict("请先清理当前镜像，或选择保留旧文件并解除登记")
+            self._artifacts.mark_unregistered(library_id, now_ms())
+        return self._libraries.update_strm(
+            library_id, compact_strm_mirror_config(config), now_ms()
+        )
+
+    def clear_strm(
+        self, library_id: int, *, keep_old_artifacts: bool = False
+    ) -> Library:
+        self.get(library_id)
+        if self._artifacts.count_active_by_library(library_id) > 0:
+            if not keep_old_artifacts:
+                raise Conflict("请先清理当前镜像，或选择保留旧文件并解除登记")
+            self._artifacts.mark_unregistered(library_id, now_ms())
+        return self._libraries.update_strm(library_id, {}, now_ms())
 
     def create(
         self,
@@ -181,9 +233,49 @@ class LibraryService:
             now_ms=now_ms(),
         )
 
-    def delete(self, library_id: int) -> None:
+    def delete(self, library_id: int, *, keep_old_artifacts: bool = False) -> None:
         self.get(library_id)
+        if (
+            self._artifacts.count_active_by_library(library_id) > 0
+            and not keep_old_artifacts
+        ):
+            raise Conflict("请先清理镜像，或选择保留旧文件并解除登记")
         self._libraries.delete(library_id)
+
+    def _validate_strm_config(
+        self, library: Library, config: StrmMirrorConfig
+    ) -> None:
+        if library.media_type == MediaType.MOVIE:
+            raise ValidationError("电影库暂不支持 STRM 镜像")
+        source = self._get_source(library.endpoint_id)
+        if source.type != "openlist":
+            raise ValidationError("只有 OpenList 源媒体库支持 STRM 镜像")
+        destination = self._get_source(config.endpoint_id)
+        expected_type = "local" if config.mode == "local_mirror" else "openlist"
+        if destination.type != expected_type:
+            raise ValidationError("镜像目标端点类型与模式不匹配")
+        try:
+            root = normalize_path(config.root_path)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        if destination.type == "local" and not is_within(
+            destination.base_path or "", root
+        ):
+            raise ValidationError("镜像根路径必须位于目标端点基础目录内")
+        for other in self._libraries.list_by_endpoint(config.endpoint_id):
+            if overlaps(other.root_path, root):
+                raise LibraryRootOverlap("镜像根与已有路径重叠")
+        for other in self._libraries.list_all():
+            if other.id == library.id:
+                continue
+            other_config = resolve_strm_mirror_config(other.strm)
+            if (
+                other_config is None
+                or other_config.endpoint_id != config.endpoint_id
+            ):
+                continue
+            if overlaps(other_config.root_path, root):
+                raise LibraryRootOverlap("镜像根与已有路径重叠")
 
     def _get_source(self, endpoint_id: int) -> SourceEndpoint:
         source = self._sources.get(endpoint_id)

@@ -24,6 +24,7 @@ from app.domain.models.source import SourceEndpoint
 from app.domain.services.strm_url import build_play_url
 from app.domain.values.capabilities import Capabilities
 from app.domain.values.paths import is_within, normalize_path
+from app.domain.values.strm import resolve_strm_mirror_config
 from app.errors import Conflict, NotFound, ValidationError
 
 
@@ -205,6 +206,13 @@ class SourceService:
 
     def delete(self, endpoint_id: int) -> None:
         self.get(endpoint_id)
+        for library in self._libraries.list_all():
+            try:
+                config = resolve_strm_mirror_config(library.strm)
+            except ValueError:
+                continue
+            if config is not None and config.endpoint_id == endpoint_id:
+                raise Conflict("端点仍被媒体库用作 STRM 镜像目标")
         if self._libraries.list_by_endpoint(endpoint_id):
             raise Conflict("媒体源端点仍被媒体库引用")
         self._sources.delete(endpoint_id)

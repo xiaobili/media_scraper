@@ -29,6 +29,7 @@ from app.adapters.db.repositories.series import SeriesRepository
 from app.adapters.db.repositories.sessions import SessionRepository
 from app.adapters.db.repositories.settings import SettingsRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
+from app.adapters.db.repositories.strm_artifacts import StrmArtifactRepository
 from app.adapters.db.repositories.task_logs import TaskLogRepository
 from app.adapters.db.repositories.tasks import TaskRepository
 from app.adapters.db.repositories.users import UserRepository
@@ -135,6 +136,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     source_repository = SourceEndpointRepository(database)
     library_repository = LibraryRepository(database)
     library_stats_repository = LibraryStatsRepository(database)
+    strm_artifact_repository = StrmArtifactRepository(database)
     media_file_repository = MediaFileRepository(database)
     series_repository = SeriesRepository(database)
     season_repository = SeasonRepository(database)
@@ -146,7 +148,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         source_repository, library_repository, cipher, storage_factory
     )
     library_service = LibraryService(
-        source_repository, library_repository, library_stats_repository
+        source_repository,
+        library_repository,
+        library_stats_repository,
+        strm_artifact_repository,
     )
     library_preview_service = LibraryPreviewService(
         library_repository, source_repository, storage_factory
@@ -263,6 +268,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.library_service = library_service
     app.state.library_preview_service = library_preview_service
     app.state.library_stats_repository = library_stats_repository
+    app.state.strm_artifact_repository = strm_artifact_repository
     app.state.media_file_repository = media_file_repository
     app.state.series_repository = series_repository
     app.state.season_repository = season_repository
