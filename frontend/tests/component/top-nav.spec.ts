@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from "vue-router";
 import { describe, expect, it, vi } from "vitest";
 import TopNav from "@/components/shell/TopNav.vue";
 import { i18n } from "@/i18n";
+import { navSections } from "@/navigation";
 
 vi.mock("@/api/libraries", () => ({ listLibraries: vi.fn() }));
 vi.mock("@/api/plans", () => ({ listPlanSummaries: vi.fn() }));
@@ -92,5 +93,23 @@ describe("TopNav", () => {
     expect(
       wrapper.get('[data-testid="nav-libraries"]').attributes("aria-current"),
     ).toBe("page");
+  });
+
+  it("highlights the sources nav item and keeps its accessible label", async () => {
+    const { wrapper, router } = await mountNav();
+    await router.push("/sources");
+    await flushPromises();
+
+    const link = wrapper.get('.navbar-end [data-testid="nav-sources"]');
+    expect(link.attributes("aria-current")).toBe("page");
+    expect(link.attributes("aria-label")).toBe("媒体源端点");
+  });
+
+  it("keeps media items in the assets breadcrumb section", () => {
+    const assets = navSections.find((section) => section.key === "nav.assets");
+    expect(assets?.items.map((item) => item.name)).toEqual([
+      "libraries",
+      "sources",
+    ]);
   });
 });
