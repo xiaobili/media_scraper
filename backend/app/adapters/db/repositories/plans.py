@@ -444,6 +444,22 @@ class PlanRepository:
                 },
             )
 
+    def update_item_sidecars(
+        self, item_id: int, sidecars: dict[str, object], now_ms: int
+    ) -> None:
+        with self._db.write() as connection:
+            connection.execute(
+                text(
+                    "UPDATE plan_items SET sidecar_json = :sidecar_json, "
+                    "updated_at_ms = :now_ms WHERE id = :item_id"
+                ),
+                {
+                    "item_id": item_id,
+                    "sidecar_json": json.dumps(sidecars, ensure_ascii=False),
+                    "now_ms": now_ms,
+                },
+            )
+
     def update_series_sidecar_status(
         self,
         sidecar_id: int,

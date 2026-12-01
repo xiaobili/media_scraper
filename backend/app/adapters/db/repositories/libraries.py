@@ -15,7 +15,7 @@ from app.errors import Conflict
 _SELECT = (
     "SELECT id, name, endpoint_id, root_path, media_type, default_provider, "
     "provider_fallback_json, language, exclusions_json, templates_json, "
-    "execution_concurrency, write_options_json, "
+    "execution_concurrency, write_options_json, strm_json, "
     "scan_schedule, auto_execute, writable, last_scan_at_ms, "
     "created_at_ms, updated_at_ms FROM libraries"
 )
@@ -37,6 +37,7 @@ def _to_library(row: RowMapping) -> Library:
         templates=dict(json.loads(row["templates_json"])),
         execution_concurrency=int(row["execution_concurrency"]),
         write_options=dict(json.loads(row["write_options_json"])),
+        strm=dict(json.loads(row["strm_json"])),
         scan_schedule=str(row["scan_schedule"]) if row["scan_schedule"] is not None else None,
         auto_execute=bool(row["auto_execute"]),
         writable=bool(row["writable"]),
@@ -98,6 +99,7 @@ class LibraryRepository:
         now_ms: int,
         execution_concurrency: int = 4,
         write_options: dict[str, object] | None = None,
+        strm: dict[str, object] | None = None,
     ) -> Library:
         try:
             with self._db.write() as connection:
@@ -108,17 +110,18 @@ class LibraryRepository:
                             "(name, endpoint_id, root_path, root_path_key, media_type, "
                             "default_provider, provider_fallback_json, language, "
                             "exclusions_json, templates_json, execution_concurrency, "
-                            "write_options_json, auto_execute, writable, "
+                            "write_options_json, strm_json, auto_execute, writable, "
                             "created_at_ms, updated_at_ms) "
                             "VALUES (:name, :endpoint_id, :root_path, :root_path_key, "
                             ":media_type, :default_provider, :provider_fallback_json, "
                             ":language, :exclusions_json, :templates_json, "
                             ":execution_concurrency, COALESCE(:write_options_json, '{}'), "
+                            "COALESCE(:strm_json, '{}'), "
                             ":auto_execute, :writable, :now_ms, :now_ms) "
                             "RETURNING id, name, endpoint_id, root_path, media_type, "
                             "default_provider, provider_fallback_json, language, "
                             "exclusions_json, templates_json, execution_concurrency, "
-                            "write_options_json, scan_schedule, "
+                            "write_options_json, strm_json, scan_schedule, "
                             "auto_execute, writable, last_scan_at_ms, "
                             "created_at_ms, updated_at_ms"
                         ),
@@ -139,6 +142,11 @@ class LibraryRepository:
                             "write_options_json": (
                                 json.dumps(write_options, ensure_ascii=False)
                                 if write_options is not None
+                                else None
+                            ),
+                            "strm_json": (
+                                json.dumps(strm, ensure_ascii=False)
+                                if strm is not None
                                 else None
                             ),
                             "auto_execute": int(auto_execute),
@@ -170,6 +178,7 @@ class LibraryRepository:
         now_ms: int,
         execution_concurrency: int | None = None,
         write_options: dict[str, object] | None = None,
+        strm: dict[str, object] | None = None,
     ) -> Library:
         try:
             with self._db.write() as connection:
@@ -187,13 +196,14 @@ class LibraryRepository:
                             "execution_concurrency), "
                             "write_options_json = COALESCE(:write_options_json, "
                             "write_options_json), "
+                            "strm_json = COALESCE(:strm_json, strm_json), "
                             "auto_execute = :auto_execute, writable = :writable, "
                             "updated_at_ms = :now_ms, row_version = row_version + 1 "
                             "WHERE id = :library_id "
                             "RETURNING id, name, endpoint_id, root_path, media_type, "
                             "default_provider, provider_fallback_json, language, "
                             "exclusions_json, templates_json, execution_concurrency, "
-                            "write_options_json, scan_schedule, "
+                            "write_options_json, strm_json, scan_schedule, "
                             "auto_execute, writable, last_scan_at_ms, "
                             "created_at_ms, updated_at_ms"
                         ),
@@ -216,6 +226,11 @@ class LibraryRepository:
                                 if write_options is not None
                                 else None
                             ),
+                            "strm_json": (
+                                json.dumps(strm, ensure_ascii=False)
+                                if strm is not None
+                                else None
+                            ),
                             "auto_execute": int(auto_execute),
                             "writable": int(writable),
                             "now_ms": now_ms,
@@ -226,6 +241,34 @@ class LibraryRepository:
                 )
         except IntegrityError as exc:
             raise Conflict("该端点下已存在相同根路径的媒体库") from exc
+        return _to_library(row)
+
+    def update_strm(
+        self, library_id: int, strm: dict[str, object], now_ms: int
+    ) -> Library:
+        with self._db.write() as connection:
+            row = (
+                connection.execute(
+                    text(
+                        "UPDATE libraries SET strm_json = :strm_json, "
+                        "updated_at_ms = :now_ms, row_version = row_version + 1 "
+                        "WHERE id = :library_id "
+                        "RETURNING id, name, endpoint_id, root_path, media_type, "
+                        "default_provider, provider_fallback_json, language, "
+                        "exclusions_json, templates_json, execution_concurrency, "
+                        "write_options_json, strm_json, scan_schedule, "
+                        "auto_execute, writable, last_scan_at_ms, "
+                        "created_at_ms, updated_at_ms"
+                    ),
+                    {
+                        "library_id": library_id,
+                        "strm_json": json.dumps(strm, ensure_ascii=False),
+                        "now_ms": now_ms,
+                    },
+                )
+                .mappings()
+                .one()
+            )
         return _to_library(row)
 
     def update_last_scan(self, library_id: int, now_ms: int) -> None:

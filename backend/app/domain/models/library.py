@@ -25,3 +25,4 @@ class Library:
     updated_at_ms: int
     execution_concurrency: int = 4
     write_options: dict[str, object] = field(default_factory=dict)
+    strm: dict[str, object] = field(default_factory=dict)

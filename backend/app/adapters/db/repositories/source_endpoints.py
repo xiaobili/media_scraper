@@ -14,7 +14,8 @@ from app.errors import Conflict
 _SELECT = (
     "SELECT id, name, type, base_path, base_url, auth_mode, username, "
     "capabilities_json, writable, last_checked_at_ms, last_error, "
-    "created_at_ms, updated_at_ms FROM source_endpoints"
+    "created_at_ms, updated_at_ms, strm_base_url, strm_url_template "
+    "FROM source_endpoints"
 )
 
 
@@ -35,6 +36,14 @@ def _to_source(row: RowMapping) -> SourceEndpoint:
         last_error=str(row["last_error"]) if row["last_error"] is not None else None,
         created_at_ms=int(row["created_at_ms"]),
         updated_at_ms=int(row["updated_at_ms"]),
+        strm_base_url=(
+            str(row["strm_base_url"]) if row["strm_base_url"] is not None else None
+        ),
+        strm_url_template=(
+            str(row["strm_url_template"])
+            if row["strm_url_template"] is not None
+            else None
+        ),
     )
 
 
@@ -81,6 +90,8 @@ class SourceEndpointRepository:
         credentials_enc: bytes | None,
         capabilities: Capabilities,
         now_ms: int,
+        strm_base_url: str | None = None,
+        strm_url_template: str | None = None,
     ) -> SourceEndpoint:
         try:
             with self._db.write() as connection:
@@ -90,13 +101,15 @@ class SourceEndpointRepository:
                             "INSERT INTO source_endpoints "
                             "(name, type, base_path, base_url, auth_mode, username, "
                             "credentials_enc, capabilities_json, writable, "
-                            "created_at_ms, updated_at_ms) "
+                            "created_at_ms, updated_at_ms, strm_base_url, "
+                            "strm_url_template) "
                             "VALUES (:name, :type, :base_path, :base_url, :auth_mode, "
                             ":username, :credentials_enc, :capabilities_json, 0, "
-                            ":now_ms, :now_ms) "
+                            ":now_ms, :now_ms, :strm_base_url, :strm_url_template) "
                             "RETURNING id, name, type, base_path, base_url, auth_mode, "
                             "username, capabilities_json, writable, last_checked_at_ms, "
-                            "last_error, created_at_ms, updated_at_ms"
+                            "last_error, created_at_ms, updated_at_ms, strm_base_url, "
+                            "strm_url_template"
                         ),
                         {
                             "name": name,
@@ -110,6 +123,8 @@ class SourceEndpointRepository:
                                 capabilities.to_dict(), ensure_ascii=False
                             ),
                             "now_ms": now_ms,
+                            "strm_base_url": strm_base_url,
+                            "strm_url_template": strm_url_template,
                         },
                     )
                     .mappings()
@@ -129,6 +144,8 @@ class SourceEndpointRepository:
         auth_mode: str | None,
         username: str | None,
         now_ms: int,
+        strm_base_url: str | None = None,
+        strm_url_template: str | None = None,
     ) -> SourceEndpoint:
         try:
             with self._db.write() as connection:
@@ -138,11 +155,14 @@ class SourceEndpointRepository:
                             "UPDATE source_endpoints SET "
                             "name = :name, base_path = :base_path, base_url = :base_url, "
                             "auth_mode = :auth_mode, username = :username, "
+                            "strm_base_url = :strm_base_url, "
+                            "strm_url_template = :strm_url_template, "
                             "updated_at_ms = :now_ms, row_version = row_version + 1 "
                             "WHERE id = :endpoint_id "
                             "RETURNING id, name, type, base_path, base_url, auth_mode, "
                             "username, capabilities_json, writable, last_checked_at_ms, "
-                            "last_error, created_at_ms, updated_at_ms"
+                            "last_error, created_at_ms, updated_at_ms, strm_base_url, "
+                            "strm_url_template"
                         ),
                         {
                             "endpoint_id": endpoint_id,
@@ -152,6 +172,8 @@ class SourceEndpointRepository:
                             "auth_mode": auth_mode,
                             "username": username,
                             "now_ms": now_ms,
+                            "strm_base_url": strm_base_url,
+                            "strm_url_template": strm_url_template,
                         },
                     )
                     .mappings()
@@ -173,7 +195,7 @@ class SourceEndpointRepository:
                         "WHERE id = :endpoint_id "
                         "RETURNING id, name, type, base_path, base_url, auth_mode, "
                         "username, capabilities_json, writable, last_checked_at_ms, "
-                        "last_error, created_at_ms, updated_at_ms"
+                        "last_error, created_at_ms, updated_at_ms, strm_base_url, strm_url_template"
                     ),
                     {
                         "endpoint_id": endpoint_id,
@@ -206,7 +228,7 @@ class SourceEndpointRepository:
                         "WHERE id = :endpoint_id "
                         "RETURNING id, name, type, base_path, base_url, auth_mode, "
                         "username, capabilities_json, writable, last_checked_at_ms, "
-                        "last_error, created_at_ms, updated_at_ms"
+                        "last_error, created_at_ms, updated_at_ms, strm_base_url, strm_url_template"
                     ),
                     {
                         "endpoint_id": endpoint_id,

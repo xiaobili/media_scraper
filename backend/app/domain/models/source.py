@@ -20,3 +20,5 @@ class SourceEndpoint:
     last_error: str | None
     created_at_ms: int
     updated_at_ms: int
+    strm_base_url: str | None = None
+    strm_url_template: str | None = None
