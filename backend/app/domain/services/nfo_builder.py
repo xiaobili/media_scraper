@@ -71,7 +71,12 @@ def build_tvshow_nfo(
     return ET.tostring(root, encoding="unicode")
 
 
-def build_episode_nfo(series: Series, entries: list[EpisodeNfoEntry]) -> str:
+def build_episode_nfo(
+    series: Series,
+    entries: list[EpisodeNfoEntry],
+    *,
+    thumb_name: str | None = None,
+) -> str:
     blocks: list[str] = []
     show_title = series.title or series.parsed_title
     for entry in entries:
@@ -88,11 +93,45 @@ def build_episode_nfo(series: Series, entries: list[EpisodeNfoEntry]) -> str:
             str(entry.runtime_minutes) if entry.runtime_minutes is not None else None,
         )
         _text(root, "rating", _format_rating(entry.rating))
-        _text(root, "thumb", entry.still_url)
+        _text(root, "thumb", thumb_name if thumb_name is not None else entry.still_url)
         _unique_ids(root, series)
         ET.indent(root, space="  ")
         blocks.append(ET.tostring(root, encoding="unicode"))
     return "\n".join(blocks)
+
+
+def episode_entries_for_range(
+    series: Series,
+    seasons: list[Season],
+    episodes: list[Episode],
+    hint: str | None,
+    season_number: int,
+    episode_start: int,
+    episode_end: int | None,
+) -> list[EpisodeNfoEntry]:
+    end = episode_end if episode_end is not None else episode_start
+    season_ids = {season.id: season.season_number for season in seasons}
+    by_number = {
+        episode.episode_number: episode
+        for episode in episodes
+        if season_ids.get(episode.season_id) == season_number
+    }
+    entries: list[EpisodeNfoEntry] = []
+    for number in range(episode_start, end + 1):
+        episode = by_number.get(number)
+        entries.append(
+            EpisodeNfoEntry(
+                season_number=season_number,
+                episode_number=number,
+                title=episode.title if episode else (hint if number == episode_start else None),
+                overview=episode.overview if episode else None,
+                air_date=episode.air_date if episode else None,
+                runtime_minutes=episode.runtime_minutes if episode else None,
+                rating=episode.rating if episode else None,
+                still_url=episode.still_url if episode else None,
+            )
+        )
+    return entries
 
 
 def _unique_ids(root: ET.Element, series: Series) -> None:

@@ -96,6 +96,21 @@ def test_tvshow_nfo_contains_metadata_and_escapes_xml() -> None:
     assert "&amp;" in text
 
 
+def test_episode_nfo_uses_local_thumb_name_when_given() -> None:
+    entries = [
+        EpisodeNfoEntry(
+            season_number=1,
+            episode_number=1,
+            title="Pilot",
+            still_url="https://example.com/still.jpg",
+        )
+    ]
+
+    root = ET.fromstring(build_episode_nfo(make_series(), entries, thumb_name="01-thumb.jpg"))
+
+    assert root.findtext("thumb") == "01-thumb.jpg"
+
+
 def test_episode_nfo_supports_multiple_blocks() -> None:
     entries = [
         EpisodeNfoEntry(

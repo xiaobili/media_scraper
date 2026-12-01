@@ -10,12 +10,12 @@ from app.domain.values.media_type import MediaType
 from app.domain.values.metadata import SeriesMetadata
 
 
-def make_library() -> Library:
+def make_library(root: str = "/tv") -> Library:
     return Library(
         id=1,
         name="TV",
         endpoint_id=1,
-        root_path="/tv",
+        root_path=root,
         media_type=MediaType.TV,
         default_provider="tmdb",
         provider_fallback=[],
@@ -64,21 +64,33 @@ def make_series() -> Series:
     )
 
 
-def make_media_file(file_id: int) -> MediaFile:
+def make_media_file(
+    file_id: int,
+    *,
+    season: int | None = None,
+    parent: str | None = None,
+    path: str | None = None,
+    name: str | None = None,
+    episode_end: int | None = None,
+) -> MediaFile:
+    season_number = 1 if season is None else season
+    parent_path = parent if parent is not None else "/tv/Show/Season 01"
+    file_name = name if name is not None else f"Show.S01E0{file_id}.mkv"
+    file_path = path if path is not None else f"{parent_path}/{file_name}"
     return MediaFile(
         id=file_id,
         library_id=1,
         endpoint_id=1,
         series_id=10,
-        path=f"/tv/Show/Season 01/Show.S01E0{file_id}.mkv",
-        parent_path="/tv/Show/Season 01",
-        name=f"Show.S01E0{file_id}.mkv",
+        path=file_path,
+        parent_path=parent_path,
+        name=file_name,
         ext=".mkv",
         size_bytes=1,
         mtime_ms=1,
-        season_number=1,
+        season_number=season_number,
         episode_start=file_id,
-        episode_end=None,
+        episode_end=episode_end,
         episode_title_hint=None,
         quality=None,
         source_tag=None,

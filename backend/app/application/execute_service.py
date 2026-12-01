@@ -31,6 +31,7 @@ from app.domain.services.nfo_builder import (
     EpisodeNfoEntry,
     build_episode_nfo,
     build_tvshow_nfo,
+    episode_entries_for_range,
 )
 from app.domain.values.paths import path_identity
 from app.errors import Conflict, NotFound, PermissionDenied, StorageError, ValidationError
@@ -501,29 +502,15 @@ class ExecuteService:
         end = spec.get("episode_end")
         if not isinstance(season_number, int) or not isinstance(start, int):
             return []
-        end = end if isinstance(end, int) else start
-        season_ids = {season.id: season.season_number for season in seasons}
-        by_number = {
-            episode.episode_number: episode
-            for episode in episodes
-            if season_ids.get(episode.season_id) == season_number
-        }
-        entries: list[EpisodeNfoEntry] = []
-        for number in range(start, end + 1):
-            episode = by_number.get(number)
-            entries.append(
-                EpisodeNfoEntry(
-                    season_number=season_number,
-                    episode_number=number,
-                    title=episode.title if episode else (hint if number == start else None),
-                    overview=episode.overview if episode else None,
-                    air_date=episode.air_date if episode else None,
-                    runtime_minutes=episode.runtime_minutes if episode else None,
-                    rating=episode.rating if episode else None,
-                    still_url=episode.still_url if episode else None,
-                )
-            )
-        return entries
+        return episode_entries_for_range(
+            series,
+            seasons,
+            episodes,
+            hint,
+            season_number,
+            start,
+            end if isinstance(end, int) else None,
+        )
 
     def _upload_bytes(
         self,
