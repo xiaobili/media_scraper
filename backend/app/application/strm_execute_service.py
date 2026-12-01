@@ -431,6 +431,18 @@ class StrmExecuteService:
         except ValueError as exc:
             raise StorageError("目标路径超出镜像根") from exc
         with dir_lock:
+            if not storage.exists(str(root)):
+                storage.mkdir(str(root), exist_ok=True)
+                self._record(
+                    plan,
+                    item,
+                    endpoint_id,
+                    op_type="mkdir",
+                    dst=str(root),
+                    size=None,
+                    mtime=None,
+                    created_object=True,
+                )
             current = root
             for part in relative.parts:
                 current = current / part

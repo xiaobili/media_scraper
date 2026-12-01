@@ -83,6 +83,14 @@ class LibraryService:
             return None
         return config, self._artifacts.count_active_by_library(library_id)
 
+    def strm_destination_writable(self, config: StrmMirrorConfig) -> bool:
+        source = self._sources.get(config.endpoint_id)
+        return bool(
+            source is not None
+            and source.writable
+            and source.capabilities.can_write
+        )
+
     def update_strm(
         self,
         library_id: int,
@@ -138,6 +146,7 @@ class LibraryService:
         root = normalize_path(root_path)
         self._validate_root(source, root)
         self._check_overlap(endpoint_id, root)
+        self._check_mirror_overlap(endpoint_id, root)
 
         provider, fallback = self._provider_config(
             media_type_value, default_provider, provider_fallback
@@ -188,6 +197,9 @@ class LibraryService:
         new_root = normalize_path(root_path) if root_path is not None else existing.root_path
         self._validate_root(source, new_root)
         self._check_overlap(existing.endpoint_id, new_root, exclude_id=library_id)
+        self._check_mirror_overlap(
+            existing.endpoint_id, new_root, exclude_id=library_id
+        )
 
         provider = (
             default_provider
@@ -306,6 +318,21 @@ class LibraryService:
                 continue
             if overlaps(library.root_path, root):
                 raise LibraryRootOverlap()
+
+    def _check_mirror_overlap(
+        self, endpoint_id: int, root: str, exclude_id: int | None = None
+    ) -> None:
+        for library in self._libraries.list_all():
+            if exclude_id is not None and library.id == exclude_id:
+                continue
+            try:
+                config = resolve_strm_mirror_config(library.strm)
+            except ValueError:
+                continue
+            if config is None or config.endpoint_id != endpoint_id:
+                continue
+            if overlaps(config.root_path, root):
+                raise LibraryRootOverlap("库根路径与已有 STRM 镜像根重叠")
 
     @staticmethod
     def _provider_config(

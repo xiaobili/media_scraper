@@ -8363,6 +8363,11 @@
           "artifact_count": {
             "type": "integer",
             "title": "Artifact Count"
+          },
+          "destination_writable": {
+            "type": "boolean",
+            "title": "Destination Writable",
+            "default": false
           }
         },
         "type": "object",

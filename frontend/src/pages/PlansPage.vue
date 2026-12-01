@@ -212,9 +212,23 @@ const busy = computed(
     retryMutation.isPending.value,
 );
 
+function isReadOnlyForPlan(plan: PlanSummary): boolean {
+  if (plan.kind === "strm") {
+    return !(library.value?.strm?.destination_writable ?? false);
+  }
+  return readOnly.value;
+}
+
+function readOnlyReasonForPlan(plan: PlanSummary): string {
+  if (plan.kind === "strm" && isReadOnlyForPlan(plan)) {
+    return t("plan.strm.destinationReadOnly");
+  }
+  return readOnlyReason.value;
+}
+
 function onRowPrimary(plan: PlanSummary): void {
   const action = quickAction(plan);
-  if (action === null || readOnly.value || busy.value) return;
+  if (action === null || isReadOnlyForPlan(plan) || busy.value) return;
   if (action === "execute") {
     executeTarget.value = plan;
     return;
@@ -444,8 +458,8 @@ function retryPlans(): void {
                         v-if="quickAction(plan)"
                         :data-testid="`plan-primary-${plan.id}`"
                         :variant="quickAction(plan) === 'undo' ? 'danger' : 'primary'"
-                        :disabled="readOnly || busy"
-                        :title="readOnly ? readOnlyReason : undefined"
+                        :disabled="isReadOnlyForPlan(plan) || busy"
+                        :title="isReadOnlyForPlan(plan) ? readOnlyReasonForPlan(plan) : undefined"
                         @click="onRowPrimary(plan)"
                       >
                         {{ quickLabelFor(plan) }}

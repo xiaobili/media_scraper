@@ -28,6 +28,34 @@ describe("SidecarChips", () => {
     expect(wrapper.text()).toContain("—");
   });
 
+  it("renders strm change types and conflict reasons", () => {
+    const wrapper = mount(SidecarChips, {
+      props: {
+        sidecars: planSidecarsSchema.parse({
+          strm: {
+            url: "http://nas/d/a",
+            changes: [
+              { kind: "strm", change: "create", dst: "/mirror/a.strm" },
+              { kind: "poster", change: "delete", dst: "/mirror/a.jpg" },
+              {
+                kind: "strm",
+                change: "conflict",
+                dst: "/mirror/b.strm",
+                reason: "文件已被外部修改",
+              },
+            ],
+          },
+        }),
+      },
+      global: { plugins: [i18n] },
+    });
+
+    expect(wrapper.find('[data-testid="plan-strm"]').exists()).toBe(true);
+    expect(wrapper.text()).toContain("新建 a.strm");
+    expect(wrapper.text()).toContain("删除 a.jpg");
+    expect(wrapper.text()).toContain("文件已被外部修改");
+  });
+
   it("shows unknown sidecar fields as a JSON summary instead of crashing", () => {
     const wrapper = mount(SidecarChips, {
       props: { sidecars: planSidecarsSchema.parse({ unexpected: { shape: true } }) },

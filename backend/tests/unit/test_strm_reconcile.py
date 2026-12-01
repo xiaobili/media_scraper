@@ -209,6 +209,35 @@ def test_missing_registered_file_is_recreated() -> None:
     assert changes[0].change == "create"
 
 
+def test_scoped_plan_keeps_out_of_scope_series_artifacts() -> None:
+    changes = plan_changes(
+        expected=[],
+        registered=[make_artifact(series_id=20)],
+        actual={},
+        media_files_by_path={},
+        series_by_id={20: make_show(id=20)},
+        eligible_series_ids=set(),
+        active_series_ids=set(),
+        representative_media_file_by_series={20: 1},
+        write_options=StrmWriteOptions(),
+        force_delete=False,
+        scoped_series_ids={10},
+    )
+
+    assert changes == []
+
+
+def test_delete_preview_marks_drifted_registered_file_as_conflict() -> None:
+    changes = run(
+        registered=[make_artifact()],
+        actual={path_key(DST): StrmActualFile(DST, 999, 10)},
+    )
+
+    assert len(changes) == 1
+    assert changes[0].change == "conflict"
+    assert "外部修改" in (changes[0].reason or "")
+
+
 def test_force_delete_deletes_all_active_artifacts() -> None:
     changes = run(
         registered=[make_artifact()],

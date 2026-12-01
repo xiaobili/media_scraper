@@ -86,66 +86,79 @@ class StrmUndoService:
         ):
             raise Conflict("计划状态不允许撤销")
 
-        undo_plan = self._plans.create(
-            library_id=plan.library_id,
-            kind="undo",
-            mode=plan.mode,
-            undo_of_plan_id=plan_id,
-            summary={"items": len(undoable), "strm": summary_config},
-            items=undoable,
-            now_ms=now,
-        )
-        self._plans.update_status(undo_plan.id, "executing", now)
+        undo_plan: Plan | None = None
+        try:
+            undo_plan = self._plans.create(
+                library_id=plan.library_id,
+                kind="undo",
+                mode=plan.mode,
+                undo_of_plan_id=plan_id,
+                summary={"items": len(undoable), "strm": summary_config},
+                items=undoable,
+                now_ms=now,
+            )
+            self._plans.update_status(undo_plan.id, "executing", now)
 
-        counts = {"succeeded": 0, "skipped": 0, "failed": 0}
-        dir_lock = threading.Lock()
-        canceled = False
-        total = len(undo_plan.items)
-        for index, item in enumerate(undo_plan.items, start=1):
-            if should_cancel is not None and should_cancel():
-                canceled = True
-                break
-            status = self._undo_item(
-                undo_plan,
-                item,
-                storage,
-                root_path,
-                endpoint_id,
-                dir_lock,
-            )
-            self._plans.update_item_status(item.id, status, None, self._clock())
-            counts[status] += 1
-            if progress is not None:
-                progress(index, total, counts["failed"])
+            counts = {"succeeded": 0, "skipped": 0, "failed": 0}
+            dir_lock = threading.Lock()
+            canceled = False
+            total = len(undo_plan.items)
+            for index, item in enumerate(undo_plan.items, start=1):
+                if should_cancel is not None and should_cancel():
+                    canceled = True
+                    break
+                status = self._undo_item(
+                    undo_plan,
+                    item,
+                    storage,
+                    root_path,
+                    endpoint_id,
+                    dir_lock,
+                )
+                self._plans.update_item_status(
+                    item.id, status, None, self._clock()
+                )
+                counts[status] += 1
+                if progress is not None:
+                    progress(index, total, counts["failed"])
 
-        if canceled:
-            final = "canceled"
-        elif counts["failed"] and counts["succeeded"]:
-            final = "partial"
-        elif counts["failed"]:
-            final = "failed"
-        elif counts["skipped"]:
-            final = "partial"
-        else:
-            final = "completed"
-        self._plans.update_status(undo_plan.id, final, self._clock())
-        if final == "completed":
-            self._plans.update_status(
-                plan_id, "undone", self._clock(), undone=True
+            if canceled:
+                final = "canceled"
+            elif counts["failed"] and counts["succeeded"]:
+                final = "partial"
+            elif counts["failed"]:
+                final = "failed"
+            elif counts["skipped"]:
+                final = "partial"
+            else:
+                final = "completed"
+            self._plans.update_status(undo_plan.id, final, self._clock())
+            if final == "completed":
+                self._plans.update_status(
+                    plan_id, "undone", self._clock(), undone=True
+                )
+            elif final == "partial":
+                self._plans.update_status(
+                    plan_id, "partially_undone", self._clock(), undone=True
+                )
+            else:
+                self._plans.update_status(
+                    plan_id, original_status, self._clock()
+                )
+            return ExecutionSummary(
+                plan_id=undo_plan.id,
+                status=final,
+                succeeded=counts["succeeded"],
+                skipped=counts["skipped"],
+                failed=counts["failed"],
             )
-        elif final == "partial":
-            self._plans.update_status(
-                plan_id, "partially_undone", self._clock(), undone=True
+        except Exception:
+            if undo_plan is not None:
+                self._plans.update_status(undo_plan.id, "failed", self._clock())
+            self._plans.transition_status(
+                plan_id, ["undoing"], original_status, self._clock()
             )
-        else:
-            self._plans.update_status(plan_id, original_status, self._clock())
-        return ExecutionSummary(
-            plan_id=undo_plan.id,
-            status=final,
-            succeeded=counts["succeeded"],
-            skipped=counts["skipped"],
-            failed=counts["failed"],
-        )
+            raise
 
     def _undoable_items(self, plan: Plan) -> list[NewPlanItem]:
         items: list[NewPlanItem] = []
@@ -441,6 +454,18 @@ class StrmUndoService:
         except ValueError as exc:
             raise StorageError("目标路径超出镜像根") from exc
         with dir_lock:
+            if not storage.exists(str(root)):
+                storage.mkdir(str(root), exist_ok=True)
+                self._record(
+                    plan,
+                    item,
+                    endpoint_id,
+                    "mkdir",
+                    str(root),
+                    None,
+                    None,
+                    True,
+                )
             current = root
             for part in relative.parts:
                 current = current / part

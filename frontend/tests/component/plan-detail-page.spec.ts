@@ -199,6 +199,42 @@ describe("PlanDetailPage", () => {
     expect(wrapper.find('[data-testid="plan-title"]').exists()).toBe(true);
   });
 
+  it("allows executing a strm plan with a read-only source and writable mirror", async () => {
+    vi.mocked(plansApi.getPlan).mockResolvedValue(
+      planDetailSchema.parse({
+        ...plan,
+        kind: "strm",
+        mode: "local_mirror",
+        status: "confirmed",
+      }),
+    );
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue({
+      ...library,
+      effective_writable: false,
+      read_only_reason: "源库只读",
+      strm: {
+        mode: "local_mirror",
+        endpoint_id: 2,
+        root_path: "/mirror/tv",
+        write_options: {
+          nfo: true,
+          poster: true,
+          fanart: false,
+          season_poster: false,
+          thumb: false,
+        },
+        artifact_count: 0,
+        destination_writable: true,
+      },
+    });
+
+    const { wrapper } = await mountPage("/plans/42");
+
+    expect(
+      wrapper.get('[data-testid="plan-action-execute"]').attributes("disabled"),
+    ).toBeUndefined();
+  });
+
   it("loads a plan, renders header, summary and ledger", async () => {
     const { wrapper } = await mountPage("/plans/42");
     expect(wrapper.get('[data-testid="plan-title"]').text()).toContain("执行计划 #42");

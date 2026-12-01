@@ -59,8 +59,20 @@ const libraryQuery = useQuery({
 const library = computed(() => libraryQuery.data.value ?? null);
 const libraryError = computed(() => Boolean(libraryQuery.error.value));
 const writableKnown = computed(() => library.value !== null);
-const readOnly = computed(() => library.value !== null && !library.value.effective_writable);
-const readOnlyReason = computed(() => library.value?.read_only_reason ?? t("plan.readOnlyUnknown"));
+const readOnly = computed(() => {
+  const value = library.value;
+  if (value === null) return false;
+  if (plan.value?.kind === "strm") {
+    return !(value.strm?.destination_writable ?? false);
+  }
+  return !value.effective_writable;
+});
+const readOnlyReason = computed(() => {
+  if (plan.value?.kind === "strm" && !(library.value?.strm?.destination_writable ?? false)) {
+    return t("plan.strm.destinationReadOnly");
+  }
+  return library.value?.read_only_reason ?? t("plan.readOnlyUnknown");
+});
 
 const title = computed(() => {
   const value = plan.value;

@@ -73,6 +73,7 @@ def _strm_out(
         root_path=config.root_path,
         write_options=strm_write_options_payload(config.write_options),
         artifact_count=artifact_count,
+        destination_writable=service.strm_destination_writable(config),
     )
 
 

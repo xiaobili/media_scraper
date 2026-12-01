@@ -160,6 +160,41 @@ def test_mirror_root_must_not_overlap_library_root(
     assert response.json()["code"] == 40902
 
 
+def test_later_library_root_cannot_overlap_mirror_root(
+    admin_client: TestClient, tmp_path: Path
+) -> None:
+    library, _, mirror = setup_mirror(admin_client, tmp_path)
+    (tmp_path / "mirror-root" / "tv").mkdir()
+    put_config(admin_client, library["id"], mirror["id"], tmp_path / "mirror-root" / "tv")
+
+    response = admin_client.post(
+        "/api/v1/libraries",
+        json={
+            "name": "Overlap",
+            "endpoint_id": mirror["id"],
+            "root_path": str(tmp_path / "mirror-root" / "tv"),
+            "media_type": "tv",
+        },
+    )
+
+    assert response.status_code == 409
+
+
+def test_source_base_path_must_keep_mirror_root(
+    admin_client: TestClient, tmp_path: Path
+) -> None:
+    library, _, mirror = setup_mirror(admin_client, tmp_path)
+    put_config(admin_client, library["id"], mirror["id"], tmp_path / "mirror-root" / "tv")
+    (tmp_path / "mirror-root" / "other").mkdir()
+
+    response = admin_client.patch(
+        f"/api/v1/sources/{mirror['id']}",
+        json={"base_path": str(tmp_path / "mirror-root" / "other")},
+    )
+
+    assert response.status_code == 400
+
+
 def test_config_change_with_artifacts_requires_keep_old(
     admin_client: TestClient, tmp_path: Path
 ) -> None:

@@ -70,6 +70,7 @@ export const libraryStrmConfigSchema = z.looseObject({
   root_path: z.string(),
   write_options: strmWriteOptionsSchema.default({ ...DEFAULT_STRM_WRITE_OPTIONS }),
   artifact_count: z.number().int().default(0),
+  destination_writable: z.boolean().default(false),
 });
 
 export type StrmWriteOptions = z.infer<typeof strmWriteOptionsSchema>;

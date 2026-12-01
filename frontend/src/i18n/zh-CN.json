@@ -575,7 +575,15 @@
     },
     "strm": {
       "changes": "STRM · {count} 个变更",
-      "conflict": "冲突"
+      "conflict": "冲突",
+      "destinationReadOnly": "镜像目标端点只读，无法执行或撤销。",
+      "change": {
+        "create": "新建",
+        "update": "更新",
+        "delete": "删除",
+        "conflict": "冲突",
+        "recreate": "重建"
+      }
     },
     "itemStatus": {
       "pending": "待处理",

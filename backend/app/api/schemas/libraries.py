@@ -173,6 +173,7 @@ class LibraryStrmOut(BaseModel):
     root_path: str
     write_options: dict[str, object]
     artifact_count: int
+    destination_writable: bool = False
 
 
 class StrmPlanCreateRequest(BaseModel):

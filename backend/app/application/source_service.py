@@ -165,6 +165,17 @@ class SourceService:
                     for library in self._libraries.list_by_endpoint(endpoint_id)
                 ):
                     raise ValidationError("新的基础目录不再包含已有媒体库")
+                for library in self._libraries.list_all():
+                    try:
+                        config = resolve_strm_mirror_config(library.strm)
+                    except ValueError:
+                        continue
+                    if (
+                        config is not None
+                        and config.endpoint_id == endpoint_id
+                        and not is_within(new_base_path, config.root_path)
+                    ):
+                        raise ValidationError("新的基础目录不再包含 STRM 镜像根")
         else:
             if base_url is not None:
                 parsed = urlparse(base_url)

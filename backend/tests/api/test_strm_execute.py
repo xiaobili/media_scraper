@@ -132,6 +132,27 @@ def test_second_plan_conflicts_when_registered_file_was_modified(
     assert detail["items"][0]["status"] == "skipped"
 
 
+def test_read_only_source_still_executes(
+    admin_client: TestClient, tmp_path: Path
+) -> None:
+    library, source, mirror, _, _ = seed_openlist_library(admin_client, tmp_path)
+    with admin_client.app.state.database.write() as connection:
+        connection.exec_driver_sql(
+            "UPDATE source_endpoints SET writable = 0, capabilities_json = '{}' "
+            "WHERE id = ?",
+            (source["id"],),
+        )
+    plan_id = create_strm_plan(
+        admin_client, library["id"], source["id"], mirror["id"], tmp_path
+    )
+    admin_client.app.state.strm_execute_service._image_fetcher = FakeImageFetcher()
+
+    task = execute_plan(admin_client, plan_id)
+
+    assert task["status"] == "succeeded", task
+    assert (tmp_path / "mirror-root/tv/Show/Season 01/01.strm").exists()
+
+
 def test_read_only_destination_fails_execution(
     admin_client: TestClient, tmp_path: Path
 ) -> None:

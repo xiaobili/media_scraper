@@ -10,15 +10,6 @@ from app.domain.services.strm_planner import StrmArtifactSpec
 from app.domain.values.paths import path_key
 from app.domain.values.strm import StrmWriteOptions
 
-_OPTIONAL_KINDS = {
-    "episode_nfo",
-    "series_nfo",
-    "poster",
-    "fanart",
-    "season_poster",
-    "thumb",
-}
-
 
 @dataclass(frozen=True, slots=True)
 class StrmActualFile:
@@ -59,8 +50,8 @@ def plan_changes(
     representative_media_file_by_series: dict[int, int],
     write_options: StrmWriteOptions,
     force_delete: bool = False,
+    scoped_series_ids: set[int] | None = None,
 ) -> list[StrmChange]:
-    enabled = _enabled_kinds(write_options)
     registry_by_key = {
         path_key(artifact.dst_path): artifact
         for artifact in registered
@@ -97,6 +88,11 @@ def plan_changes(
     for artifact in registered:
         if artifact.state != "active" or artifact.id in matched:
             continue
+        if scoped_series_ids is not None and (
+            artifact.series_id is None
+            or artifact.series_id not in scoped_series_ids
+        ):
+            continue  # out of scope: the subset plan must not touch it
         owner_series = artifact.series_id
         source = (
             media_files_by_path.get(path_key(artifact.source_path))
@@ -108,19 +104,9 @@ def plan_changes(
                 if owner_series not in active_series_ids:
                     pass  # series has no active files: delete
                 elif owner_series not in eligible_series_ids:
-                    continue  # unmatched or out of scope: keep
+                    continue  # unmatched series: keep
             elif source is not None and source.index_state == "active":
                 continue  # active non-series source: keep
-            if (
-                artifact.kind in _OPTIONAL_KINDS
-                and artifact.kind not in enabled
-            ):
-                pass  # disabled switch: delete
-            elif (
-                source is not None
-                and source.index_state in {"missing", "removed"}
-            ):
-                pass  # source gone: delete
         media_file_id = _owner_media_file(
             artifact,
             source,
@@ -128,24 +114,15 @@ def plan_changes(
         )
         if media_file_id is None:
             continue
+        actual_file = actual.get(path_key(artifact.dst_path))
+        if actual_file is not None and _drifted(artifact, actual_file):
+            changes.append(
+                _conflict_artifact(artifact, media_file_id, "文件已被外部修改，跳过")
+            )
+            continue
         changes.append(_delete(artifact, media_file_id))
 
     return changes
-
-
-def _enabled_kinds(options: StrmWriteOptions) -> set[str]:
-    enabled = {"strm"}
-    if options.nfo:
-        enabled |= {"episode_nfo", "series_nfo"}
-    if options.poster:
-        enabled.add("poster")
-    if options.fanart:
-        enabled.add("fanart")
-    if options.season_poster:
-        enabled.add("season_poster")
-    if options.thumb:
-        enabled.add("thumb")
-    return enabled
 
 
 def _drifted(artifact: StrmArtifact, actual: StrmActualFile) -> bool:
@@ -207,6 +184,21 @@ def _conflict(spec: StrmArtifactSpec, reason: str) -> StrmChange:
         media_file_id=spec.media_file_id,
         content_text=spec.content_text,
         source_url=spec.source_url,
+        reason=reason,
+    )
+
+
+def _conflict_artifact(
+    artifact: StrmArtifact, media_file_id: int, reason: str
+) -> StrmChange:
+    return StrmChange(
+        kind=artifact.kind,
+        change="conflict",
+        dst_path=artifact.dst_path,
+        source_path=artifact.source_path,
+        media_file_id=media_file_id,
+        content_text=artifact.content_text,
+        source_url=artifact.source_url,
         reason=reason,
     )
 

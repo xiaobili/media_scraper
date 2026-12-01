@@ -64,7 +64,7 @@ def test_execute_uploads_to_openlist_destination(
     assert configured.status_code == 200, configured.text
 
     uploaded: set[str] = set()
-    directories: set[str] = {"/strm/tv", "/strm/tv/Show", "/strm/tv/Show/Season 01"}
+    directories: set[str] = set()
 
     def fs_get(request: httpx.Request) -> httpx.Response:
         path = json.loads(request.content)["path"]

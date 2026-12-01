@@ -1349,6 +1349,11 @@ export interface components {
             };
             /** Artifact Count */
             artifact_count: number;
+            /**
+             * Destination Writable
+             * @default false
+             */
+            destination_writable: boolean;
         };
         /** LibraryStrmUpdate */
         LibraryStrmUpdate: {

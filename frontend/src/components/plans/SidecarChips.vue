@@ -34,6 +34,10 @@ const chips = computed(() => {
         t("plan.strm.changes", { count: sidecars.strm.changes.length }),
     });
     for (const [index, change] of sidecars.strm.changes.entries()) {
+      values.push({
+        key: `strm-change-${index}`,
+        label: `${t(`plan.strm.change.${change.change}`)} ${pathBasename(change.dst)}`,
+      });
       if (change.change !== "conflict") continue;
       values.push({
         key: `strm-conflict-${index}`,

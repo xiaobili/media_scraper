@@ -161,6 +161,9 @@ class StrmPlanService:
             representative_media_file_by_series=representative,
             write_options=config.write_options,
             force_delete=cleanup,
+            scoped_series_ids=(
+                set(series_ids) if series_ids is not None else None
+            ),
         )
         if not changes:
             raise ValidationError("镜像已是最新，没有需要变更的条目")

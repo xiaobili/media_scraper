@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from app.clock import now_ms
+from app.errors import StorageError
 from tests.api.test_plan_series_sidecars import FakeImageFetcher
 from tests.api.test_strm_execute import create_strm_plan
 from tests.api.test_strm_plans import seed_openlist_library
@@ -107,6 +108,26 @@ def test_undo_delete_recreates_artifacts(
     )
     assert (root / "Show/Season 01/01.nfo").exists()
     assert (root / "Show/poster.jpg").exists()
+
+
+def test_undo_failure_restores_original_plan_status(
+    admin_client: TestClient, tmp_path: Path, monkeypatch
+) -> None:
+    _, _, _, _, plan_id = setup_executed(admin_client, tmp_path)
+
+    def boom(*args, **kwargs):
+        raise StorageError("boom")
+
+    monkeypatch.setattr(
+        admin_client.app.state.strm_undo_service, "_undo_item", boom
+    )
+    task = admin_client.post(f"/api/v1/plans/{plan_id}/undo").json()["data"]
+    undone = wait_for_task(admin_client, task["id"])
+
+    assert undone["status"] == "failed"
+    assert admin_client.get(f"/api/v1/plans/{plan_id}").json()["data"]["status"] == (
+        "completed"
+    )
 
 
 def test_undo_skips_externally_modified_file(
