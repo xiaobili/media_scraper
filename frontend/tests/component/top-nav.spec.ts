@@ -58,11 +58,11 @@ async function mountNav() {
     global: { plugins: [pinia, i18n, router, queryPlugin] },
   });
   await flushPromises();
-  return { wrapper };
+  return { wrapper, router };
 }
 
 describe("TopNav", () => {
-  it("renders brand, primary links, asset links and command trigger", async () => {
+  it("renders brand, primary links, sources action and command trigger", async () => {
     const { wrapper } = await mountNav();
 
     expect(wrapper.find('[data-testid="top-nav"]').exists()).toBe(true);
@@ -71,11 +71,26 @@ describe("TopNav", () => {
     expect(wrapper.find("nav[aria-label]").exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-dashboard"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="nav-review"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="nav-libraries"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="nav-sources"]').exists()).toBe(true);
+    expect(
+      wrapper.get("nav[aria-label]").find('[data-testid="nav-libraries"]').exists(),
+    ).toBe(true);
+    expect(
+      wrapper.get(".navbar-end").find('[data-testid="nav-sources"]').exists(),
+    ).toBe(true);
     expect(wrapper.find('[data-testid="nav-settings"]').exists()).toBe(true);
+    expect(wrapper.text()).not.toContain("资产");
 
     await wrapper.get('[data-testid="command-trigger"]').trigger("click");
     expect(wrapper.emitted("openCommand")).toHaveLength(1);
+  });
+
+  it("highlights the libraries nav item on the libraries route", async () => {
+    const { wrapper, router } = await mountNav();
+    await router.push("/libraries");
+    await flushPromises();
+
+    expect(
+      wrapper.get('[data-testid="nav-libraries"]').attributes("aria-current"),
+    ).toBe("page");
   });
 });

@@ -1,11 +1,16 @@
 <script setup lang="ts">
-import { ChevronDown, Search, Settings } from "@lucide/vue";
+import { Search, Settings } from "@lucide/vue";
 import { computed } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute } from "vue-router";
 import { useNavBadges, type NavBadge } from "@/composables/useNavBadges";
 import { useTaskActivity } from "@/composables/useTaskActivity";
-import { assetNav, isNavItemActive, primaryNav, type NavItem } from "@/navigation";
+import {
+  isNavItemActive,
+  primaryNav,
+  sourcesNav,
+  type NavItem,
+} from "@/navigation";
 import { useSessionStore } from "@/stores/session";
 import { useUiStore } from "@/stores/ui";
 import ActivityPill from "./ActivityPill.vue";
@@ -120,28 +125,6 @@ function badgeFor(item: NavItem): NavBadge | null {
                 </span>
               </RouterLink>
             </li>
-            <li>
-              <details class="dropdown">
-                <summary class="btn btn-ghost btn-sm gap-1">
-                  <span>{{ t("nav.assets") }}</span>
-                  <ChevronDown :size="14" aria-hidden="true" />
-                </summary>
-                <ul
-                  class="dropdown-content menu z-30 mt-2 w-52 rounded-xs border border-line bg-base-200 p-2"
-                >
-                  <li v-for="item in assetNav" :key="item.name">
-                    <RouterLink
-                      :to="item.path"
-                      :data-testid="`nav-${item.name}`"
-                      :aria-current="isActive(item) ? 'page' : undefined"
-                    >
-                      <component :is="item.icon" :size="16" aria-hidden="true" />
-                      <span>{{ t(item.labelKey) }}</span>
-                    </RouterLink>
-                  </li>
-                </ul>
-              </details>
-            </li>
           </ul>
         </nav>
       </div>
@@ -157,6 +140,17 @@ function badgeFor(item: NavItem): NavBadge | null {
           <Search :size="16" aria-hidden="true" />
           <kbd class="kbd kbd-xs hidden sm:inline-flex">⌘K</kbd>
         </button>
+        <RouterLink
+          :to="sourcesNav.path"
+          data-testid="nav-sources"
+          :aria-label="t(sourcesNav.labelKey)"
+          :aria-current="isActive(sourcesNav) ? 'page' : undefined"
+          class="btn btn-ghost btn-sm gap-2"
+          :class="{ 'btn-active': isActive(sourcesNav) }"
+        >
+          <component :is="sourcesNav.icon" :size="16" aria-hidden="true" />
+          <span class="hidden xl:inline">{{ t(sourcesNav.labelKey) }}</span>
+        </RouterLink>
         <ScanAction />
         <ActivityPill />
         <span

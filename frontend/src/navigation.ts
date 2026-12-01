@@ -82,12 +82,14 @@ const settings: NavItem = {
   matchPrefix: "/settings",
 };
 
-export const primaryNav: NavItem[] = [dashboard, review, plans, tasks];
+export const workNav: NavItem[] = [dashboard, review, plans, tasks];
+export const primaryNav: NavItem[] = [...workNav, libraries];
+export const sourcesNav: NavItem = sources;
 export const assetNav: NavItem[] = [libraries, sources];
 export const systemNav: NavItem[] = [settings];
 
 export const navSections: NavSection[] = [
-  { key: "nav.work", items: primaryNav },
+  { key: "nav.work", items: workNav },
   { key: "nav.assets", items: assetNav },
   { key: "nav.system", items: systemNav },
 ];
