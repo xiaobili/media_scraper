@@ -7,17 +7,23 @@ import {
   type ReviewBatchStatus,
 } from "@/composables/useReviewBatch";
 
-defineProps<{
-  items: ReviewBatchItem[];
-  selectedCount: number;
-  planEligibleCount: number;
-  running: boolean;
-  batchDisabled: boolean;
-}>();
+withDefaults(
+  defineProps<{
+    items: ReviewBatchItem[];
+    selectedCount: number;
+    planEligibleCount: number;
+    running: boolean;
+    batchDisabled: boolean;
+    strmPlanDisabled?: boolean;
+    strmPlanTitle?: string;
+  }>(),
+  { strmPlanDisabled: false },
+);
 
 const emit = defineEmits<{
   start: [];
   generatePlan: [];
+  generateStrmPlan: [];
   stop: [];
   clear: [];
 }>();
@@ -63,6 +69,14 @@ function statusClass(status: ReviewBatchStatus): string {
           @click="emit('generatePlan')"
         >
           {{ t("review.planGenerateSelected") }}
+        </AppButton>
+        <AppButton
+          data-testid="selection-generate-strm-plan"
+          :disabled="planEligibleCount === 0 || strmPlanDisabled"
+          :title="planEligibleCount === 0 ? undefined : strmPlanTitle"
+          @click="emit('generateStrmPlan')"
+        >
+          {{ t("review.strmPlanGenerateSelected") }}
         </AppButton>
         <AppButton
           data-testid="batch-start"

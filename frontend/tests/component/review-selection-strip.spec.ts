@@ -63,6 +63,59 @@ describe("ReviewSelectionStrip", () => {
     ).toBeDefined();
   });
 
+  it("emits generateStrmPlan when the strm button is clicked", async () => {
+    const wrapper = mount(ReviewSelectionStrip, {
+      props: {
+        items: [],
+        selectedCount: 2,
+        planEligibleCount: 1,
+        running: false,
+        batchDisabled: false,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    expect(wrapper.text()).toContain("为符合条件的剧集生成STRM计划");
+    await wrapper.get("[data-testid='selection-generate-strm-plan']").trigger("click");
+    expect(wrapper.emitted("generateStrmPlan")).toHaveLength(1);
+  });
+
+  it("disables strm plan when disabled and shows the reason", () => {
+    const wrapper = mount(ReviewSelectionStrip, {
+      props: {
+        items: [],
+        selectedCount: 1,
+        planEligibleCount: 1,
+        running: false,
+        batchDisabled: false,
+        strmPlanDisabled: true,
+        strmPlanTitle: "请先配置 STRM 镜像",
+      },
+      global: { plugins: [i18n] },
+    });
+
+    const button = wrapper.get("[data-testid='selection-generate-strm-plan']");
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(button.attributes("title")).toBe("请先配置 STRM 镜像");
+  });
+
+  it("disables strm plan when no selected series is eligible", () => {
+    const wrapper = mount(ReviewSelectionStrip, {
+      props: {
+        items: [],
+        selectedCount: 1,
+        planEligibleCount: 0,
+        running: false,
+        batchDisabled: false,
+      },
+      global: { plugins: [i18n] },
+    });
+
+    expect(
+      wrapper.get("[data-testid='selection-generate-strm-plan']").attributes("disabled"),
+    ).toBeDefined();
+  });
+
   it("renders per-item statuses and stop", async () => {
     const wrapper = mount(ReviewSelectionStrip, {
       props: {
