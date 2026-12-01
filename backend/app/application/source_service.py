@@ -8,13 +8,20 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
+import httpx
+
 from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.secrets import SecretCipher
 from app.adapters.storage.factory import StorageFactory
-from app.application.dto import ConnectionTestResult, PreflightResult
+from app.application.dto import (
+    ConnectionTestResult,
+    PreflightResult,
+    StrmUrlTestResult,
+)
 from app.clock import now_ms
 from app.domain.models.source import SourceEndpoint
+from app.domain.services.strm_url import build_play_url
 from app.domain.values.capabilities import Capabilities
 from app.domain.values.paths import is_within, normalize_path
 from app.errors import Conflict, NotFound, ValidationError
@@ -53,13 +60,19 @@ class SourceService:
         username: str | None,
         token: str | None,
         password: str | None,
+        strm_base_url: str | None = None,
+        strm_url_template: str | None = None,
     ) -> SourceEndpoint:
         name = name.strip()
         if not name:
             raise ValidationError("名称不能为空")
+        strm_base_url = _clean_optional(strm_base_url)
+        strm_url_template = _clean_optional(strm_url_template)
 
         credentials_enc: bytes | None = None
         if type == "local":
+            if strm_base_url is not None or strm_url_template is not None:
+                raise ValidationError("本地端点不支持 STRM 直链配置")
             if not base_path:
                 raise ValidationError("本地端点必须提供 base_path")
             normalized_base = normalize_path(base_path)
@@ -78,6 +91,7 @@ class SourceService:
                 raise ValidationError("OpenList base_url 必须是 http(s) 地址")
             if auth_mode not in {"token", "password"}:
                 raise ValidationError("OpenList 必须指定 auth_mode")
+            _validate_strm_config(base_url, strm_base_url, strm_url_template)
             if auth_mode == "token":
                 if not token:
                     raise ValidationError("token 模式必须提供 token")
@@ -102,6 +116,8 @@ class SourceService:
             credentials_enc=credentials_enc,
             capabilities=capabilities,
             now_ms=now_ms(),
+            strm_base_url=strm_base_url,
+            strm_url_template=strm_url_template,
         )
 
     def update(
@@ -115,6 +131,8 @@ class SourceService:
         username: str | None = None,
         token: str | None = None,
         password: str | None = None,
+        strm_base_url: str | None = None,
+        strm_url_template: str | None = None,
     ) -> SourceEndpoint:
         source = self.get(endpoint_id)
         new_name = name.strip() if name is not None else source.name
@@ -125,9 +143,17 @@ class SourceService:
         new_base_url = source.base_url
         new_auth_mode = source.auth_mode
         new_username = source.username
+        new_strm_base_url = source.strm_base_url
+        new_strm_url_template = source.strm_url_template
         credentials_enc: bytes | None = None
 
         if source.type == "local":
+            if strm_base_url is not None or strm_url_template is not None:
+                cleaned = _clean_optional(strm_base_url) or _clean_optional(
+                    strm_url_template
+                )
+                if cleaned is not None:
+                    raise ValidationError("本地端点不支持 STRM 直链配置")
             if base_path is not None:
                 new_base_path = normalize_path(base_path)
                 path = Path(new_base_path)
@@ -154,6 +180,13 @@ class SourceService:
                 credentials_enc = self._cipher.encrypt_json({"token": token})
             elif password is not None:
                 credentials_enc = self._cipher.encrypt_json({"password": password})
+            if strm_base_url is not None:
+                new_strm_base_url = _clean_optional(strm_base_url)
+            if strm_url_template is not None:
+                new_strm_url_template = _clean_optional(strm_url_template)
+            _validate_strm_config(
+                new_base_url, new_strm_base_url, new_strm_url_template
+            )
 
         updated = self._sources.update_basic(
             endpoint_id,
@@ -163,6 +196,8 @@ class SourceService:
             auth_mode=new_auth_mode,
             username=new_username,
             now_ms=now_ms(),
+            strm_base_url=new_strm_base_url,
+            strm_url_template=new_strm_url_template,
         )
         if credentials_enc is not None:
             updated = self._sources.update_credentials(endpoint_id, credentials_enc, now_ms())
@@ -173,6 +208,31 @@ class SourceService:
         if self._libraries.list_by_endpoint(endpoint_id):
             raise Conflict("媒体源端点仍被媒体库引用")
         self._sources.delete(endpoint_id)
+
+    def test_strm_url(self, source_id: int, path: str) -> StrmUrlTestResult:
+        source = self.get(source_id)
+        if source.type != "openlist":
+            raise ValidationError("只有 OpenList 端点支持 STRM 直链测试")
+        base = source.strm_base_url or source.base_url
+        if not base:
+            raise ValidationError("端点缺少可用的公开基址")
+        try:
+            url = build_play_url(
+                base_url=base,
+                url_template=source.strm_url_template,
+                source_path=path,
+            )
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+
+        with httpx.Client(timeout=10.0, follow_redirects=False) as client:
+            status_code, error = _probe_url(client, url)
+        return StrmUrlTestResult(
+            url=url,
+            reachable=status_code is not None and 200 <= status_code < 400,
+            status_code=status_code,
+            error=error,
+        )
 
     def test_connection(self, endpoint_id: int) -> ConnectionTestResult:
         source = self.get(endpoint_id)
@@ -350,4 +410,47 @@ class SourceService:
             message="目录可写" if writable else (reason or "目录不可写"),
             capabilities=capabilities,
         )
+
+
+def _clean_optional(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
+def _validate_strm_config(
+    base_url: str | None,
+    strm_base_url: str | None,
+    strm_url_template: str | None,
+) -> None:
+    if strm_base_url is None and strm_url_template is None:
+        return
+    effective_base = strm_base_url or base_url
+    if not effective_base:
+        raise ValidationError("STRM 直链配置需要 base_url")
+    try:
+        build_play_url(
+            base_url=effective_base,
+            url_template=strm_url_template,
+            source_path="/probe.mkv",
+        )
+    except ValueError as exc:
+        raise ValidationError(str(exc)) from exc
+
+
+def _probe_url(
+    client: httpx.Client, url: str
+) -> tuple[int | None, str | None]:
+    headers = {"Range": "bytes=0-0"}
+    try:
+        status = client.head(url).status_code
+        if status in {405, 501}:
+            status = client.get(url, headers=headers).status_code
+        return status, None
+    except httpx.HTTPError:
+        try:
+            return client.get(url, headers=headers).status_code, None
+        except httpx.HTTPError as exc:
+            return None, str(exc)
 

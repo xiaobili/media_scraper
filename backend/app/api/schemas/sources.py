@@ -38,6 +38,8 @@ class SourceCreate(BaseModel):
     username: str | None = None
     token: str | None = None
     password: str | None = None
+    strm_base_url: str | None = None
+    strm_url_template: str | None = None
 
 
 class SourceUpdate(BaseModel):
@@ -48,6 +50,8 @@ class SourceUpdate(BaseModel):
     username: str | None = None
     token: str | None = None
     password: str | None = None
+    strm_base_url: str | None = None
+    strm_url_template: str | None = None
 
 
 class SourceOut(BaseModel):
@@ -64,6 +68,8 @@ class SourceOut(BaseModel):
     last_error: str | None
     created_at_ms: int
     updated_at_ms: int
+    strm_base_url: str | None
+    strm_url_template: str | None
 
     @classmethod
     def from_domain(cls, source: SourceEndpoint) -> SourceOut:
@@ -81,6 +87,8 @@ class SourceOut(BaseModel):
             last_error=source.last_error,
             created_at_ms=source.created_at_ms,
             updated_at_ms=source.updated_at_ms,
+            strm_base_url=source.strm_base_url,
+            strm_url_template=source.strm_url_template,
         )
 
 
@@ -98,3 +106,14 @@ class PreflightOut(BaseModel):
     writable: bool
     message: str
     capabilities: CapabilitiesOut
+
+
+class StrmTestRequest(BaseModel):
+    path: str = Field(min_length=1)
+
+
+class StrmTestOut(BaseModel):
+    url: str
+    reachable: bool
+    status_code: int | None
+    error: str | None

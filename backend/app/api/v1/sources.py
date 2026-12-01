@@ -14,6 +14,8 @@ from app.api.schemas.sources import (
     SourceOut,
     SourceTestOut,
     SourceUpdate,
+    StrmTestOut,
+    StrmTestRequest,
 )
 from app.application.source_service import SourceService
 
@@ -84,6 +86,25 @@ def test_source(
             ok=result.ok,
             message=result.message,
             capabilities=CapabilitiesOut.from_capabilities(result.capabilities),
+        )
+    )
+
+
+@router.post("/sources/{source_id}/strm-test", response_model=ApiResponse[StrmTestOut])
+def test_strm_source(
+    source_id: int,
+    payload: StrmTestRequest,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[SourceService, Depends(get_source_service)],
+) -> ApiResponse[StrmTestOut]:
+    result = service.test_strm_url(source_id, payload.path)
+    return ApiResponse(
+        data=StrmTestOut(
+            url=result.url,
+            reachable=result.reachable,
+            status_code=result.status_code,
+            error=result.error,
         )
     )
 

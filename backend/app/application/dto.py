@@ -21,6 +21,14 @@ class PreflightResult:
 
 
 @dataclass(frozen=True, slots=True)
+class StrmUrlTestResult:
+    url: str
+    reachable: bool
+    status_code: int | None
+    error: str | None
+
+
+@dataclass(frozen=True, slots=True)
 class ScoredCandidate:
     candidate: Candidate
     confidence: float
