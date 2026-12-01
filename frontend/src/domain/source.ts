@@ -27,6 +27,8 @@ export const sourceSchema = z.looseObject({
   last_error: z.string().nullable(),
   created_at_ms: z.number().int(),
   updated_at_ms: z.number().int(),
+  strm_base_url: z.string().nullable().optional(),
+  strm_url_template: z.string().nullable().optional(),
 });
 
 export type Source = z.infer<typeof sourceSchema>;
@@ -42,6 +44,8 @@ const sourceFormBaseSchema = z.object({
   username: z.string().nullable(),
   token: z.string().nullable(),
   password: z.string().nullable(),
+  strm_base_url: z.string().nullable(),
+  strm_url_template: z.string().nullable(),
 });
 
 export type SourceForm = z.infer<typeof sourceFormBaseSchema>;
@@ -101,6 +105,21 @@ export function createSourceFormSchema(options: {
       });
     }
 
+    if (value.strm_base_url && !isHttpUrl(value.strm_base_url)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["strm_base_url"],
+        message: "source.strm.invalidBaseUrl",
+      });
+    }
+    if (value.strm_url_template && !value.strm_url_template.includes("{path}")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["strm_url_template"],
+        message: "source.strm.invalidTemplate",
+      });
+    }
+
     if (!value.auth_mode) {
       ctx.addIssue({
         code: "custom",
@@ -157,6 +176,8 @@ export function toSourcePayload(values: SourceForm, source?: Source): SourceCrea
     base_url: values.base_url,
     auth_mode: values.auth_mode,
     username: values.auth_mode === "password" ? values.username : null,
+    strm_base_url: values.strm_base_url || "",
+    strm_url_template: values.strm_url_template || "",
   };
 
   if (source) {

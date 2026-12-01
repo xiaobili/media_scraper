@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { planDetailSchema, planItemSchema } from "@/domain/plan";
+import {
+  planActionSchema,
+  planDetailSchema,
+  planItemSchema,
+  planKindSchema,
+  planModeSchema,
+} from "@/domain/plan";
 
 const item = {
   id: 1,
@@ -56,5 +62,36 @@ describe("plan schemas", () => {
 
   it("rejects unknown plan status", () => {
     expect(() => planDetailSchema.parse({ ...detail, status: "unknown" })).toThrow();
+  });
+
+  it("parses strm plan values and sidecars", () => {
+    expect(planKindSchema.parse("strm")).toBe("strm");
+    expect(planModeSchema.parse("local_mirror")).toBe("local_mirror");
+    expect(planActionSchema.parse("strm")).toBe("strm");
+
+    const parsed = planItemSchema.parse({
+      ...item,
+      action: "strm",
+      sidecars: {
+        strm: {
+          url: "http://nas:5244/d/a.mkv",
+          changes: [
+            {
+              kind: "strm",
+              change: "create",
+              dst: "/mirror/a.strm",
+              content: "http://nas:5244/d/a.mkv\n",
+            },
+          ],
+        },
+      },
+    });
+
+    expect(parsed.action).toBe("strm");
+    expect(parsed.sidecars.strm?.changes[0]).toMatchObject({
+      kind: "strm",
+      change: "create",
+      status: "pending",
+    });
   });
 });

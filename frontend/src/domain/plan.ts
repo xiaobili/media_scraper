@@ -1,6 +1,13 @@
 import { z } from "zod";
 
-export const planModeSchema = z.enum(["rename_in_place", "archive"]);
+export const planModeSchema = z.enum([
+  "rename_in_place",
+  "archive",
+  "local_mirror",
+  "openlist_mirror",
+]);
+
+export const planCreateModeSchema = z.enum(["rename_in_place", "archive"]);
 
 export const planStatusSchema = z.enum([
   "draft",
@@ -15,9 +22,9 @@ export const planStatusSchema = z.enum([
   "partially_undone",
 ]);
 
-export const planKindSchema = z.enum(["apply", "undo"]);
+export const planKindSchema = z.enum(["apply", "undo", "strm"]);
 
-export const planActionSchema = z.enum(["rename", "archive", "undo"]);
+export const planActionSchema = z.enum(["rename", "archive", "undo", "strm"]);
 
 export const planItemStatusSchema = z.enum(["pending", "skipped", "succeeded", "failed", "undone"]);
 
@@ -27,6 +34,11 @@ export const planCountsSchema = z.looseObject({
   items: z.number().int().optional(),
   rename: z.number().int().optional(),
   archive: z.number().int().optional(),
+  strm_create: z.number().int().optional(),
+  strm_update: z.number().int().optional(),
+  strm_delete: z.number().int().optional(),
+  conflicts: z.number().int().optional(),
+  artifacts: z.number().int().optional(),
 });
 
 export const planSidecarFileSchema = z.looseObject({
@@ -42,9 +54,29 @@ export const planSidecarImageSchema = z.looseObject({
   dst: z.string(),
 });
 
+export const strmChangeSchema = z.looseObject({
+  kind: z.string(),
+  change: z.enum(["create", "update", "delete", "conflict", "recreate"]),
+  dst: z.string(),
+  content: z.string().nullable().optional(),
+  source_url: z.string().nullable().optional(),
+  previous_content: z.string().nullable().optional(),
+  previous_sha256: z.string().nullable().optional(),
+  previous_size_bytes: z.number().int().nullable().optional(),
+  previous_mtime_ms: z.number().int().nullable().optional(),
+  reason: z.string().nullable().optional(),
+  status: z.string().default("pending"),
+});
+
+export const strmSidecarSchema = z.looseObject({
+  url: z.string().nullable().optional(),
+  changes: z.array(strmChangeSchema).default([]),
+});
+
 export const planSidecarsSchema = z.looseObject({
   episode_nfo: planSidecarFileSchema.nullable().default(null),
   images: z.array(planSidecarImageSchema).default([]),
+  strm: strmSidecarSchema.nullish(),
 });
 
 export const planSeriesSidecarKindSchema = z.enum([
@@ -79,7 +111,12 @@ export const planItemSchema = z.looseObject({
   action: planActionSchema,
   src_path: z.string().nullable().default(null),
   dst_path: z.string().nullable().default(null),
-  sidecars: planSidecarsSchema.default({ episode_nfo: null, series_nfo: null, images: [] }),
+  sidecars: planSidecarsSchema.default({
+    episode_nfo: null,
+    series_nfo: null,
+    images: [],
+    strm: null,
+  }),
   status: planItemStatusSchema,
   error_message: z.string().nullable().default(null),
 });
@@ -104,6 +141,7 @@ export const planDetailSchema = planSummarySchema.extend({
 });
 
 export type PlanMode = z.infer<typeof planModeSchema>;
+export type PlanCreateMode = z.infer<typeof planCreateModeSchema>;
 export type PlanStatus = z.infer<typeof planStatusSchema>;
 export type PlanKind = z.infer<typeof planKindSchema>;
 export type PlanAction = z.infer<typeof planActionSchema>;
@@ -111,6 +149,8 @@ export type PlanItemStatus = z.infer<typeof planItemStatusSchema>;
 export type PlanCounts = z.infer<typeof planCountsSchema>;
 export type PlanSidecarFile = z.infer<typeof planSidecarFileSchema>;
 export type PlanSidecarImage = z.infer<typeof planSidecarImageSchema>;
+export type StrmChange = z.infer<typeof strmChangeSchema>;
+export type StrmSidecar = z.infer<typeof strmSidecarSchema>;
 export type PlanSidecars = z.infer<typeof planSidecarsSchema>;
 export type PlanItem = z.infer<typeof planItemSchema>;
 export type PlanSummary = z.infer<typeof planSummarySchema>;

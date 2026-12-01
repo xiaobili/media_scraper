@@ -8,7 +8,7 @@ import Banner from "@/components/base/Banner.vue";
 import Drawer from "@/components/base/Drawer.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import type { Library } from "@/domain/library";
-import type { PlanMode } from "@/domain/plan";
+import type { PlanCreateMode } from "@/domain/plan";
 import type { Task } from "@/domain/task";
 import { translateError } from "@/i18n/errors";
 import { useToastStore } from "@/stores/toast";
@@ -28,7 +28,7 @@ const { t } = useI18n();
 const translate = (key: string): string => t(key);
 const toast = useToastStore();
 
-const mode = ref<PlanMode>("rename_in_place");
+const mode = ref<PlanCreateMode>("rename_in_place");
 const submitting = ref(false);
 const formError = ref("");
 

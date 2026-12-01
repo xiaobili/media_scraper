@@ -5,6 +5,7 @@ import {
   listSources,
   preflightSource,
   testSource,
+  testStrmUrl,
   updateSource,
 } from "@/api/sources";
 import { setCsrfToken } from "@/api/client";
@@ -119,6 +120,29 @@ describe("sources api", () => {
     const request = fetchMock.mock.calls[0]![0] as Request;
     expect(new URL(request.url).pathname).toBe("/api/v1/sources/1/preflight");
     await expect(request.clone().json()).resolves.toEqual({ root_path: "/media/tv" });
+  });
+
+  it("tests a strm direct link", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        code: 0,
+        data: {
+          url: "http://nas:5244/d/a.mkv",
+          reachable: true,
+          status_code: 200,
+          error: null,
+        },
+      }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(testStrmUrl(1, "/a.mkv")).resolves.toMatchObject({
+      reachable: true,
+    });
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(new URL(request.url).pathname).toBe("/api/v1/sources/1/strm-test");
+    expect(request.method).toBe("POST");
+    await expect(request.clone().json()).resolves.toEqual({ path: "/a.mkv" });
   });
 
   it("turns an unparseable source into a 50001 AppError", async () => {

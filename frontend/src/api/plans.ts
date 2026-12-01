@@ -4,8 +4,8 @@ import { pagedSchema, type PagedData } from "@/domain/page";
 import {
   planDetailSchema,
   planSummarySchema,
+  type PlanCreateMode,
   type PlanDetail,
-  type PlanMode,
   type PlanSummary,
 } from "@/domain/plan";
 import { taskDetailSchema, type Task } from "@/domain/task";
@@ -59,10 +59,10 @@ export async function getPlan(id: number, options: RequestOptions = {}): Promise
 
 export async function createPlan(
   libraryId: number,
-  mode: PlanMode,
+  mode: PlanCreateMode,
   seriesIds?: number[],
 ): Promise<Task> {
-  const body: { mode: PlanMode; series_ids?: number[] } = { mode };
+  const body: { mode: PlanCreateMode; series_ids?: number[] } = { mode };
   if (seriesIds !== undefined) body.series_ids = seriesIds;
   return parseResponse(
     taskDetailSchema,

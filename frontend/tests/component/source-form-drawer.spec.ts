@@ -9,6 +9,7 @@ import { i18n } from "@/i18n";
 vi.mock("@/api/sources", () => ({
   createSource: vi.fn(),
   updateSource: vi.fn(),
+  testStrmUrl: vi.fn(),
 }));
 
 const sourcesApi = await import("@/api/sources");
@@ -98,6 +99,12 @@ describe("SourceFormDrawer", () => {
     vi.clearAllMocks();
     vi.mocked(sourcesApi.createSource).mockResolvedValue(localSource);
     vi.mocked(sourcesApi.updateSource).mockResolvedValue(openlistSource);
+    vi.mocked(sourcesApi.testStrmUrl).mockResolvedValue({
+      url: "http://127.0.0.1:5244/d/media/tv/Show%2001.mkv",
+      reachable: true,
+      status_code: 200,
+      error: null,
+    });
   });
 
   afterEach(() => {
@@ -178,5 +185,38 @@ describe("SourceFormDrawer", () => {
     await submit();
 
     expect(document.body.textContent).toContain("本地基础目录不存在或不是目录");
+  });
+
+  it("saves strm url configuration for an OpenList source", async () => {
+    await mountDrawer({ open: true, source: openlistSource });
+    await setField("source-strm-base-url", "https://media.example.com");
+    await setField("source-strm-url-template", "{base}/d/{path}");
+    await submit();
+
+    expect(sourcesApi.updateSource).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({
+        strm_base_url: "https://media.example.com",
+        strm_url_template: "{base}/d/{path}",
+      }),
+    );
+  });
+
+  it("tests the strm direct link", async () => {
+    await mountDrawer({ open: true, source: openlistSource });
+    await setField("source-strm-test-path", "/media/tv/Show 01.mkv");
+
+    const button = document.querySelector<HTMLButtonElement>(
+      '[data-testid="source-strm-test"]',
+    );
+    button?.click();
+    await flushPromises();
+
+    expect(sourcesApi.testStrmUrl).toHaveBeenCalledWith(
+      2,
+      "/media/tv/Show 01.mkv",
+    );
+    expect(document.body.textContent).toContain("直链可访问");
+    expect(document.body.textContent).toContain("200");
   });
 });

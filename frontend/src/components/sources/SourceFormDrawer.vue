@@ -2,7 +2,12 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { normalizeError } from "@/api/normalize";
-import { createSource, updateSource } from "@/api/sources";
+import {
+  createSource,
+  testStrmUrl,
+  updateSource,
+  type StrmUrlTest,
+} from "@/api/sources";
 import AppButton from "@/components/base/AppButton.vue";
 import AppInput from "@/components/base/AppInput.vue";
 import Drawer from "@/components/base/Drawer.vue";
@@ -35,9 +40,20 @@ interface FormState {
   username: string;
   token: string;
   password: string;
+  strm_base_url: string;
+  strm_url_template: string;
 }
 
-type FieldKey = "name" | "base_path" | "base_url" | "auth_mode" | "token" | "username" | "password";
+type FieldKey =
+  | "name"
+  | "base_path"
+  | "base_url"
+  | "auth_mode"
+  | "token"
+  | "username"
+  | "password"
+  | "strm_base_url"
+  | "strm_url_template";
 
 const BACKEND_FIELD_MESSAGES: Record<string, FieldKey[]> = {
   本地基础目录不存在或不是目录: ["base_path"],
@@ -45,6 +61,8 @@ const BACKEND_FIELD_MESSAGES: Record<string, FieldKey[]> = {
   "OpenList base_url 必须是 http(s) 地址": ["base_url"],
   "token 模式必须提供 token": ["token"],
   "password 模式必须提供 username 与 password": ["username", "password"],
+  "本地端点不支持 STRM 直链配置": ["strm_base_url"],
+  "URL 模板必须包含 {path}": ["strm_url_template"],
 };
 
 function emptyForm(): FormState {
@@ -57,6 +75,8 @@ function emptyForm(): FormState {
     username: "",
     token: "",
     password: "",
+    strm_base_url: "",
+    strm_url_template: "",
   };
 }
 
@@ -69,9 +89,15 @@ const fieldErrors = reactive<Record<FieldKey, string>>({
   token: "",
   username: "",
   password: "",
+  strm_base_url: "",
+  strm_url_template: "",
 });
 const formError = ref("");
 const submitting = ref(false);
+const strmTestPath = ref("");
+const strmTestResult = ref<StrmUrlTest | null>(null);
+const strmTestError = ref("");
+const strmTesting = ref(false);
 
 function clearErrors(): void {
   for (const key of Object.keys(fieldErrors) as FieldKey[]) {
@@ -83,6 +109,9 @@ function clearErrors(): void {
 function resetFromSource(): void {
   Object.assign(form, emptyForm());
   clearErrors();
+  strmTestPath.value = "";
+  strmTestResult.value = null;
+  strmTestError.value = "";
   if (props.source) {
     form.name = props.source.name;
     form.type = props.source.type;
@@ -90,6 +119,8 @@ function resetFromSource(): void {
     form.base_url = props.source.base_url ?? "";
     form.auth_mode = props.source.auth_mode ?? "token";
     form.username = props.source.username ?? "";
+    form.strm_base_url = props.source.strm_base_url ?? "";
+    form.strm_url_template = props.source.strm_url_template ?? "";
   }
 }
 
@@ -121,8 +152,35 @@ function onTypeChange(value: string): void {
   form.username = "";
   form.token = "";
   form.password = "";
+  form.strm_base_url = "";
+  form.strm_url_template = "";
   form.auth_mode = "token";
+  strmTestPath.value = "";
+  strmTestResult.value = null;
+  strmTestError.value = "";
   clearErrors();
+}
+
+async function onTestStrm(): Promise<void> {
+  if (!props.source || !strmTestPath.value.trim() || strmTesting.value) return;
+  strmTesting.value = true;
+  strmTestError.value = "";
+  strmTestResult.value = null;
+  try {
+    strmTestResult.value = await testStrmUrl(
+      props.source.id,
+      strmTestPath.value.trim(),
+    );
+  } catch (error) {
+    const appError = normalizeError(error);
+    strmTestError.value = translateError(
+      translate,
+      appError.code,
+      appError.message,
+    );
+  } finally {
+    strmTesting.value = false;
+  }
 }
 
 function onAuthModeChange(value: string): void {
@@ -337,6 +395,72 @@ async function onSubmit(): Promise<void> {
         <p v-if="showSecretConfigured" class="text-xs text-muted">
           {{ t("source.secretConfigured") }} · {{ t("source.secretKeepHint") }}
         </p>
+
+        <div class="grid gap-3 border-t border-line pt-3">
+          <h3 class="m-0 text-sm font-medium">{{ t("source.strm.sectionTitle") }}</h3>
+          <Field
+            id="source-strm-base-url"
+            :label="t('source.strm.baseUrl')"
+            :hint="t('source.strm.baseUrlHint')"
+            :error="fieldErrors.strm_base_url"
+          >
+            <AppInput
+              id="source-strm-base-url"
+              v-model="form.strm_base_url"
+              data-testid="source-strm-base-url"
+              mono
+              placeholder="https://media.example.com"
+            />
+          </Field>
+          <Field
+            id="source-strm-url-template"
+            :label="t('source.strm.urlTemplate')"
+            :hint="t('source.strm.urlTemplateHint')"
+            :error="fieldErrors.strm_url_template"
+          >
+            <AppInput
+              id="source-strm-url-template"
+              v-model="form.strm_url_template"
+              data-testid="source-strm-url-template"
+              mono
+              placeholder="{base}/d/{path}"
+            />
+          </Field>
+          <Field
+            id="source-strm-test-path"
+            :label="t('source.strm.testPath')"
+            :hint="source ? undefined : t('source.strm.needsSavedSource')"
+          >
+            <AppInput
+              id="source-strm-test-path"
+              v-model="strmTestPath"
+              data-testid="source-strm-test-path"
+              mono
+              placeholder="/media/tv/Show/01.mkv"
+            />
+          </Field>
+          <div class="flex items-center gap-3">
+            <AppButton
+              type="button"
+              data-testid="source-strm-test"
+              :disabled="!source || !strmTestPath.trim()"
+              :loading="strmTesting"
+              @click="onTestStrm"
+            >
+              {{ t("source.strm.test") }}
+            </AppButton>
+            <p v-if="strmTestResult" class="text-sm">
+              {{ strmTestResult.reachable ? t("source.strm.reachable") : t("source.strm.unreachable") }}
+              <span class="text-muted">· {{ strmTestResult.status_code ?? "-" }}</span>
+            </p>
+          </div>
+          <p v-if="strmTestResult?.error" class="text-sm text-error" role="alert">
+            {{ strmTestResult.error }}
+          </p>
+          <p v-if="strmTestError" class="text-sm text-error" role="alert">
+            {{ strmTestError }}
+          </p>
+        </div>
       </template>
 
       <div class="flex justify-end gap-3 border-t border-line pt-3">

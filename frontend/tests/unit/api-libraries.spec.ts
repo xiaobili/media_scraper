@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createLibrary,
+  createStrmPlan,
   deleteLibrary,
+  deleteStrmConfig,
   getLibrary,
   listLibraries,
   updateLibrary,
+  updateStrmConfig,
 } from "@/api/libraries";
 import { setCsrfToken } from "@/api/client";
 
@@ -115,6 +118,70 @@ describe("libraries api", () => {
     await expect(deleteLibrary(1)).resolves.toBeUndefined();
     const request = fetchMock.mock.calls[0]![0] as Request;
     expect(request.method).toBe("DELETE");
+  });
+
+  it("updates strm config with keep_old_artifacts", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: validLibrary }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateStrmConfig(
+      1,
+      {
+        mode: "local_mirror",
+        endpoint_id: 2,
+        root_path: "/mirror/tv",
+        write_options: { nfo: true, poster: true },
+      },
+      true,
+    );
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(new URL(request.url).pathname).toBe("/api/v1/libraries/1/strm");
+    expect(request.method).toBe("PUT");
+    await expect(request.clone().json()).resolves.toEqual({
+      config: {
+        mode: "local_mirror",
+        endpoint_id: 2,
+        root_path: "/mirror/tv",
+        write_options: { nfo: true, poster: true },
+      },
+      keep_old_artifacts: true,
+    });
+  });
+
+  it("deletes strm config", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: validLibrary }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await deleteStrmConfig(1, true);
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    const url = new URL(request.url);
+    expect(url.pathname).toBe("/api/v1/libraries/1/strm");
+    expect(url.searchParams.get("keep_old_artifacts")).toBe("true");
+    expect(request.method).toBe("DELETE");
+  });
+
+  it("creates a strm plan", async () => {
+    const task = { id: 9, type: "plan", status: "pending", progress: 0, created_at_ms: 1 };
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: task }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await createStrmPlan(1, [4, 5]);
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(new URL(request.url).pathname).toBe("/api/v1/libraries/1/strm-plans");
+    await expect(request.clone().json()).resolves.toEqual({ series_ids: [4, 5] });
+  });
+
+  it("passes keep_old_artifacts when deleting a library", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ code: 0, data: { ok: true } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await deleteLibrary(1, { keepOldArtifacts: true });
+
+    const request = fetchMock.mock.calls[0]![0] as Request;
+    expect(new URL(request.url).searchParams.get("keep_old_artifacts")).toBe("true");
   });
 
   it("passes through a 40902 root overlap error", async () => {

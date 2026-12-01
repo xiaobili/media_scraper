@@ -38,6 +38,8 @@ const form = (patch: Partial<SourceForm> = {}): SourceForm => ({
   username: null,
   token: "secret",
   password: null,
+  strm_base_url: null,
+  strm_url_template: null,
   ...patch,
 });
 

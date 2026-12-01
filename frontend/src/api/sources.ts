@@ -6,6 +6,7 @@ import { sourceSchema, type Source, type SourceCreate, type SourceUpdate } from 
 
 export type SourceTest = components["schemas"]["SourceTestOut"];
 export type Preflight = components["schemas"]["PreflightOut"];
+export type StrmUrlTest = components["schemas"]["StrmTestOut"];
 
 const sourceListSchema = z.array(sourceSchema);
 
@@ -57,6 +58,15 @@ export function preflightSource(id: number, rootPath: string | null): Promise<Pr
     api.POST("/api/v1/sources/{source_id}/preflight", {
       params: { path: { source_id: id } },
       body: { root_path: rootPath },
+    }),
+  );
+}
+
+export function testStrmUrl(id: number, path: string): Promise<StrmUrlTest> {
+  return request<StrmUrlTest>(
+    api.POST("/api/v1/sources/{source_id}/strm-test", {
+      params: { path: { source_id: id } },
+      body: { path },
     }),
   );
 }

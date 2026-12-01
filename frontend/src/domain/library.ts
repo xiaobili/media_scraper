@@ -48,6 +48,50 @@ export const writeOptionsSchema = z.looseObject({
 
 export type WriteOptions = z.infer<typeof writeOptionsSchema>;
 
+const DEFAULT_STRM_WRITE_OPTIONS = {
+  nfo: true,
+  poster: true,
+  fanart: false,
+  season_poster: false,
+  thumb: false,
+};
+
+export const strmWriteOptionsSchema = z.looseObject({
+  nfo: z.boolean().default(true),
+  poster: z.boolean().default(true),
+  fanart: z.boolean().default(false),
+  season_poster: z.boolean().default(false),
+  thumb: z.boolean().default(false),
+});
+
+export const libraryStrmConfigSchema = z.looseObject({
+  mode: z.enum(["local_mirror", "openlist_mirror"]),
+  endpoint_id: z.number().int(),
+  root_path: z.string(),
+  write_options: strmWriteOptionsSchema.default({ ...DEFAULT_STRM_WRITE_OPTIONS }),
+  artifact_count: z.number().int().default(0),
+});
+
+export type StrmWriteOptions = z.infer<typeof strmWriteOptionsSchema>;
+export type LibraryStrmConfig = z.infer<typeof libraryStrmConfigSchema>;
+
+export function defaultStrmWriteOptions(): StrmWriteOptions {
+  return { ...DEFAULT_STRM_WRITE_OPTIONS };
+}
+
+export function strmWriteOptionsEqual(
+  a: StrmWriteOptions,
+  b: StrmWriteOptions,
+): boolean {
+  return (
+    a.nfo === b.nfo &&
+    a.poster === b.poster &&
+    a.fanart === b.fanart &&
+    a.season_poster === b.season_poster &&
+    a.thumb === b.thumb
+  );
+}
+
 export function defaultWriteOptions(): WriteOptions {
   return { nfo: true, images: { ...DEFAULT_IMAGE_WRITE_OPTIONS } };
 }
@@ -92,6 +136,7 @@ export const librarySchema = z.looseObject({
   templates: templatesSchema,
   execution_concurrency: z.number().int().min(1).max(16).default(4),
   write_options: writeOptionsSchema.default(defaultWriteOptions()),
+  strm: libraryStrmConfigSchema.nullish(),
   scan_schedule: z.string().nullable(),
   auto_execute: z.boolean(),
   writable: z.boolean(),
