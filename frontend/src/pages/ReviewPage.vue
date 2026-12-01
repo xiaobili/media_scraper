@@ -177,8 +177,9 @@ const strmPlanDisabled = computed(() => {
 });
 const strmPlanDisabledReason = computed(() => {
   const value = library.value;
-  if (value === null || !value.strm) return t("review.strmPlanNotConfigured");
+  if (value === null) return t("review.strmPlanNotConfigured");
   if (value.media_type === "movie") return t("review.strmPlanMovieUnsupported");
+  if (!value.strm) return t("review.strmPlanNotConfigured");
   return "";
 });
 const batchDisabled = computed(

@@ -339,6 +339,20 @@ describe("ReviewPage shell", () => {
     expect(button.attributes("title")).toContain("配置");
   });
 
+  it("shows the movie-library unsupported reason for the strm action", async () => {
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue({
+      ...library,
+      media_type: "movie",
+      strm: null,
+    });
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-select-1']").setValue(true);
+
+    const button = wrapper.get("[data-testid='selection-generate-strm-plan']");
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(button.attributes("title")).toContain("不支持");
+  });
+
   it("disables plan creation when shared selection has no eligible series", async () => {
     const { wrapper } = await mountPage();
     await wrapper.get("[data-testid='series-select-2']").setValue(true);
