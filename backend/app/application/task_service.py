@@ -170,7 +170,10 @@ class TaskService:
         plan = self._plans.get(plan_id)
         if plan is None:
             raise NotFound("执行计划不存在")
-        if plan.kind != "apply" or plan.status not in {"completed", "partial"}:
+        if plan.kind not in {"apply", "strm"} or plan.status not in {
+            "completed",
+            "partial",
+        }:
             raise Conflict("计划状态不允许撤销")
         return self._tasks.create(
             type="undo",

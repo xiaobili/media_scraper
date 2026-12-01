@@ -18,10 +18,11 @@ def create_strm_plan(
     tmp_path: Path,
     *,
     write_options: dict[str, bool] | None = None,
+    base_url: str = "http://nas:5244",
 ) -> int:
     client.patch(
         f"/api/v1/sources/{source_id}",
-        json={"strm_base_url": "http://nas:5244"},
+        json={"strm_base_url": base_url},
     )
     body: dict[str, object] = {
         "mode": "local_mirror",

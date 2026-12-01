@@ -18,6 +18,7 @@ from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
 from app.application.strm_execute_service import StrmExecuteService
 from app.application.strm_plan_service import StrmPlanService
+from app.application.strm_undo_service import StrmUndoService
 from app.application.undo_service import UndoService
 from app.domain.models.task import Task
 
@@ -41,6 +42,7 @@ class TaskRunner:
         execute_service: ExecuteService,
         strm_execute_service: StrmExecuteService,
         undo_service: UndoService,
+        strm_undo_service: StrmUndoService,
         broker: EventBroker,
         logs: TaskLogRepository,
         poll_seconds: float = 0.25,
@@ -55,6 +57,7 @@ class TaskRunner:
         self._execute_service = execute_service
         self._strm_execute_service = strm_execute_service
         self._undo_service = undo_service
+        self._strm_undo_service = strm_undo_service
         self._broker = broker
         self._logs = logs
         self._poll_seconds = poll_seconds
@@ -268,13 +271,23 @@ class TaskRunner:
         if self._tasks.is_cancelled(task.id):
             raise TaskCancelled()
 
-        summary = self._undo_service.undo(
-            plan_id,
-            progress=lambda done, total, failed: self._plan_progress(
-                task, plan_id, done, total, failed
-            ),
-            should_cancel=lambda: self._tasks.is_cancelled(task.id),
-        )
+        plan = self._plans.get(plan_id)
+        if plan is not None and plan.kind == "strm":
+            summary = self._strm_undo_service.undo(
+                plan_id,
+                progress=lambda done, total, failed: self._plan_progress(
+                    task, plan_id, done, total, failed
+                ),
+                should_cancel=lambda: self._tasks.is_cancelled(task.id),
+            )
+        else:
+            summary = self._undo_service.undo(
+                plan_id,
+                progress=lambda done, total, failed: self._plan_progress(
+                    task, plan_id, done, total, failed
+                ),
+                should_cancel=lambda: self._tasks.is_cancelled(task.id),
+            )
         status = _task_status(summary.status)
         self._broker.publish(
             "plan.finished",

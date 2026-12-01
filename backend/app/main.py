@@ -65,6 +65,7 @@ from app.application.settings_service import SettingsService
 from app.application.source_service import SourceService
 from app.application.strm_execute_service import StrmExecuteService
 from app.application.strm_plan_service import StrmPlanService
+from app.application.strm_undo_service import StrmUndoService
 from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
 from app.clock import now_ms
@@ -262,6 +263,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         library_repository,
         storage_factory,
     )
+    strm_undo_service = StrmUndoService(
+        plan_repository,
+        operation_repository,
+        source_repository,
+        library_repository,
+        strm_artifact_repository,
+        storage_factory,
+        image_fetcher=image_fetcher,
+    )
     task_repository = TaskRepository(database)
     task_log_repository = TaskLogRepository(database)
     event_broker = EventBroker()
@@ -283,6 +293,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         execute_service,
         strm_execute_service,
         undo_service,
+        strm_undo_service,
         event_broker,
         task_log_repository,
     )
@@ -316,6 +327,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.execute_service = execute_service
     app.state.strm_execute_service = strm_execute_service
     app.state.undo_service = undo_service
+    app.state.strm_undo_service = strm_undo_service
     app.state.image_fetcher = image_fetcher
     app.state.task_repository = task_repository
     app.state.task_log_repository = task_log_repository
