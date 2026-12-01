@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from typing import cast
+from typing import Literal, cast
 
 from pydantic import BaseModel, ConfigDict
 
 from app.api.schemas.base import OmitNoneModel
-from app.api.schemas.enums import PlanMode, TaskStatus, TaskType
+from app.api.schemas.enums import TaskStatus, TaskType
 from app.domain.models.task import Task
 from app.domain.models.task_log import TaskLog
 
@@ -22,7 +22,8 @@ class TaskParams(OmitNoneModel):
     path: str | None = None
     sub_path: str | None = None
     full: bool | None = None
-    mode: PlanMode | None = None
+    mode: Literal["rename_in_place", "archive", "strm"] | None = None
+    cleanup: bool | None = None
     series_id: int | None = None
     plan_id: int | None = None
     language: str | None = None

@@ -15,6 +15,7 @@ from app.application.match_service import MatchService
 from app.application.plan_service import PlanService
 from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
+from app.application.strm_plan_service import StrmPlanService
 from app.application.undo_service import UndoService
 from app.domain.models.task import Task
 
@@ -33,6 +34,7 @@ class TaskRunner:
         match_service: MatchService,
         scrape_service: ScrapeService,
         plan_service: PlanService,
+        strm_plan_service: StrmPlanService,
         execute_service: ExecuteService,
         undo_service: UndoService,
         broker: EventBroker,
@@ -44,6 +46,7 @@ class TaskRunner:
         self._match_service = match_service
         self._scrape_service = scrape_service
         self._plan_service = plan_service
+        self._strm_plan_service = strm_plan_service
         self._execute_service = execute_service
         self._undo_service = undo_service
         self._broker = broker
@@ -190,14 +193,24 @@ class TaskRunner:
             raise ValueError("计划任务包含无效的剧集范围")
         if self._tasks.is_cancelled(task.id):
             raise TaskCancelled()
-        plan = self._plan_service.build(
-            task.library_id,
-            mode,
-            progress=lambda done, total: self._task_progress(
-                task, done, total, f"生成计划中 {done}/{total}"
-            ),
-            series_ids=series_ids,
-        )
+        if mode == "strm":
+            plan = self._strm_plan_service.build(
+                task.library_id,
+                progress=lambda done, total: self._task_progress(
+                    task, done, total, f"生成镜像计划中 {done}/{total}"
+                ),
+                series_ids=series_ids,
+                cleanup=bool(task.params.get("cleanup", False)),
+            )
+        else:
+            plan = self._plan_service.build(
+                task.library_id,
+                mode,
+                progress=lambda done, total: self._task_progress(
+                    task, done, total, f"生成计划中 {done}/{total}"
+                ),
+                series_ids=series_ids,
+            )
         self._finish(
             task,
             "succeeded",

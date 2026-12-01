@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict
 from app.api.schemas.base import OmitNoneModel
 from app.api.schemas.enums import (
     PlanAction,
+    PlanCreateMode,
     PlanItemStatus,
     PlanKind,
     PlanMode,
@@ -19,7 +20,7 @@ from app.domain.models.plan import Plan, PlanItem, SeriesSidecar
 
 
 class PlanCreateRequest(BaseModel):
-    mode: PlanMode
+    mode: PlanCreateMode
     series_ids: list[int] | None = None
 
 
@@ -29,6 +30,11 @@ class PlanSummary(OmitNoneModel):
     items: int | None = None
     rename: int | None = None
     archive: int | None = None
+    strm_create: int | None = None
+    strm_update: int | None = None
+    strm_delete: int | None = None
+    conflicts: int | None = None
+    artifacts: int | None = None
 
 
 class PlanSidecarFile(OmitNoneModel):

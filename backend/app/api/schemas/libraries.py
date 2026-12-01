@@ -175,6 +175,10 @@ class LibraryStrmOut(BaseModel):
     artifact_count: int
 
 
+class StrmPlanCreateRequest(BaseModel):
+    series_ids: list[int] | None = None
+
+
 class LibraryCreate(BaseModel):
     name: str = Field(min_length=1, max_length=128)
     endpoint_id: int

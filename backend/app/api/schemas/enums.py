@@ -23,8 +23,11 @@ TaskStatus = Literal[
     "canceled",
     "interrupted",
 ]
-PlanKind = Literal["apply", "undo"]
-PlanMode = Literal["rename_in_place", "archive"]
+PlanKind = Literal["apply", "undo", "strm"]
+PlanMode = Literal[
+    "rename_in_place", "archive", "local_mirror", "openlist_mirror"
+]
+PlanCreateMode = Literal["rename_in_place", "archive"]
 PlanStatus = Literal[
     "draft",
     "confirmed",
@@ -37,7 +40,7 @@ PlanStatus = Literal[
     "undone",
     "partially_undone",
 ]
-PlanAction = Literal["rename", "archive", "undo"]
+PlanAction = Literal["rename", "archive", "undo", "strm"]
 PlanItemStatus = Literal["pending", "skipped", "succeeded", "failed", "undone"]
 PlanSeriesSidecarKind = Literal["series_nfo", "poster", "fanart", "season_poster"]
 PlanSeriesSidecarStatus = Literal["pending", "succeeded", "skipped", "failed"]

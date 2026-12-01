@@ -5,9 +5,11 @@ from collections.abc import Callable
 from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.plans import PlanRepository
 from app.adapters.db.repositories.series import SeriesRepository
+from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.db.repositories.tasks import TaskRepository
 from app.clock import now_ms
 from app.domain.models.task import Task
+from app.domain.values.strm import resolve_strm_mirror_config
 from app.errors import Conflict, NotFound, ValidationError
 
 _RETRYABLE = {"failed", "canceled", "interrupted", "partial"}
@@ -20,12 +22,14 @@ class TaskService:
         libraries: LibraryRepository,
         series: SeriesRepository,
         plans: PlanRepository,
+        sources: SourceEndpointRepository,
         clock: Callable[[], int] = now_ms,
     ) -> None:
         self._tasks = tasks
         self._libraries = libraries
         self._series = series
         self._plans = plans
+        self._sources = sources
         self._clock = clock
 
     def enqueue_scan(
@@ -87,6 +91,45 @@ class TaskService:
             params=params,
             now_ms=self._clock(),
         )
+
+    def enqueue_strm_plan(
+        self, library_id: int, series_ids: list[int] | None = None
+    ) -> Task:
+        self._validate_strm_library(library_id)
+        params: dict[str, object] = {"mode": "strm"}
+        if series_ids is not None:
+            params["series_ids"] = series_ids
+        return self._tasks.create(
+            type="plan",
+            library_id=library_id,
+            plan_id=None,
+            params=params,
+            now_ms=self._clock(),
+        )
+
+    def enqueue_strm_cleanup(self, library_id: int) -> Task:
+        self._validate_strm_library(library_id)
+        return self._tasks.create(
+            type="plan",
+            library_id=library_id,
+            plan_id=None,
+            params={"mode": "strm", "cleanup": True},
+            now_ms=self._clock(),
+        )
+
+    def _validate_strm_library(self, library_id: int) -> None:
+        library = self._libraries.get(library_id)
+        if library is None:
+            raise NotFound("媒体库不存在")
+        if str(library.media_type) not in {"tv", "anime"}:
+            raise ValidationError("只有电视剧或动漫库支持 STRM 镜像")
+        source = self._sources.get(library.endpoint_id)
+        if source is None:
+            raise NotFound("媒体源端点不存在")
+        if source.type != "openlist":
+            raise ValidationError("只有 OpenList 源媒体库支持 STRM 镜像")
+        if resolve_strm_mirror_config(library.strm) is None:
+            raise ValidationError("媒体库未配置 STRM 镜像")
 
     def enqueue_execute(self, plan_id: int) -> Task:
         plan = self._plans.get(plan_id)

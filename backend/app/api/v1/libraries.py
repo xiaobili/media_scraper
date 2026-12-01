@@ -9,6 +9,7 @@ from app.api.deps import (
     SessionDep,
     get_library_preview_service,
     get_library_service,
+    get_task_service,
 )
 from app.api.envelope import ApiResponse
 from app.api.schemas.libraries import (
@@ -21,11 +22,14 @@ from app.api.schemas.libraries import (
     LibraryStrmOut,
     LibraryStrmUpdate,
     LibraryUpdate,
+    StrmPlanCreateRequest,
     TemplatePreviewOut,
     TemplatePreviewRequest,
 )
+from app.api.schemas.tasks import TaskOut
 from app.application.library_preview_service import LibraryPreviewService
 from app.application.library_service import LibraryService
+from app.application.task_service import TaskService
 from app.domain.models.library import Library
 from app.domain.values.strm import (
     StrmMirrorConfig,
@@ -211,6 +215,35 @@ def clear_library_strm(
         library_id, keep_old_artifacts=keep_old_artifacts
     )
     return ApiResponse(data=_library_out(service, library))
+
+
+@router.post(
+    "/libraries/{library_id}/strm-plans",
+    response_model=ApiResponse[TaskOut],
+)
+def create_strm_plan(
+    library_id: int,
+    payload: StrmPlanCreateRequest,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_strm_plan(library_id, payload.series_ids)
+    return ApiResponse(data=TaskOut.from_domain(task))
+
+
+@router.post(
+    "/libraries/{library_id}/strm/cleanup-plans",
+    response_model=ApiResponse[TaskOut],
+)
+def create_strm_cleanup_plan(
+    library_id: int,
+    _session: SessionDep,
+    _csrf: CsrfDep,
+    service: Annotated[TaskService, Depends(get_task_service)],
+) -> ApiResponse[TaskOut]:
+    task = service.enqueue_strm_cleanup(library_id)
+    return ApiResponse(data=TaskOut.from_domain(task))
 
 
 @router.post(
