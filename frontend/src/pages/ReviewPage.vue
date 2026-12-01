@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from "@tansta
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
-import { getLibrary } from "@/api/libraries";
+import { createStrmPlan, getLibrary } from "@/api/libraries";
 import { normalizeError, type AppError } from "@/api/normalize";
 import { queryKeys } from "@/api/query-keys";
 import {
@@ -171,6 +171,16 @@ const selectedPlanSeriesIds = computed(() =>
     .filter((item) => item.match_state === "matched" || item.match_state === "locked")
     .map((item) => item.id),
 );
+const strmPlanDisabled = computed(() => {
+  const value = library.value;
+  return value === null || !value.strm || value.media_type === "movie";
+});
+const strmPlanDisabledReason = computed(() => {
+  const value = library.value;
+  if (value === null || !value.strm) return t("review.strmPlanNotConfigured");
+  if (value.media_type === "movie") return t("review.strmPlanMovieUnsupported");
+  return "";
+});
 const batchDisabled = computed(
   () =>
     batch.running.value ||
@@ -325,6 +335,21 @@ function onPlanStarted(task: Task): void {
     queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
     queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot }),
   ]);
+}
+
+async function startSelectedStrmPlan(): Promise<void> {
+  if (selectedPlanSeriesIds.value.length === 0) return;
+  try {
+    const task = await createStrmPlan(libraryId, [...selectedPlanSeriesIds.value]);
+    planGeneration.start(task.id);
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot }),
+    ]);
+  } catch (error) {
+    const appError = normalizeError(error);
+    toast.push("error", translateError(translate, appError.code, appError.message));
+  }
 }
 
 function clearSelection(): void {
@@ -635,8 +660,11 @@ onBeforeUnmount(() => {
         :plan-eligible-count="selectedPlanSeriesIds.length"
         :running="batch.running.value"
         :batch-disabled="batchDisabled"
+        :strm-plan-disabled="strmPlanDisabled"
+        :strm-plan-title="strmPlanDisabledReason"
         @start="startBatch"
         @generate-plan="openSelectedPlan"
+        @generate-strm-plan="startSelectedStrmPlan"
         @stop="stopBatch"
         @clear="clearSelection"
       />

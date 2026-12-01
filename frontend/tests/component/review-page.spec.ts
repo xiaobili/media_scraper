@@ -13,7 +13,11 @@ import { i18n } from "@/i18n";
 import ReviewPage from "@/pages/ReviewPage.vue";
 import { installMatchMedia } from "../setup";
 
-vi.mock("@/api/libraries", () => ({ getLibrary: vi.fn(), listLibraries: vi.fn() }));
+vi.mock("@/api/libraries", () => ({
+  getLibrary: vi.fn(),
+  listLibraries: vi.fn(),
+  createStrmPlan: vi.fn(),
+}));
 vi.mock("@/api/plans", () => ({ createPlan: vi.fn() }));
 vi.mock("@/api/tasks", () => ({ getTask: vi.fn() }));
 vi.mock("@/api/series", () => ({
@@ -64,6 +68,20 @@ const library = {
       season_poster: true,
       thumb: true,
     },
+  },
+  strm: {
+    mode: "local_mirror",
+    endpoint_id: 2,
+    root_path: "/mirror/tv",
+    write_options: {
+      nfo: true,
+      poster: true,
+      fanart: false,
+      season_poster: false,
+      thumb: false,
+    },
+    artifact_count: 0,
+    destination_writable: true,
   },
 } satisfies Library;
 
@@ -169,6 +187,7 @@ beforeEach(() => {
   document.body.innerHTML = "";
   vi.mocked(librariesApi.getLibrary).mockResolvedValue(library);
   vi.mocked(plansApi.createPlan).mockResolvedValue(planTask);
+  vi.mocked(librariesApi.createStrmPlan).mockResolvedValue(planTask);
   vi.mocked(tasksApi.getTask).mockResolvedValue(planTask);
   vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
     if (filters?.page_size === 1) {
@@ -288,6 +307,36 @@ describe("ReviewPage shell", () => {
     await flushPromises();
 
     expect(plansApi.createPlan).toHaveBeenCalledWith(3, "rename_in_place", [1, 3]);
+  });
+
+  it("creates a strm plan from only the checked eligible series", async () => {
+    vi.mocked(seriesApi.listSeries).mockImplementation(async (_id, filters) => {
+      if (filters?.page_size === 1) {
+        return { items: [], total: 0, page: 1, page_size: 1 };
+      }
+      return { items: [low, high, locked], total: 3, page: 1, page_size: 50 };
+    });
+    const { wrapper } = await mountPage();
+    // 只勾选其中一部，库里还有另外两部未勾选。
+    await wrapper.get("[data-testid='series-select-3']").setValue(true);
+
+    await wrapper.get("[data-testid='selection-generate-strm-plan']").trigger("click");
+    await flushPromises();
+
+    expect(librariesApi.createStrmPlan).toHaveBeenCalledWith(3, [3]);
+  });
+
+  it("disables the strm plan action when the library has no strm config", async () => {
+    vi.mocked(librariesApi.getLibrary).mockResolvedValue({
+      ...library,
+      strm: null,
+    });
+    const { wrapper } = await mountPage();
+    await wrapper.get("[data-testid='series-select-1']").setValue(true);
+
+    const button = wrapper.get("[data-testid='selection-generate-strm-plan']");
+    expect(button.attributes("disabled")).toBeDefined();
+    expect(button.attributes("title")).toContain("配置");
   });
 
   it("disables plan creation when shared selection has no eligible series", async () => {

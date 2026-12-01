@@ -17,7 +17,7 @@ withDefaults(
     strmPlanDisabled?: boolean;
     strmPlanTitle?: string;
   }>(),
-  { strmPlanDisabled: false },
+  { strmPlanDisabled: false, strmPlanTitle: "" },
 );
 
 const emit = defineEmits<{
