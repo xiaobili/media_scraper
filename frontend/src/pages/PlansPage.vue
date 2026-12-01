@@ -122,7 +122,7 @@ const statusOptions = planStatusSchema.options;
 type QuickAction = "execute" | "retry" | "undo";
 
 function quickAction(plan: PlanSummary): QuickAction | null {
-  if (plan.kind !== "apply") return null;
+  if (plan.kind !== "apply" && plan.kind !== "strm") return null;
   if (plan.status === "confirmed") return "execute";
   if (plan.status === "partial" || plan.status === "failed") return "retry";
   if (plan.status === "completed") return "undo";

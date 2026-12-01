@@ -427,7 +427,9 @@ describe("LibraryDetailPage", () => {
     dialogButtons("删除")[0]!.click();
     await flushPromises();
 
-    expect(librariesApi.deleteLibrary).toHaveBeenCalledWith(10);
+    expect(librariesApi.deleteLibrary).toHaveBeenCalledWith(10, {
+      keepOldArtifacts: false,
+    });
     expect(router.currentRoute.value.name).toBe("libraries");
     expect(queryClient.getQueryState(queryKeys.library(10))).toBeUndefined();
     const toast = useToastStore(pinia);

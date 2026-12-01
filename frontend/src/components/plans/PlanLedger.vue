@@ -11,7 +11,7 @@ const props = defineProps<{ plan: PlanDetail }>();
 
 const { t } = useI18n();
 
-const PLAN_ACTIONS = ["rename", "archive", "undo"] as const;
+const PLAN_ACTIONS = ["rename", "archive", "undo", "strm"] as const;
 
 const statusFilter = ref<PlanItemStatus | "">("");
 const actionFilter = ref<PlanAction | "">("");

@@ -8,7 +8,7 @@ const props = defineProps<{ sidecars: PlanSidecars }>();
 
 const { t } = useI18n();
 
-const knownKeys = new Set(["episode_nfo", "images"]);
+const knownKeys = new Set(["episode_nfo", "images", "strm"]);
 
 const chips = computed(() => {
   const values: { key: string; label: string }[] = [];
@@ -25,6 +25,21 @@ const chips = computed(() => {
       key: `image-${index}`,
       label: pathBasename(image.dst) || image.kind,
     });
+  }
+  if (sidecars.strm) {
+    values.push({
+      key: "strm",
+      label:
+        sidecars.strm.url ??
+        t("plan.strm.changes", { count: sidecars.strm.changes.length }),
+    });
+    for (const [index, change] of sidecars.strm.changes.entries()) {
+      if (change.change !== "conflict") continue;
+      values.push({
+        key: `strm-conflict-${index}`,
+        label: `${t("plan.strm.conflict")}: ${change.reason ?? pathBasename(change.dst)}`,
+      });
+    }
   }
   return values;
 });
@@ -44,7 +59,7 @@ const unknownJson = computed(() =>
       v-for="chip in chips"
       :key="chip.key"
       class="inline-flex items-center whitespace-nowrap rounded-xs border border-line bg-base-200 px-2 font-mono text-2xs leading-5 text-muted"
-      data-testid="plan-sidecar"
+      :data-testid="chip.key === 'strm' ? 'plan-strm' : 'plan-sidecar'"
     >
       {{ chip.label }}
     </span>

@@ -317,6 +317,35 @@
       "executionConcurrencyHint": "同时处理的计划条目数，范围 1–16；网盘库实际上限为 4。",
       "executionConcurrencyInvalid": "执行并发必须是 1 到 16 的整数。"
     },
+    "strm": {
+      "sectionTitle": "STRM 镜像",
+      "mode": "镜像模式",
+      "modeNone": "不启用",
+      "modeLocal": "本地镜像目录",
+      "modeOpenlist": "OpenList 镜像目录",
+      "endpoint": "镜像目标端点",
+      "rootPath": "镜像根路径",
+      "rootPathHint": "镜像根必须位于目标端点内，且不能与媒体库根重叠。",
+      "endpointRequired": "请选择镜像目标端点",
+      "rootRequired": "请输入以 / 开头的镜像根路径",
+      "endpointTypeMismatch": "目标端点类型与模式不匹配",
+      "unsupported": "只有 OpenList 源、电视剧或动漫库支持 STRM 镜像。",
+      "writeOptions": "镜像产物",
+      "nfo": "写入 NFO",
+      "poster": "写入海报",
+      "fanart": "写入背景图",
+      "seasonPoster": "写入季海报",
+      "thumb": "写入单集缩略图",
+      "artifactCount": "已登记 {count} 个镜像产物",
+      "keepOld": "保留旧文件并解除登记",
+      "cleanup": "清理当前镜像",
+      "cleanupConfirmTitle": "清理 STRM 镜像",
+      "cleanupConfirmBody": "将生成一个只包含删除条目的 STRM 计划；确认前可以预览。",
+      "generate": "生成 STRM 计划",
+      "generateStarted": "STRM 计划生成任务已创建",
+      "cleanupStarted": "STRM 清理任务已创建",
+      "deleteKeep": "删除媒体库前保留镜像文件并解除登记"
+    },
     "useDefaultsNote": "排除规则与命名模板使用库默认值；编辑入口在后续阶段提供。",
     "lastScan": "上次扫描",
     "neverScanned": "从未扫描",
@@ -504,7 +533,9 @@
   },
   "planMode": {
     "rename_in_place": "原地重命名",
-    "archive": "整理归档"
+    "archive": "整理归档",
+    "local_mirror": "本地镜像",
+    "openlist_mirror": "OpenList 镜像"
   },
   "plan": {
     "title": "执行计划",
@@ -533,12 +564,18 @@
     },
     "kind": {
       "apply": "整理计划",
-      "undo": "撤销记录"
+      "undo": "撤销记录",
+      "strm": "STRM 镜像计划"
     },
     "action": {
       "rename": "重命名",
       "archive": "归档",
-      "undo": "撤销"
+      "undo": "撤销",
+      "strm": "STRM 镜像"
+    },
+    "strm": {
+      "changes": "STRM · {count} 个变更",
+      "conflict": "冲突"
     },
     "itemStatus": {
       "pending": "待处理",
@@ -572,7 +609,11 @@
       "undone": "已撤销",
       "skipped": "跳过",
       "pending": "待处理",
-      "skippedHint": "跳过 {count}"
+      "skippedHint": "跳过 {count}",
+      "strmCreate": "新建",
+      "strmUpdate": "更新",
+      "strmDelete": "删除",
+      "conflict": "冲突"
     },
     "info": {
       "title": "计划信息",

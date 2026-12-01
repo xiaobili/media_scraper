@@ -37,18 +37,18 @@ const writeBlockedTitle = computed(() =>
   props.writableKnown ? props.readOnlyReason : t("plan.readOnlyUnknown"),
 );
 
-const showConfirm = computed(() => props.plan.kind === "apply" && props.plan.status === "draft");
+const showConfirm = computed(() => (props.plan.kind === "apply" || props.plan.kind === "strm") && props.plan.status === "draft");
 const showExecute = computed(
-  () => props.plan.kind === "apply" && props.plan.status === "confirmed",
+  () => (props.plan.kind === "apply" || props.plan.kind === "strm") && props.plan.status === "confirmed",
 );
 const showRetry = computed(
   () =>
-    props.plan.kind === "apply" &&
+    (props.plan.kind === "apply" || props.plan.kind === "strm") &&
     (props.plan.status === "partial" || props.plan.status === "failed"),
 );
 const showUndo = computed(
   () =>
-    props.plan.kind === "apply" &&
+    (props.plan.kind === "apply" || props.plan.kind === "strm") &&
     (props.plan.status === "completed" || props.plan.status === "partial"),
 );
 

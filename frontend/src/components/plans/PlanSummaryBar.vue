@@ -27,6 +27,33 @@ const items = computed<StatItem[]>(() => {
     return undoItems;
   }
 
+  if (props.plan.kind === "strm") {
+    return [
+      { key: "total", label: t("plan.kpi.total"), value: String(kpi.value.total) },
+      {
+        key: "strm-create",
+        label: t("plan.kpi.strmCreate"),
+        value: String(kpi.value.strmCreate),
+      },
+      {
+        key: "strm-update",
+        label: t("plan.kpi.strmUpdate"),
+        value: String(kpi.value.strmUpdate),
+      },
+      {
+        key: "strm-delete",
+        label: t("plan.kpi.strmDelete"),
+        value: String(kpi.value.strmDelete),
+      },
+      {
+        key: "conflicts",
+        label: t("plan.kpi.conflict"),
+        value: String(kpi.value.conflicts),
+        tone: kpi.value.conflicts > 0 ? "warning" : "default",
+      },
+    ];
+  }
+
   const applyItems: StatItem[] = [
     {
       key: "total",

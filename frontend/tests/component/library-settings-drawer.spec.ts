@@ -4,10 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AppError } from "@/api/normalize";
 import LibrarySettingsDrawer from "@/components/libraries/LibrarySettingsDrawer.vue";
 import type { Library } from "@/domain/library";
+import type { Source } from "@/domain/source";
 import { i18n } from "@/i18n";
 
 vi.mock("@/api/libraries", () => ({
   updateLibrary: vi.fn(),
+  updateStrmConfig: vi.fn(),
+  deleteStrmConfig: vi.fn(),
 }));
 
 const librariesApi = await import("@/api/libraries");
@@ -48,9 +51,40 @@ function makeLibrary(patch: Partial<Library> = {}): Library {
   };
 }
 
+function makeSource(id: number, type: "local" | "openlist"): Source {
+  return {
+    id,
+    name: `source-${id}`,
+    type,
+    base_path: type === "local" ? "/mirror" : null,
+    base_url: type === "openlist" ? `http://nas${id}:5244` : null,
+    auth_mode: type === "openlist" ? "token" : null,
+    username: null,
+    capabilities: {
+      can_list: true,
+      can_write: true,
+      can_upload: true,
+      driver: type,
+      checked_at_ms: 1,
+      reason: null,
+    },
+    writable: true,
+    last_checked_at_ms: 1,
+    last_error: null,
+    created_at_ms: 1,
+    updated_at_ms: 1,
+  };
+}
+
+const sources: Source[] = [
+  makeSource(1, "openlist"),
+  makeSource(2, "openlist"),
+  makeSource(3, "local"),
+];
+
 async function mountDrawer(library: Library) {
   const wrapper = mount(LibrarySettingsDrawer, {
-    props: { open: true, library },
+    props: { open: true, library, sources },
     global: { plugins: [i18n] },
     attachTo: document.body,
   });
@@ -82,6 +116,8 @@ describe("LibrarySettingsDrawer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(librariesApi.updateLibrary).mockResolvedValue(makeLibrary());
+    vi.mocked(librariesApi.updateStrmConfig).mockResolvedValue(makeLibrary());
+    vi.mocked(librariesApi.deleteStrmConfig).mockResolvedValue(makeLibrary());
   });
 
   afterEach(() => {
@@ -218,5 +254,33 @@ describe("LibrarySettingsDrawer", () => {
 
     expect(inputFor("settings-write-poster").disabled).toBe(true);
     expect(inputFor("settings-write-poster").checked).toBe(true);
+  });
+
+  it("saves strm mirror settings", async () => {
+    await mountDrawer(makeLibrary());
+    const mode = document.querySelector<HTMLInputElement>(
+      '[data-testid="settings-strm-mode-openlist"]',
+    );
+    if (!mode) throw new Error("strm mode missing");
+    mode.click();
+    await nextTick();
+    const endpoint = document.querySelector<HTMLSelectElement>(
+      '[data-testid="settings-strm-endpoint"]',
+    );
+    if (!endpoint) throw new Error("strm endpoint missing");
+    endpoint.value = "2";
+    endpoint.dispatchEvent(new Event("change", { bubbles: true }));
+    await setInput("settings-strm-root", "/strm/tv");
+    await save();
+
+    expect(librariesApi.updateStrmConfig).toHaveBeenCalledWith(
+      10,
+      expect.objectContaining({
+        mode: "openlist_mirror",
+        endpoint_id: 2,
+        root_path: "/strm/tv",
+      }),
+      false,
+    );
   });
 });

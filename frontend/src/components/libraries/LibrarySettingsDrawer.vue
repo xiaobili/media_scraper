@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { updateLibrary, type LibraryUpdate } from "@/api/libraries";
+import {
+  deleteStrmConfig,
+  updateLibrary,
+  updateStrmConfig,
+  type LibraryUpdate,
+  type StrmConfigInput,
+} from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
 import AppButton from "@/components/base/AppButton.vue";
 import AppInput from "@/components/base/AppInput.vue";
@@ -10,19 +16,24 @@ import Field from "@/components/base/Field.vue";
 import {
   choiceFromFallback,
   defaultProviderFor,
+  defaultStrmWriteOptions,
   fallbackFromChoice,
+  strmWriteOptionsEqual,
   writeOptionsEqual,
   type FallbackChoice,
   type Library,
   type Provider,
+  type StrmWriteOptions,
   type WriteOptions,
 } from "@/domain/library";
+import type { Source } from "@/domain/source";
 import { translateError } from "@/i18n/errors";
 
-const props = defineProps<{ open: boolean; library: Library }>();
+const props = defineProps<{ open: boolean; library: Library; sources: Source[] }>();
 const emit = defineEmits<{
   "update:open": [value: boolean];
   saved: [library: Library];
+  cleanup: [];
 }>();
 
 const { t } = useI18n();
@@ -44,6 +55,52 @@ const concurrencyError = ref("");
 const nameError = ref("");
 const formError = ref("");
 const submitting = ref(false);
+const strmMode = ref<"none" | "local_mirror" | "openlist_mirror">("none");
+const strmEndpointId = ref("");
+const strmRootPath = ref("");
+const strmNfo = ref(true);
+const strmPoster = ref(true);
+const strmFanart = ref(false);
+const strmSeasonPoster = ref(false);
+const strmThumb = ref(false);
+const strmKeepOld = ref(false);
+const strmError = ref("");
+
+const sourceForLibrary = computed(() =>
+  props.sources.find((source) => source.id === props.library.endpoint_id),
+);
+const strmSupported = computed(
+  () =>
+    props.library.media_type !== "movie" &&
+    sourceForLibrary.value?.type === "openlist",
+);
+const strmEndpointOptions = computed(() =>
+  props.sources.filter((source) =>
+    strmMode.value === "local_mirror"
+      ? source.type === "local"
+      : source.type === "openlist",
+  ),
+);
+const strmTargetChanged = computed(() => {
+  const existing = props.library.strm;
+  if (strmMode.value === "none") return Boolean(existing);
+  if (!existing) return true;
+  return (
+    existing.mode !== strmMode.value ||
+    existing.endpoint_id !== Number(strmEndpointId.value) ||
+    existing.root_path !== strmRootPath.value
+  );
+});
+const showStrmKeepOld = computed(
+  () => (props.library.strm?.artifact_count ?? 0) > 0 && strmTargetChanged.value,
+);
+const strmOptions = computed<StrmWriteOptions>(() => ({
+  nfo: strmNfo.value,
+  poster: strmPoster.value,
+  fanart: strmFanart.value,
+  season_poster: strmSeasonPoster.value,
+  thumb: strmThumb.value,
+}));
 
 const providerOptions = computed(() => [
   { value: "tmdb", label: t("provider.tmdb") },
@@ -70,6 +127,21 @@ function reset(): void {
   seasonPosterWrite.value = options.images.season_poster;
   thumbWrite.value = options.images.thumb;
   concurrency.value = String(props.library.execution_concurrency);
+  const strm = props.library.strm;
+  strmMode.value = (strm?.mode ?? "none") as
+    | "none"
+    | "local_mirror"
+    | "openlist_mirror";
+  strmEndpointId.value = strm ? String(strm.endpoint_id) : "";
+  strmRootPath.value = strm?.root_path ?? "";
+  const strmOptions = strm?.write_options ?? defaultStrmWriteOptions();
+  strmNfo.value = strmOptions.nfo;
+  strmPoster.value = strmOptions.poster;
+  strmFanart.value = strmOptions.fanart;
+  strmSeasonPoster.value = strmOptions.season_poster;
+  strmThumb.value = strmOptions.thumb;
+  strmKeepOld.value = false;
+  strmError.value = "";
   concurrencyError.value = "";
   nameError.value = "";
   formError.value = "";
@@ -141,7 +213,58 @@ async function save(): Promise<void> {
     changes.write_options = writeOptions;
   }
 
-  if (Object.keys(changes).length === 0) {
+  strmError.value = "";
+  const existingStrm = props.library.strm;
+  let strmChange:
+    | { type: "update"; config: StrmConfigInput }
+    | { type: "delete" }
+    | null = null;
+  if (strmMode.value !== "none") {
+    if (!strmSupported.value) {
+      strmError.value = t("library.strm.unsupported");
+      return;
+    }
+    const endpointId = Number(strmEndpointId.value);
+    if (!strmEndpointId.value || !Number.isInteger(endpointId) || endpointId <= 0) {
+      strmError.value = t("library.strm.endpointRequired");
+      return;
+    }
+    if (!strmRootPath.value.startsWith("/")) {
+      strmError.value = t("library.strm.rootRequired");
+      return;
+    }
+    const endpoint = props.sources.find((source) => source.id === endpointId);
+    const expectedType = strmMode.value === "local_mirror" ? "local" : "openlist";
+    if (!endpoint || endpoint.type !== expectedType) {
+      strmError.value = t("library.strm.endpointTypeMismatch");
+      return;
+    }
+    const sameTarget =
+      existingStrm !== null &&
+      existingStrm !== undefined &&
+      existingStrm.mode === strmMode.value &&
+      existingStrm.endpoint_id === endpointId &&
+      existingStrm.root_path === strmRootPath.value;
+    const sameOptions =
+      existingStrm !== null &&
+      existingStrm !== undefined &&
+      strmWriteOptionsEqual(existingStrm.write_options, strmOptions.value);
+    if (!sameTarget || !sameOptions) {
+      strmChange = {
+        type: "update",
+        config: {
+          mode: strmMode.value,
+          endpoint_id: endpointId,
+          root_path: strmRootPath.value,
+          write_options: strmOptions.value,
+        },
+      };
+    }
+  } else if (existingStrm) {
+    strmChange = { type: "delete" };
+  }
+
+  if (Object.keys(changes).length === 0 && strmChange === null) {
     emit("saved", props.library);
     emit("update:open", false);
     return;
@@ -150,7 +273,19 @@ async function save(): Promise<void> {
   submitting.value = true;
   formError.value = "";
   try {
-    const saved = await updateLibrary(props.library.id, changes);
+    let saved = props.library;
+    if (Object.keys(changes).length > 0) {
+      saved = await updateLibrary(props.library.id, changes);
+    }
+    if (strmChange?.type === "update") {
+      saved = await updateStrmConfig(
+        props.library.id,
+        strmChange.config,
+        strmKeepOld.value,
+      );
+    } else if (strmChange?.type === "delete") {
+      saved = await deleteStrmConfig(props.library.id, strmKeepOld.value);
+    }
     emit("saved", saved);
     emit("update:open", false);
   } catch (error) {
@@ -159,6 +294,10 @@ async function save(): Promise<void> {
   } finally {
     submitting.value = false;
   }
+}
+
+function requestCleanup(): void {
+  emit("cleanup");
 }
 </script>
 
@@ -294,6 +433,132 @@ async function save(): Promise<void> {
         <p class="text-xs text-muted">
           {{ t("library.writeOptions.executionConcurrencyHint") }}
         </p>
+      </section>
+
+      <section class="grid gap-3 border-t border-line pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="m-0 text-sm font-medium">{{ t("library.strm.sectionTitle") }}</h3>
+          <AppButton
+            v-if="library.strm"
+            type="button"
+            data-testid="settings-strm-cleanup"
+            @click="requestCleanup"
+          >
+            {{ t("library.strm.cleanup") }}
+          </AppButton>
+        </div>
+        <p v-if="!strmSupported" class="text-xs text-muted">
+          {{ t("library.strm.unsupported") }}
+        </p>
+        <p v-if="library.strm" class="text-xs text-muted">
+          {{ t("library.strm.artifactCount", { count: library.strm.artifact_count }) }}
+        </p>
+
+        <div class="flex flex-wrap gap-4 text-sm">
+          <label class="inline-flex items-center gap-2">
+            <input
+              v-model="strmMode"
+              type="radio"
+              value="none"
+              data-testid="settings-strm-mode-none"
+              :disabled="!strmSupported"
+            />
+            <span>{{ t("library.strm.modeNone") }}</span>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <input
+              v-model="strmMode"
+              type="radio"
+              value="local_mirror"
+              data-testid="settings-strm-mode-local"
+              :disabled="!strmSupported"
+            />
+            <span>{{ t("library.strm.modeLocal") }}</span>
+          </label>
+          <label class="inline-flex items-center gap-2">
+            <input
+              v-model="strmMode"
+              type="radio"
+              value="openlist_mirror"
+              data-testid="settings-strm-mode-openlist"
+              :disabled="!strmSupported"
+            />
+            <span>{{ t("library.strm.modeOpenlist") }}</span>
+          </label>
+        </div>
+
+        <template v-if="strmMode !== 'none'">
+          <div class="grid gap-2">
+            <label class="text-sm font-medium" for="settings-strm-endpoint">
+              {{ t("library.strm.endpoint") }}
+            </label>
+            <select
+              id="settings-strm-endpoint"
+              v-model="strmEndpointId"
+              data-testid="settings-strm-endpoint"
+              class="select select-sm max-sm:min-h-11"
+            >
+              <option value="">—</option>
+              <option
+                v-for="source in strmEndpointOptions"
+                :key="source.id"
+                :value="String(source.id)"
+              >
+                {{ source.name }}
+              </option>
+            </select>
+          </div>
+
+          <Field
+            id="settings-strm-root"
+            :label="t('library.strm.rootPath')"
+            :hint="t('library.strm.rootPathHint')"
+            :error="strmError"
+          >
+            <AppInput
+              id="settings-strm-root"
+              v-model="strmRootPath"
+              data-testid="settings-strm-root"
+              mono
+            />
+          </Field>
+
+          <div class="grid gap-2">
+            <span class="text-sm font-medium">{{ t("library.strm.writeOptions") }}</span>
+            <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-strm-nfo">
+              <input v-model="strmNfo" type="checkbox" />
+              <span>{{ t("library.strm.nfo") }}</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-strm-poster">
+              <input v-model="strmPoster" type="checkbox" />
+              <span>{{ t("library.strm.poster") }}</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-strm-fanart">
+              <input v-model="strmFanart" type="checkbox" />
+              <span>{{ t("library.strm.fanart") }}</span>
+            </label>
+            <label
+              class="inline-flex items-center gap-2 text-sm"
+              data-testid="settings-strm-season-poster"
+            >
+              <input v-model="strmSeasonPoster" type="checkbox" />
+              <span>{{ t("library.strm.seasonPoster") }}</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-strm-thumb">
+              <input v-model="strmThumb" type="checkbox" />
+              <span>{{ t("library.strm.thumb") }}</span>
+            </label>
+          </div>
+
+          <label
+            v-if="showStrmKeepOld"
+            class="inline-flex items-center gap-2 text-sm"
+            data-testid="settings-strm-keep-old"
+          >
+            <input v-model="strmKeepOld" type="checkbox" />
+            <span>{{ t("library.strm.keepOld") }}</span>
+          </label>
+        </template>
       </section>
 
       <div class="flex justify-end gap-3 border-t border-line pt-3">

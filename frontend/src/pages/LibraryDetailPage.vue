@@ -3,7 +3,12 @@ import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { RouterLink, useRoute, useRouter } from "vue-router";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/vue-query";
-import { deleteLibrary, getLibrary } from "@/api/libraries";
+import {
+  createStrmCleanupPlan,
+  createStrmPlan,
+  deleteLibrary,
+  getLibrary,
+} from "@/api/libraries";
 import { normalizeError } from "@/api/normalize";
 import { listPlanSummaries } from "@/api/plans";
 import { queryKeys } from "@/api/query-keys";
@@ -201,6 +206,8 @@ const matchOpen = ref(false);
 const clearOpen = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
+const keepOldArtifacts = ref(false);
+const strmCleanupOpen = ref(false);
 const deleteRequiresName = computed(() => Boolean(library.value && library.value.stats.series > 0));
 
 const planGeneration = usePlanGeneration({
@@ -349,7 +356,38 @@ function confirmClear(): void {
 
 function openDelete(): void {
   deleteError.value = "";
+  keepOldArtifacts.value = false;
   deleteOpen.value = true;
+}
+
+async function startStrmPlan(cleanup = false): Promise<void> {
+  try {
+    const task = cleanup
+      ? await createStrmCleanupPlan(libraryId)
+      : await createStrmPlan(libraryId);
+    strmCleanupOpen.value = false;
+    toast.push(
+      "success",
+      t(cleanup ? "library.strm.cleanupStarted" : "library.strm.generateStarted"),
+    );
+    planGeneration.start(task.id);
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.tasksRoot }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.plansRoot }),
+    ]);
+  } catch (error) {
+    const appError = normalizeError(error);
+    toast.push("error", translateError(translate, appError.code, appError.message));
+  }
+}
+
+function onStrmCleanup(): void {
+  settingsOpen.value = false;
+  strmCleanupOpen.value = true;
+}
+
+function confirmStrmCleanup(): void {
+  void startStrmPlan(true);
 }
 
 function onSettingsOpen(open: boolean): void {
@@ -358,7 +396,10 @@ function onSettingsOpen(open: boolean): void {
 
 function onDeleteOpen(open: boolean): void {
   deleteOpen.value = open;
-  if (!open) deleteError.value = "";
+  if (!open) {
+    deleteError.value = "";
+    keepOldArtifacts.value = false;
+  }
 }
 
 async function onSaved(saved: Library): Promise<void> {
@@ -395,7 +436,9 @@ async function confirmDelete(): Promise<void> {
   deleting.value = true;
   deleteError.value = "";
   try {
-    await deleteLibrary(target.id);
+    await deleteLibrary(target.id, {
+      keepOldArtifacts: keepOldArtifacts.value,
+    });
     toast.push("success", t("library.deleted"));
     deleteOpen.value = false;
     queryClient.removeQueries({ queryKey: queryKeys.library(target.id) });
@@ -472,6 +515,13 @@ async function confirmDelete(): Promise<void> {
           </AppButton>
           <AppButton data-testid="library-generate-plan" variant="primary" @click="planOpen = true">
             {{ t("library.generatePlan") }}
+          </AppButton>
+          <AppButton
+            data-testid="library-generate-strm-plan"
+            :disabled="!library.strm || library.media_type === 'movie'"
+            @click="startStrmPlan(false)"
+          >
+            {{ t("library.strm.generate") }}
           </AppButton>
           <AppButton data-testid="library-edit" @click="openSettings">
             {{ t("common.edit") }}
@@ -673,6 +723,13 @@ async function confirmDelete(): Promise<void> {
             >
               {{ t("library.generatePlan") }}
             </AppButton>
+            <AppButton
+              data-testid="library-plans-generate-strm"
+              :disabled="!library.strm || library.media_type === 'movie'"
+              @click="startStrmPlan(false)"
+            >
+              {{ t("library.strm.generate") }}
+            </AppButton>
             <RouterLink
               class="text-sm text-info"
               :to="{ name: 'plans', query: { library_id: libraryId } }"
@@ -762,8 +819,10 @@ async function confirmDelete(): Promise<void> {
       <LibrarySettingsDrawer
         :open="settingsOpen"
         :library="library"
+        :sources="sources"
         @update:open="onSettingsOpen"
         @saved="onSaved"
+        @cleanup="onStrmCleanup"
       />
 
       <Drawer
@@ -836,7 +895,25 @@ async function confirmDelete(): Promise<void> {
         <p v-if="deleteError" class="text-sm text-error" role="alert">
           {{ deleteError }}
         </p>
+        <label
+          v-if="(library.strm?.artifact_count ?? 0) > 0"
+          class="mt-3 inline-flex items-center gap-2 text-sm"
+          data-testid="delete-keep-old-artifacts"
+        >
+          <input v-model="keepOldArtifacts" type="checkbox" />
+          <span>{{ t("library.strm.deleteKeep") }}</span>
+        </label>
       </ConfirmDialog>
+
+      <ConfirmDialog
+        :open="strmCleanupOpen"
+        :title="t('library.strm.cleanupConfirmTitle')"
+        :description="t('library.strm.cleanupConfirmBody')"
+        :confirm-label="t('library.strm.cleanup')"
+        :cancel-label="t('common.cancel')"
+        @update:open="strmCleanupOpen = $event"
+        @confirm="confirmStrmCleanup"
+      />
     </template>
   </div>
 </template>

@@ -25,7 +25,7 @@ export function planActionAvailability(
   plan: Pick<PlanSummary, "kind" | "status">,
   options: { readOnly: boolean },
 ): PlanActionAvailability {
-  if (plan.kind !== "apply") {
+  if (plan.kind !== "apply" && plan.kind !== "strm") {
     return {
       canConfirm: false,
       canExecute: false,
@@ -97,10 +97,19 @@ export interface PlanKpi {
   skipped: number;
   undone: number;
   pending: number;
+  strmCreate: number;
+  strmUpdate: number;
+  strmDelete: number;
+  conflicts: number;
 }
 
 export function planKpi(plan: Pick<PlanDetail, "kind" | "summary" | "items">): PlanKpi {
   const counts = planItemCounts(plan.items);
+  const strmChanges = plan.items.flatMap(
+    (item) => item.sidecars?.strm?.changes ?? [],
+  );
+  const countChanges = (change: string): number =>
+    strmChanges.filter((item) => item.change === change).length;
   return {
     total: plan.summary.items ?? plan.items.length,
     rename: plan.summary.rename ?? plan.items.filter((item) => item.action === "rename").length,
@@ -110,6 +119,10 @@ export function planKpi(plan: Pick<PlanDetail, "kind" | "summary" | "items">): P
     skipped: counts.skipped,
     undone: counts.undone,
     pending: counts.pending,
+    strmCreate: plan.summary.strm_create ?? countChanges("create"),
+    strmUpdate: plan.summary.strm_update ?? countChanges("update"),
+    strmDelete: plan.summary.strm_delete ?? countChanges("delete"),
+    conflicts: plan.summary.conflicts ?? countChanges("conflict"),
   };
 }
 

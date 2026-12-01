@@ -27,6 +27,32 @@ describe("planKpi", () => {
       skipped: 5,
       undone: 0,
       pending: 0,
+      strmCreate: 0,
+      strmUpdate: 0,
+      strmDelete: 0,
+      conflicts: 0,
+    });
+  });
+
+  it("derives strm plan counts from the summary", () => {
+    const plan = {
+      kind: "strm",
+      summary: {
+        items: 2,
+        strm_create: 1,
+        strm_update: 2,
+        strm_delete: 3,
+        conflicts: 4,
+      },
+      items: [],
+    } as never as PlanDetail;
+
+    expect(planKpi(plan)).toMatchObject({
+      total: 2,
+      strmCreate: 1,
+      strmUpdate: 2,
+      strmDelete: 3,
+      conflicts: 4,
     });
   });
 
