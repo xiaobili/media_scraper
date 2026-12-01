@@ -155,8 +155,8 @@ class PlanService:
 
     def confirm(self, plan_id: int) -> Plan:
         plan = self.get(plan_id)
-        if plan.kind != "apply":
-            raise Conflict("只有 apply 计划可以确认")
+        if plan.kind not in {"apply", "strm"}:
+            raise Conflict("只有 apply 或 strm 计划可以确认")
         if not self._plans.transition_status(
             plan_id, ["draft"], "confirmed", self._clock(), confirmed=True
         ):

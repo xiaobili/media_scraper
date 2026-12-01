@@ -63,6 +63,7 @@ from app.application.scrape_service import ScrapeService
 from app.application.series_query_service import SeriesQueryService
 from app.application.settings_service import SettingsService
 from app.application.source_service import SourceService
+from app.application.strm_execute_service import StrmExecuteService
 from app.application.strm_plan_service import StrmPlanService
 from app.application.task_service import TaskService
 from app.application.undo_service import UndoService
@@ -245,6 +246,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         storage_factory,
         image_fetcher=image_fetcher,
     )
+    strm_execute_service = StrmExecuteService(
+        plan_repository,
+        operation_repository,
+        library_repository,
+        source_repository,
+        strm_artifact_repository,
+        storage_factory,
+        image_fetcher=image_fetcher,
+    )
     undo_service = UndoService(
         plan_repository,
         operation_repository,
@@ -264,12 +274,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     task_runner = TaskRunner(
         task_repository,
+        plan_repository,
         scan_service,
         match_service,
         scrape_service,
         plan_service,
         strm_plan_service,
         execute_service,
+        strm_execute_service,
         undo_service,
         event_broker,
         task_log_repository,
@@ -302,6 +314,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.plan_service = plan_service
     app.state.strm_plan_service = strm_plan_service
     app.state.execute_service = execute_service
+    app.state.strm_execute_service = strm_execute_service
     app.state.undo_service = undo_service
     app.state.image_fetcher = image_fetcher
     app.state.task_repository = task_repository

@@ -7,6 +7,7 @@ from collections.abc import Callable
 from dataclasses import asdict
 from typing import Any
 
+from app.adapters.db.repositories.plans import PlanRepository
 from app.adapters.db.repositories.task_logs import TaskLogRepository
 from app.adapters.db.repositories.tasks import TaskRepository
 from app.adapters.events import EventBroker
@@ -15,6 +16,7 @@ from app.application.match_service import MatchService
 from app.application.plan_service import PlanService
 from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
+from app.application.strm_execute_service import StrmExecuteService
 from app.application.strm_plan_service import StrmPlanService
 from app.application.undo_service import UndoService
 from app.domain.models.task import Task
@@ -30,24 +32,28 @@ class TaskRunner:
     def __init__(
         self,
         tasks: TaskRepository,
+        plans: PlanRepository,
         scan_service: ScanService,
         match_service: MatchService,
         scrape_service: ScrapeService,
         plan_service: PlanService,
         strm_plan_service: StrmPlanService,
         execute_service: ExecuteService,
+        strm_execute_service: StrmExecuteService,
         undo_service: UndoService,
         broker: EventBroker,
         logs: TaskLogRepository,
         poll_seconds: float = 0.25,
     ) -> None:
         self._tasks = tasks
+        self._plans = plans
         self._scan_service = scan_service
         self._match_service = match_service
         self._scrape_service = scrape_service
         self._plan_service = plan_service
         self._strm_plan_service = strm_plan_service
         self._execute_service = execute_service
+        self._strm_execute_service = strm_execute_service
         self._undo_service = undo_service
         self._broker = broker
         self._logs = logs
@@ -225,14 +231,25 @@ class TaskRunner:
         if self._tasks.is_cancelled(task.id):
             raise TaskCancelled()
 
-        summary = self._execute_service.execute(
-            plan_id,
-            progress=lambda done, total, failed: self._plan_progress(
-                task, plan_id, done, total, failed
-            ),
-            should_cancel=lambda: self._tasks.is_cancelled(task.id),
-            only_failed=bool(task.params.get("only_failed", False)),
-        )
+        plan = self._plans.get(plan_id)
+        if plan is not None and plan.kind == "strm":
+            summary = self._strm_execute_service.execute(
+                plan_id,
+                progress=lambda done, total, failed: self._plan_progress(
+                    task, plan_id, done, total, failed
+                ),
+                should_cancel=lambda: self._tasks.is_cancelled(task.id),
+                only_failed=bool(task.params.get("only_failed", False)),
+            )
+        else:
+            summary = self._execute_service.execute(
+                plan_id,
+                progress=lambda done, total, failed: self._plan_progress(
+                    task, plan_id, done, total, failed
+                ),
+                should_cancel=lambda: self._tasks.is_cancelled(task.id),
+                only_failed=bool(task.params.get("only_failed", False)),
+            )
         status = _task_status(summary.status)
         self._broker.publish(
             "plan.finished",

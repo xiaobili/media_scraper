@@ -135,7 +135,7 @@ class TaskService:
         plan = self._plans.get(plan_id)
         if plan is None:
             raise NotFound("执行计划不存在")
-        if plan.kind != "apply" or plan.status not in {
+        if plan.kind not in {"apply", "strm"} or plan.status not in {
             "confirmed",
             "partial",
             "failed",
@@ -153,7 +153,10 @@ class TaskService:
         plan = self._plans.get(plan_id)
         if plan is None:
             raise NotFound("执行计划不存在")
-        if plan.kind != "apply" or plan.status not in {"partial", "failed"}:
+        if plan.kind not in {"apply", "strm"} or plan.status not in {
+            "partial",
+            "failed",
+        }:
             raise Conflict("计划状态不允许重试失败条目")
         return self._tasks.create(
             type="execute",

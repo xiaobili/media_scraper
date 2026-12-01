@@ -45,6 +45,11 @@ def seed_openlist_library(
     library = library_response.json()["data"]
     (tmp_path / "mirror-root").mkdir()
     mirror = create_local_source(client, tmp_path / "mirror-root", name="mirror")
+    preflight = client.post(
+        f"/api/v1/sources/{mirror['id']}/preflight",
+        json={"root_path": str(tmp_path / "mirror-root")},
+    )
+    assert preflight.status_code == 200, preflight.text
 
     now = now_ms()
     series = client.app.state.series_repository.upsert(

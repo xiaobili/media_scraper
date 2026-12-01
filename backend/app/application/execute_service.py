@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import os
-import tempfile
 import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 
 from app.adapters.db.repositories.episodes import EpisodeRepository
 from app.adapters.db.repositories.libraries import LibraryRepository
@@ -18,6 +16,7 @@ from app.adapters.db.repositories.source_endpoints import SourceEndpointReposito
 from app.adapters.storage.base import StorageBackend
 from app.adapters.storage.factory import StorageFactory
 from app.application.dto import ExecutionSummary
+from app.application.file_writers import upload_bytes, upload_image_file
 from app.application.ports.image_fetcher import ImageFetcher
 from app.clock import now_ms
 from app.domain.models.episode import Episode
@@ -520,31 +519,22 @@ class ExecuteService:
         dst: str,
         content: bytes,
     ) -> bool:
-        descriptor, temp_name = tempfile.mkstemp(prefix="ms-nfo-", suffix=".tmp")
-        temp = Path(temp_name)
         try:
-            with os.fdopen(descriptor, "wb") as handle:
-                handle.write(content)
-                handle.flush()
-                os.fsync(handle.fileno())
-            try:
-                storage.upload(str(temp), dst, overwrite=False)
-            except FileExistsError:
-                return False
-            entry = storage.stat(dst)
-            self._record(
-                plan,
-                item,
-                op_type="upload",
-                src=None,
-                dst=dst,
-                size=entry.size_bytes,
-                mtime=entry.mtime_ms,
-                created_object=True,
-            )
-            return True
-        finally:
-            temp.unlink(missing_ok=True)
+            upload_bytes(storage, dst, content, overwrite=False)
+        except FileExistsError:
+            return False
+        entry = storage.stat(dst)
+        self._record(
+            plan,
+            item,
+            op_type="upload",
+            src=None,
+            dst=dst,
+            size=entry.size_bytes,
+            mtime=entry.mtime_ms,
+            created_object=True,
+        )
+        return True
 
     def _upload_image(
         self,
@@ -559,7 +549,11 @@ class ExecuteService:
         if storage.exists(dst):
             return "skipped"
         try:
-            temp = self._image_fetcher.fetch(url)
+            upload_image_file(
+                self._image_fetcher, storage, url, dst, overwrite=False
+            )
+        except FileExistsError:
+            return "skipped"
         except Exception as exc:
             self._record(
                 plan,
@@ -574,25 +568,18 @@ class ExecuteService:
                 error_message=str(exc),
             )
             return "failed"
-        try:
-            try:
-                storage.upload(str(temp), dst, overwrite=False)
-            except FileExistsError:
-                return "skipped"
-            entry = storage.stat(dst)
-            self._record(
-                plan,
-                item,
-                op_type="upload",
-                src=None,
-                dst=dst,
-                size=entry.size_bytes,
-                mtime=entry.mtime_ms,
-                created_object=True,
-            )
-            return "succeeded"
-        finally:
-            temp.unlink(missing_ok=True)
+        entry = storage.stat(dst)
+        self._record(
+            plan,
+            item,
+            op_type="upload",
+            src=None,
+            dst=dst,
+            size=entry.size_bytes,
+            mtime=entry.mtime_ms,
+            created_object=True,
+        )
+        return "succeeded"
 
     def _record(
         self,
