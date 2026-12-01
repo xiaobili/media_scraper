@@ -65,6 +65,35 @@ def _parameter(
     raise AssertionError(f"missing parameter {name}")
 
 
+def test_openapi_exposes_strm_plan_enums(client: TestClient) -> None:
+    components = client.get("/openapi.json").json()["components"]["schemas"]
+
+    assert components["PlanOut"]["properties"]["kind"]["enum"] == [
+        "apply",
+        "undo",
+        "strm",
+    ]
+    assert components["PlanOut"]["properties"]["mode"]["enum"] == [
+        "rename_in_place",
+        "archive",
+        "local_mirror",
+        "openlist_mirror",
+    ]
+    assert components["PlanItemOut"]["properties"]["action"]["enum"] == [
+        "rename",
+        "archive",
+        "undo",
+        "strm",
+    ]
+    assert components["PlanCreateRequest"]["properties"]["mode"]["enum"] == [
+        "rename_in_place",
+        "archive",
+    ]
+    assert components["PlanOut"]["properties"]["summary"]["$ref"].endswith(
+        "/PlanSummary"
+    )
+
+
 def test_openapi_query_parameters_are_enums(client: TestClient) -> None:
     schema = client.get("/openapi.json").json()
 

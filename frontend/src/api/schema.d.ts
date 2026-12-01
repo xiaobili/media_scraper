@@ -160,6 +160,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/strm-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Test Strm Source */
+        post: operations["test_strm_source_api_v1_sources__source_id__strm_test_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources/{source_id}/preflight": {
         parameters: {
             query?: never;
@@ -212,6 +229,59 @@ export interface paths {
         head?: never;
         /** Update Library */
         patch: operations["update_library_api_v1_libraries__library_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/libraries/{library_id}/strm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Library Strm */
+        get: operations["get_library_strm_api_v1_libraries__library_id__strm_get"];
+        /** Update Library Strm */
+        put: operations["update_library_strm_api_v1_libraries__library_id__strm_put"];
+        post?: never;
+        /** Clear Library Strm */
+        delete: operations["clear_library_strm_api_v1_libraries__library_id__strm_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/libraries/{library_id}/strm-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Strm Plan */
+        post: operations["create_strm_plan_api_v1_libraries__library_id__strm_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/libraries/{library_id}/strm/cleanup-plans": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Strm Cleanup Plan */
+        post: operations["create_strm_cleanup_plan_api_v1_libraries__library_id__strm_cleanup_plans_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/libraries/{library_id}/templates/preview": {
@@ -821,6 +891,16 @@ export interface components {
             code: number;
             data: components["schemas"]["SourceTestOut"];
         };
+        /** ApiResponse[StrmTestOut] */
+        ApiResponse_StrmTestOut_: {
+            /**
+             * Code
+             * @default 0
+             * @example 0
+             */
+            code: number;
+            data: components["schemas"]["StrmTestOut"];
+        };
         /** ApiResponse[TaskOut] */
         ApiResponse_TaskOut_: {
             /**
@@ -840,6 +920,16 @@ export interface components {
              */
             code: number;
             data: components["schemas"]["TemplatePreviewOut"];
+        };
+        /** ApiResponse[Union[LibraryStrmOut, NoneType]] */
+        ApiResponse_Union_LibraryStrmOut__NoneType__: {
+            /**
+             * Code
+             * @default 0
+             * @example 0
+             */
+            code: number;
+            data: components["schemas"]["LibraryStrmOut"] | null;
         };
         /** ApiResponse[dict[str, bool]] */
         ApiResponse_dict_str__bool__: {
@@ -1179,6 +1269,7 @@ export interface components {
             /** Execution Concurrency */
             execution_concurrency: number;
             write_options: components["schemas"]["WriteOptionsOut"];
+            strm?: components["schemas"]["LibraryStrmOut"] | null;
             /** Scan Schedule */
             scan_schedule: string | null;
             /** Auto Execute */
@@ -1227,6 +1318,66 @@ export interface components {
              * @default 0
              */
             missing_files: number;
+        };
+        /** LibraryStrmConfigBody */
+        LibraryStrmConfigBody: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local_mirror" | "openlist_mirror";
+            /** Endpoint Id */
+            endpoint_id: number;
+            /** Root Path */
+            root_path: string;
+            write_options?: components["schemas"]["LibraryStrmWriteOptions"];
+        };
+        /** LibraryStrmOut */
+        LibraryStrmOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "local_mirror" | "openlist_mirror";
+            /** Endpoint Id */
+            endpoint_id: number;
+            /** Root Path */
+            root_path: string;
+            /** Write Options */
+            write_options: {
+                [key: string]: unknown;
+            };
+            /** Artifact Count */
+            artifact_count: number;
+        };
+        /** LibraryStrmUpdate */
+        LibraryStrmUpdate: {
+            config?: components["schemas"]["LibraryStrmConfigBody"] | null;
+            /** Mode */
+            mode?: ("local_mirror" | "openlist_mirror") | null;
+            /** Endpoint Id */
+            endpoint_id?: number | null;
+            /** Root Path */
+            root_path?: string | null;
+            write_options?: components["schemas"]["LibraryStrmWriteOptions"] | null;
+            /**
+             * Keep Old Artifacts
+             * @default false
+             */
+            keep_old_artifacts: boolean;
+        };
+        /** LibraryStrmWriteOptions */
+        LibraryStrmWriteOptions: {
+            /** Nfo */
+            nfo?: boolean | null;
+            /** Poster */
+            poster?: boolean | null;
+            /** Fanart */
+            fanart?: boolean | null;
+            /** Season Poster */
+            season_poster?: boolean | null;
+            /** Thumb */
+            thumb?: boolean | null;
         };
         /** LibraryTemplates */
         "LibraryTemplates-Input": {
@@ -1402,7 +1553,7 @@ export interface components {
              * Action
              * @enum {string}
              */
-            action: "rename" | "archive" | "undo";
+            action: "rename" | "archive" | "undo" | "strm";
             /** Src Path */
             src_path: string | null;
             /** Dst Path */
@@ -1426,12 +1577,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "apply" | "undo";
+            kind: "apply" | "undo" | "strm";
             /**
              * Mode
              * @enum {string}
              */
-            mode: "rename_in_place" | "archive";
+            mode: "rename_in_place" | "archive" | "local_mirror" | "openlist_mirror";
             /**
              * Status
              * @enum {string}
@@ -1504,12 +1655,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "apply" | "undo";
+            kind: "apply" | "undo" | "strm";
             /**
              * Mode
              * @enum {string}
              */
-            mode: "rename_in_place" | "archive";
+            mode: "rename_in_place" | "archive" | "local_mirror" | "openlist_mirror";
             /**
              * Status
              * @enum {string}
@@ -1705,6 +1856,10 @@ export interface components {
             token?: string | null;
             /** Password */
             password?: string | null;
+            /** Strm Base Url */
+            strm_base_url?: string | null;
+            /** Strm Url Template */
+            strm_url_template?: string | null;
         };
         /** SourceOut */
         SourceOut: {
@@ -1736,6 +1891,10 @@ export interface components {
             created_at_ms: number;
             /** Updated At Ms */
             updated_at_ms: number;
+            /** Strm Base Url */
+            strm_base_url: string | null;
+            /** Strm Url Template */
+            strm_url_template: string | null;
         };
         /** SourceTestOut */
         SourceTestOut: {
@@ -1761,6 +1920,31 @@ export interface components {
             token?: string | null;
             /** Password */
             password?: string | null;
+            /** Strm Base Url */
+            strm_base_url?: string | null;
+            /** Strm Url Template */
+            strm_url_template?: string | null;
+        };
+        /** StrmPlanCreateRequest */
+        StrmPlanCreateRequest: {
+            /** Series Ids */
+            series_ids?: number[] | null;
+        };
+        /** StrmTestOut */
+        StrmTestOut: {
+            /** Url */
+            url: string;
+            /** Reachable */
+            reachable: boolean;
+            /** Status Code */
+            status_code: number | null;
+            /** Error */
+            error: string | null;
+        };
+        /** StrmTestRequest */
+        StrmTestRequest: {
+            /** Path */
+            path: string;
         };
         TaskCounts: unknown;
         /** TaskLogOut */
@@ -3180,6 +3364,113 @@ export interface operations {
             };
         };
     };
+    test_strm_source_api_v1_sources__source_id__strm_test_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrmTestRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_StrmTestOut_"];
+                };
+            };
+            /** @description 错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 错误响应 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     preflight_source_api_v1_sources__source_id__preflight_post: {
         parameters: {
             query?: never;
@@ -3598,7 +3889,9 @@ export interface operations {
     };
     delete_library_api_v1_libraries__library_id__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                keep_old_artifacts?: boolean;
+            };
             header?: never;
             path: {
                 library_id: number;
@@ -3721,6 +4014,531 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ApiResponse_LibraryOut_"];
+                };
+            };
+            /** @description 错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 错误响应 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_library_strm_api_v1_libraries__library_id__strm_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                library_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_Union_LibraryStrmOut__NoneType__"];
+                };
+            };
+            /** @description 错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 错误响应 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_library_strm_api_v1_libraries__library_id__strm_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                library_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryStrmUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_LibraryOut_"];
+                };
+            };
+            /** @description 错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 错误响应 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    clear_library_strm_api_v1_libraries__library_id__strm_delete: {
+        parameters: {
+            query?: {
+                keep_old_artifacts?: boolean;
+            };
+            header?: never;
+            path: {
+                library_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_LibraryOut_"];
+                };
+            };
+            /** @description 错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 错误响应 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_strm_plan_api_v1_libraries__library_id__strm_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                library_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrmPlanCreateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TaskOut_"];
+                };
+            };
+            /** @description 错误响应 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description 错误响应 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description 错误响应 */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_strm_cleanup_plan_api_v1_libraries__library_id__strm_cleanup_plans_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                library_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiResponse_TaskOut_"];
                 };
             };
             /** @description 错误响应 */
