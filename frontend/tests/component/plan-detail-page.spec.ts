@@ -302,7 +302,7 @@ describe("PlanDetailPage", () => {
     vi.mocked(tasksApi.getTask).mockResolvedValue(executeTask);
     const { wrapper } = await mountPage("/plans/42");
     await wrapper.get('[data-testid="plan-action-execute"]').trigger("click");
-    expect(document.body.textContent).toContain("目标已存在则默认跳过");
+    expect(document.body.textContent).toContain("目标被其他文件占用时默认跳过");
     document.querySelector<HTMLButtonElement>('[data-testid="plan-execute-confirm"]')!.click();
     await flushPromises();
     expect(plansApi.executePlan).toHaveBeenCalledWith(42);

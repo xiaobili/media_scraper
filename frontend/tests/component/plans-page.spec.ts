@@ -202,7 +202,7 @@ describe("PlansPage", () => {
   it("executes a confirmed plan after confirmation and refreshes lists", async () => {
     const { wrapper } = await mountPage("/plans?library_id=3");
     await wrapper.get('[data-testid="plan-primary-42"]').trigger("click");
-    expect(document.body.textContent).toContain("目标已存在则默认跳过");
+    expect(document.body.textContent).toContain("目标被其他文件占用时默认跳过");
     document.querySelector<HTMLButtonElement>('[data-testid="plan-list-execute-confirm"]')!.click();
     await flushPromises();
     expect(plansApi.executePlan).toHaveBeenCalledWith(42);

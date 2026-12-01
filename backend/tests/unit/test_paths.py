@@ -2,7 +2,13 @@ from __future__ import annotations
 
 import pytest
 
-from app.domain.values.paths import is_within, normalize_path, overlaps, path_key
+from app.domain.values.paths import (
+    is_within,
+    normalize_path,
+    overlaps,
+    path_identity,
+    path_key,
+)
 
 
 @pytest.mark.parametrize(
@@ -30,6 +36,11 @@ def test_normalize_path_rejects_invalid_paths(raw: str) -> None:
 
 def test_path_key_is_nfc_and_casefolded() -> None:
     assert path_key("/Media/TV/É") == path_key("/media/tv/e\u0301")
+
+
+def test_path_identity_preserves_case_but_normalizes_nfc() -> None:
+    assert path_identity("/Media/TV/é") == path_identity("/Media/TV/é")
+    assert path_identity("/media/tv/a.mkv") != path_identity("/media/tv/A.mkv")
 
 
 def test_is_within_uses_path_boundaries() -> None:

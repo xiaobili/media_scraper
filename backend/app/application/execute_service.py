@@ -32,6 +32,7 @@ from app.domain.services.nfo_builder import (
     build_episode_nfo,
     build_tvshow_nfo,
 )
+from app.domain.values.paths import path_identity
 from app.errors import Conflict, NotFound, PermissionDenied, StorageError, ValidationError
 
 
@@ -289,29 +290,40 @@ class ExecuteService:
             self._ensure_dirs(
                 storage, library, plan, item, PurePosixPath(dst).parent, dir_lock
             )
+            same_file = path_identity(src) == path_identity(dst)
+            video_changed = False
             if not source_done:
                 if storage.exists(dst):
-                    return "skipped", "目标已存在"
-                op_type = "move" if item.action == "archive" else "rename"
-                storage.rename(src, dst, overwrite=False)
-                self._record(
-                    plan,
-                    item,
-                    op_type=op_type,
-                    src=src,
-                    dst=dst,
-                    size=source_entry.size_bytes if source_entry else None,
-                    mtime=source_entry.mtime_ms if source_entry else None,
-                    created_object=False,
-                )
+                    if not same_file:
+                        return "skipped", "目标已存在"
+                else:
+                    op_type = "move" if item.action == "archive" else "rename"
+                    storage.rename(src, dst, overwrite=False)
+                    video_changed = True
+                    self._record(
+                        plan,
+                        item,
+                        op_type=op_type,
+                        src=src,
+                        dst=dst,
+                        size=source_entry.size_bytes if source_entry else None,
+                        mtime=source_entry.mtime_ms if source_entry else None,
+                        created_object=False,
+                    )
         except Exception as exc:
             return "failed", str(exc)
 
         try:
-            self._write_sidecars(plan, item, library, storage, series_cache)
+            sidecar_status = self._write_sidecars(
+                plan, item, library, storage, series_cache
+            )
         except Exception as exc:
             return "failed", str(exc)
-        return "succeeded", None
+        if sidecar_status == "failed":
+            return "failed", "单集级产物写入失败"
+        if source_done or video_changed or sidecar_status == "succeeded":
+            return "succeeded", None
+        return "skipped", "视频无需变更，产物已存在"
 
     def _has_video_operation(self, item_id: int) -> bool:
         return any(
@@ -359,17 +371,18 @@ class ExecuteService:
         library: Library,
         storage: StorageBackend,
         series_cache: dict[int, tuple[Series, list[Season], list[Episode]]],
-    ) -> None:
+    ) -> str:
         episode_nfo = item.sidecars.get("episode_nfo")
         images = item.sidecars.get("images")
         if not isinstance(episode_nfo, dict) and not isinstance(images, list):
-            return
+            return "skipped"
 
         media_file = self._media_files.get(item.media_file_id)
         if media_file is None or media_file.series_id is None:
-            return
+            return "skipped"
         series, seasons, episodes = self._load_series(media_file.series_id, series_cache)
 
+        statuses: list[str] = []
         if isinstance(episode_nfo, dict) and isinstance(episode_nfo.get("dst"), str):
             entries = self._episode_entries(
                 series,
@@ -379,7 +392,10 @@ class ExecuteService:
                 episode_nfo,
             )
             content = build_episode_nfo(series, entries).encode("utf-8")
-            self._upload_bytes(plan, item, storage, episode_nfo["dst"], content)
+            written = self._upload_bytes(
+                plan, item, storage, episode_nfo["dst"], content
+            )
+            statuses.append("succeeded" if written else "skipped")
 
         if isinstance(images, list):
             for spec in images:
@@ -389,7 +405,13 @@ class ExecuteService:
                 dst = spec.get("dst")
                 if not isinstance(url, str) or not isinstance(dst, str):
                     continue
-                self._upload_image(plan, item, storage, url, dst)
+                statuses.append(self._upload_image(plan, item, storage, url, dst))
+
+        if "failed" in statuses:
+            return "failed"
+        if "succeeded" in statuses:
+            return "succeeded"
+        return "skipped"
 
     def _execute_series_sidecar(
         self,

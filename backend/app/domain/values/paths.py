@@ -27,6 +27,11 @@ def path_key(raw: str) -> str:
     return unicodedata.normalize("NFC", normalize_path(raw)).casefold()
 
 
+def path_identity(raw: str) -> str:
+    """NFC-normalized absolute path, preserving case, for same-file checks."""
+    return unicodedata.normalize("NFC", normalize_path(raw))
+
+
 def title_key(raw: str) -> str:
     return unicodedata.normalize("NFC", raw).casefold().strip()
 

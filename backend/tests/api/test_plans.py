@@ -69,7 +69,13 @@ class PlanFakeProvider:
 
 
 def setup_ready_library(
-    client: TestClient, media_root: Path, *, writable: bool = True
+    client: TestClient,
+    media_root: Path,
+    *,
+    writable: bool = True,
+    source_name: str = "Show.2008.S01E01.mkv",
+    lock_match: bool = False,
+    provider: object | None = None,
 ) -> tuple[dict, Path, int]:
     source = create_local_source(client, media_root)
     library_root = media_root / "tv"
@@ -94,13 +100,23 @@ def setup_ready_library(
     )
     assert response.status_code == 200, response.text
     library = response.json()["data"]
-    source_file = library_root / "Show/Season 01/Show.2008.S01E01.mkv"
+    source_file = library_root / "Show/Season 01" / source_name
     source_file.parent.mkdir(parents=True)
     source_file.write_bytes(b"video")
     scan = client.app.state.scan_service.scan_library(library["id"])
     assert scan.parsed == 1
 
-    client.app.state.provider_registry.register(PlanFakeProvider())
+    client.app.state.provider_registry.register(
+        provider if provider is not None else PlanFakeProvider()
+    )
+    if lock_match:
+        unlisted = client.get(f"/api/v1/libraries/{library['id']}/series")
+        series_id = unlisted.json()["data"]["items"][0]["id"]
+        locked = client.patch(
+            f"/api/v1/series/{series_id}/match",
+            json={"provider": "tmdb", "subject_id": "1396", "lock": True},
+        )
+        assert locked.status_code == 200, locked.text
     matched = client.post(f"/api/v1/libraries/{library['id']}/match")
     assert matched.status_code == 200, matched.text
     wait_for_task(client, matched.json()["data"]["id"])
@@ -262,8 +278,10 @@ def test_conflict_skips_without_overwriting(
 
     executed = run_plan_task(admin_client, plan_id, "execute")
     assert executed["result"]["skipped"] == 1
+    assert executed["result"]["failed"] == 0
     assert source_file.exists()
     assert target.read_bytes() == b"existing"
+    assert not target.with_suffix(".nfo").exists()
 
 
 def test_read_only_library_can_preview_but_not_execute(
