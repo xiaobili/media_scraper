@@ -212,6 +212,7 @@ const deleteRequiresName = computed(() => Boolean(library.value && library.value
 
 const planGeneration = usePlanGeneration({
   onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
+  onNoChanges: (message) => toast.push("info", message),
 });
 
 const autoMatchMutation = useMutation({

@@ -17,7 +17,10 @@ from app.application.plan_service import PlanService
 from app.application.scan_service import ScanService
 from app.application.scrape_service import ScrapeService
 from app.application.strm_execute_service import StrmExecuteService
-from app.application.strm_plan_service import StrmPlanService
+from app.application.strm_plan_service import (
+    STRM_NO_CHANGES_MESSAGE,
+    StrmPlanService,
+)
 from app.application.strm_undo_service import StrmUndoService
 from app.application.undo_service import UndoService
 from app.domain.models.task import Task
@@ -211,6 +214,18 @@ class TaskRunner:
                 series_ids=series_ids,
                 cleanup=bool(task.params.get("cleanup", False)),
             )
+            if plan is None:
+                self._finish(
+                    task,
+                    "succeeded",
+                    {
+                        "plan_id": None,
+                        "items": 0,
+                        "message": STRM_NO_CHANGES_MESSAGE,
+                    },
+                    None,
+                )
+                return
         else:
             plan = self._plan_service.build(
                 task.library_id,

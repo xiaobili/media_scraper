@@ -48,6 +48,7 @@ export const taskParamsSchema = z.looseObject({
 export const taskResultSchema = z.looseObject({
   plan_id: z.number().int().optional(),
   items: z.number().int().optional(),
+  message: z.string().optional(),
   status: z.string().optional(),
   succeeded: z.number().int().optional(),
   skipped: z.number().int().optional(),

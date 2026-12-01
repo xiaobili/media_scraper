@@ -211,7 +211,7 @@ def test_movie_library_rejects_strm_plan(
     assert created.status_code == 400
 
 
-def test_no_changes_fails_with_clear_message(
+def test_no_changes_succeeds_with_clear_message(
     admin_client: TestClient, tmp_path: Path
 ) -> None:
     library, source, mirror, series_id, media_file_id = seed_openlist_library(
@@ -252,8 +252,10 @@ def test_no_changes_fails_with_clear_message(
     ).json()["data"]
     finished = wait_for_task(admin_client, task["id"])
 
-    assert finished["status"] == "failed"
-    assert "没有需要变更" in finished["error_message"]
+    assert finished["status"] == "succeeded"
+    assert finished["result"].get("plan_id") is None
+    assert finished["result"]["items"] == 0
+    assert finished["result"]["message"] == "镜像已是最新，没有需要变更的条目"
 
 
 def test_cleanup_plan_deletes_registered_artifacts(

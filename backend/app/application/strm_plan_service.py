@@ -28,6 +28,7 @@ from app.domain.values.strm import (
 from app.errors import NotFound, ValidationError
 
 _STRM_MEDIA_TYPES = {MediaType.TV, MediaType.ANIME}
+STRM_NO_CHANGES_MESSAGE = "镜像已是最新，没有需要变更的条目"
 
 
 class StrmPlanService:
@@ -61,7 +62,7 @@ class StrmPlanService:
         progress: Callable[[int, int], None] | None = None,
         series_ids: list[int] | None = None,
         cleanup: bool = False,
-    ) -> Plan:
+    ) -> Plan | None:
         library = self._libraries.get(library_id)
         if library is None:
             raise NotFound("媒体库不存在")
@@ -166,7 +167,7 @@ class StrmPlanService:
             ),
         )
         if not changes:
-            raise ValidationError("镜像已是最新，没有需要变更的条目")
+            return None
 
         media_by_id = {media.id: media for media in all_media}
         grouped: dict[int, list[StrmChange]] = {}

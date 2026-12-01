@@ -6,6 +6,7 @@ import { planIdForTask } from "@/lib/task";
 
 export interface PlanGenerationOptions {
   onReady: (planId: number) => void;
+  onNoChanges?: (message: string) => void;
 }
 
 export function usePlanGeneration(options: PlanGenerationOptions) {
@@ -31,6 +32,13 @@ export function usePlanGeneration(options: PlanGenerationOptions) {
         if (planId !== null) {
           taskId.value = null;
           options.onReady(planId);
+          return;
+        }
+        // A successful no-op task carries a message and no plan id.
+        const noChangeMessage = task.result?.message;
+        if (noChangeMessage) {
+          taskId.value = null;
+          options.onNoChanges?.(noChangeMessage);
           return;
         }
         // SSE task.finished patches the cached status without the result

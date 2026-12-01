@@ -219,6 +219,7 @@ const kpiItems = computed<StatItem[]>(() =>
 );
 const planGeneration = usePlanGeneration({
   onReady: (id) => void router.push({ name: "planDetail", params: { id } }),
+  onNoChanges: (message) => toast.push("info", message),
 });
 
 watch(series, (current) => {

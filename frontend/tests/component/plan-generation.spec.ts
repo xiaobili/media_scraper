@@ -22,11 +22,15 @@ const task = taskDetailSchema.parse({
 });
 
 const ready = vi.fn();
+const noChanges = vi.fn();
 let activeWrapper: ReturnType<typeof mount> | null = null;
 
 const Host = defineComponent({
   setup() {
-    const generation = usePlanGeneration({ onReady: ready });
+    const generation = usePlanGeneration({
+      onReady: ready,
+      onNoChanges: noChanges,
+    });
     return () =>
       h("button", { "data-testid": "start", onClick: () => generation.start(9) }, "start");
   },
@@ -49,6 +53,7 @@ function mountHost() {
 beforeEach(() => {
   vi.clearAllMocks();
   ready.mockReset();
+  noChanges.mockReset();
 });
 
 afterEach(() => {
@@ -118,6 +123,26 @@ describe("usePlanGeneration", () => {
     expect(tasksApi.getTask).toHaveBeenCalledTimes(2);
     expect(ready).toHaveBeenCalledWith(42);
     vi.useRealTimers();
+  });
+
+  it("reports a successful no-change task without navigating", async () => {
+    vi.mocked(tasksApi.getTask).mockResolvedValue({
+      ...task,
+      status: "succeeded",
+      progress: 1,
+      result: {
+        items: 0,
+        message: "镜像已是最新，没有需要变更的条目",
+      },
+    });
+    const { wrapper } = mountHost();
+    await wrapper.get('[data-testid="start"]').trigger("click");
+    await flushPromises();
+
+    await vi.waitFor(() =>
+      expect(noChanges).toHaveBeenCalledWith("镜像已是最新，没有需要变更的条目"),
+    );
+    expect(ready).not.toHaveBeenCalled();
   });
 
   it("does not navigate when the plan task fails", async () => {
