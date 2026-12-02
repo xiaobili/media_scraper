@@ -51,14 +51,6 @@ const deleteReferences = computed<Library[]>(() => {
   return libraries.value.filter((library) => library.endpoint_id === target.id);
 });
 
-const preflightRoots = computed<string[]>(() => {
-  const target = preflightTarget.value;
-  if (!target) return [];
-  return libraries.value
-    .filter((library) => library.endpoint_id === target.id)
-    .map((library) => library.root_path);
-});
-
 function openCreate(): void {
   editingSource.value = null;
   formOpen.value = true;
@@ -282,7 +274,6 @@ async function onPreflighted(): Promise<void> {
       v-if="preflightTarget"
       :open="true"
       :source="preflightTarget"
-      :library-roots="preflightRoots"
       @update:open="onPreflightOpenChange"
       @preflighted="onPreflighted"
     />

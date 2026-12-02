@@ -13,6 +13,7 @@ import Banner from "@/components/base/Banner.vue";
 import EmptyState from "@/components/base/EmptyState.vue";
 import ErrorState from "@/components/base/ErrorState.vue";
 import Field from "@/components/base/Field.vue";
+import PathInput from "@/components/base/PathInput.vue";
 import PathText from "@/components/base/PathText.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import {
@@ -112,6 +113,14 @@ const fallbackLabel = computed(() => {
   return t(providerLabelKey(form.provider_fallback[0] ?? "tmdb"));
 });
 const fallbackChoice = computed(() => choiceFromFallback(form.provider_fallback));
+const selectedSource = computed(
+  () => sources.value.find((item) => item.id === form.endpoint_id) ?? null,
+);
+const sourceBrowseRoot = computed(() => {
+  const source = selectedSource.value;
+  if (!source) return "/";
+  return source.type === "local" ? (source.base_path ?? "/") : "/";
+});
 
 function safeOverlap(first: string, second: string): boolean {
   try {
@@ -387,10 +396,14 @@ async function create(): Promise<void> {
             required
           >
             <template #default="{ id, describedBy, invalid }">
-              <AppInput
+              <PathInput
                 :id="id"
                 v-model="form.root_path"
                 data-testid="wizard-root-path"
+                mode="source"
+                :source-id="form.endpoint_id"
+                :root-path="sourceBrowseRoot"
+                :start-path="sourceBrowseRoot"
                 mono
                 :described-by="describedBy"
                 :invalid="invalid"

@@ -4,10 +4,10 @@ import { useI18n } from "vue-i18n";
 import { normalizeError } from "@/api/normalize";
 import { preflightSource, type Preflight } from "@/api/sources";
 import AppButton from "@/components/base/AppButton.vue";
-import AppInput from "@/components/base/AppInput.vue";
 import CapabilityChips from "@/components/base/CapabilityChips.vue";
 import Drawer from "@/components/base/Drawer.vue";
 import Field from "@/components/base/Field.vue";
+import PathInput from "@/components/base/PathInput.vue";
 import StatusBadge from "@/components/base/StatusBadge.vue";
 import type { Source } from "@/domain/source";
 import { formatDateTime } from "@/lib/format";
@@ -16,7 +16,6 @@ import { translateError } from "@/i18n/errors";
 const props = defineProps<{
   open: boolean;
   source: Source;
-  libraryRoots: string[];
 }>();
 
 const emit = defineEmits<{
@@ -36,6 +35,8 @@ const result = ref<Preflight | null>(null);
 function defaultPath(): string {
   return props.source.type === "local" ? (props.source.base_path ?? "") : "/";
 }
+
+const browseRoot = computed(() => defaultPath() || "/");
 
 watch(
   () => props.open,
@@ -107,20 +108,20 @@ async function onSubmit(): Promise<void> {
         required
       >
         <template #default="{ id, describedBy, invalid }">
-          <AppInput
+          <PathInput
             :id="id"
             v-model="path"
             data-testid="preflight-path"
+            mode="source"
+            :source-id="source.id"
+            :root-path="browseRoot"
+            :start-path="path"
             mono
-            list="preflight-roots"
             :described-by="describedBy"
             :invalid="invalid"
           />
         </template>
       </Field>
-      <datalist id="preflight-roots">
-        <option v-for="root in libraryRoots" :key="root" :value="root" />
-      </datalist>
 
       <div v-if="result" class="grid gap-2 rounded-xs border border-line bg-base-200 p-4">
         <StatusBadge

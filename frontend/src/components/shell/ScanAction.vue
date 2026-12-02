@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { useQuery } from "@tanstack/vue-query";
-import { computed, ref } from "vue";
+import { computed, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { listLibraries } from "@/api/libraries";
 import { queryKeys } from "@/api/query-keys";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
+import { useDismissable } from "@/composables/useDismissable";
 import type { Library } from "@/domain/library";
 
 const { t } = useI18n();
 const router = useRouter();
+const route = useRoute();
 
 const librariesQuery = useQuery({
   queryKey: queryKeys.libraries,
@@ -21,6 +23,25 @@ const libraries = computed<Library[]>(() => librariesQuery.data.value ?? []);
 const pending = computed(() => librariesQuery.isPending.value);
 const target = ref<Library | null>(null);
 const pickerOpen = ref(false);
+const pickerRoot = ref<HTMLElement | null>(null);
+const trigger = ref<HTMLElement | null>(null);
+
+function closePicker(focusTrigger = false): void {
+  if (!pickerOpen.value) return;
+  pickerOpen.value = false;
+  if (focusTrigger) trigger.value?.focus();
+}
+
+useDismissable(
+  pickerRoot,
+  () => pickerOpen.value,
+  (reason) => closePicker(reason === "escape"),
+);
+
+watch(
+  () => route.fullPath,
+  () => closePicker(),
+);
 
 function onClick(): void {
   if (pending.value) return;
@@ -40,7 +61,7 @@ function togglePicker(): void {
 
 function openFor(library: Library): void {
   target.value = library;
-  pickerOpen.value = false;
+  closePicker();
 }
 
 function onOpen(open: boolean): void {
@@ -49,8 +70,9 @@ function onOpen(open: boolean): void {
 </script>
 
 <template>
-  <div v-if="libraries.length > 1" class="relative">
+  <div v-if="libraries.length > 1" ref="pickerRoot" class="relative">
     <button
+      ref="trigger"
       type="button"
       data-testid="global-scan"
       class="btn btn-primary btn-sm"

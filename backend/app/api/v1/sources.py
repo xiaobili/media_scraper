@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import CsrfDep, SessionDep, get_source_service
 from app.api.envelope import ApiResponse
+from app.api.schemas.filesystem import EntryOut
 from app.api.schemas.sources import (
     CapabilitiesOut,
     PreflightOut,
@@ -48,6 +49,18 @@ def get_source(
     service: Annotated[SourceService, Depends(get_source_service)],
 ) -> ApiResponse[SourceOut]:
     return ApiResponse(data=SourceOut.from_domain(service.get(source_id)))
+
+
+@router.get("/sources/{source_id}/entries", response_model=ApiResponse[list[EntryOut]])
+def browse_source(
+    source_id: int,
+    _session: SessionDep,
+    service: Annotated[SourceService, Depends(get_source_service)],
+    path: str | None = None,
+    dirs_only: bool = True,
+) -> ApiResponse[list[EntryOut]]:
+    entries = service.browse(source_id, path, dirs_only=dirs_only)
+    return ApiResponse(data=[EntryOut.from_entry(entry) for entry in entries])
 
 
 @router.patch("/sources/{source_id}", response_model=ApiResponse[SourceOut])

@@ -1,7 +1,7 @@
 import { QueryClient, VueQueryPlugin } from "@tanstack/vue-query";
 import { flushPromises, mount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
-import type { App } from "vue";
+import { nextTick, type App } from "vue";
 import { createMemoryHistory, createRouter } from "vue-router";
 import { describe, expect, it, vi } from "vitest";
 import ScanDialog from "@/components/libraries/ScanDialog.vue";
@@ -74,6 +74,7 @@ async function mountAction(libraries: Library[]) {
   };
   const wrapper = mount(ScanAction, {
     global: { plugins: [pinia, i18n, router, queryPlugin] },
+    attachTo: document.body,
   });
   await flushPromises();
   return { wrapper, router };
@@ -87,6 +88,7 @@ describe("ScanAction", () => {
     await flushPromises();
 
     expect(router.currentRoute.value.name).toBe("libraryNew");
+    wrapper.unmount();
   });
 
   it("opens the scan dialog directly for a single library", async () => {
@@ -99,6 +101,7 @@ describe("ScanAction", () => {
     expect(dialog.exists()).toBe(true);
     expect(dialog.props("open")).toBe(true);
     expect(dialog.props("library")).toMatchObject({ id: 1 });
+    wrapper.unmount();
   });
 
   it("lists libraries when several exist", async () => {
@@ -118,5 +121,32 @@ describe("ScanAction", () => {
     await flushPromises();
 
     expect(wrapper.findComponent(ScanDialog).props("library")).toMatchObject({ id: 2 });
+    wrapper.unmount();
+  });
+
+  it("closes the picker when clicking outside", async () => {
+    const { wrapper } = await mountAction([library, movieLibrary]);
+    await wrapper.get('[data-testid="global-scan"]').trigger("click");
+    expect(wrapper.find('[data-testid="scan-picker"]').exists()).toBe(true);
+
+    document.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="scan-picker"]').exists()).toBe(false);
+    wrapper.unmount();
+  });
+
+  it("closes the picker on Escape and returns focus to the trigger", async () => {
+    const { wrapper } = await mountAction([library, movieLibrary]);
+    const trigger = wrapper.get('[data-testid="global-scan"]');
+    await trigger.trigger("click");
+    expect(wrapper.find('[data-testid="scan-picker"]').exists()).toBe(true);
+
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await nextTick();
+
+    expect(wrapper.find('[data-testid="scan-picker"]').exists()).toBe(false);
+    expect(document.activeElement).toBe(trigger.element);
+    wrapper.unmount();
   });
 });

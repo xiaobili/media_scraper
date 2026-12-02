@@ -53,6 +53,34 @@ class LocalStorage:
                     ext=path.suffix.lower(),
                 )
 
+    def list_dir(self, path: str) -> list[StorageEntry]:
+        target = self._safe(path)
+        if not target.exists() or not target.is_dir():
+            raise StorageError("目录不存在或不是目录")
+        entries: list[StorageEntry] = []
+        for child in sorted(
+            target.iterdir(), key=lambda item: (not item.is_dir(), item.name.lower())
+        ):
+            if child.is_symlink():
+                continue
+            try:
+                is_dir = child.is_dir()
+                stat = child.stat()
+            except OSError:
+                continue
+            entries.append(
+                StorageEntry(
+                    path=child.as_posix(),
+                    relative_path=child.relative_to(self._base).as_posix(),
+                    name=child.name,
+                    size_bytes=0 if is_dir else stat.st_size,
+                    mtime_ms=stat.st_mtime_ns // 1_000_000,
+                    ext="" if is_dir else child.suffix.lower(),
+                    is_dir=is_dir,
+                )
+            )
+        return entries
+
     def exists(self, path: str) -> bool:
         try:
             return self._safe(path).exists()

@@ -13,12 +13,15 @@ class StorageEntry:
     size_bytes: int
     mtime_ms: int
     ext: str
+    is_dir: bool = False
 
 
 class StorageBackend(Protocol):
     def list_files(
         self, start: str | None = None, *, refresh: bool = False
     ) -> Iterable[StorageEntry]: ...
+
+    def list_dir(self, path: str) -> list[StorageEntry]: ...
 
     def exists(self, path: str) -> bool: ...
 

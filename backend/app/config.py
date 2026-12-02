@@ -32,6 +32,7 @@ class Settings(BaseSettings):
     argon2_parallelism: int = 4
     login_max_attempts: int = 5
     login_window_seconds: int = 300
+    browse_roots: str = "/"
 
     tmdb_api_key: str | None = None
     tmdb_bearer_token: str | None = None
@@ -55,6 +56,11 @@ class Settings(BaseSettings):
         if self.database_url:
             return self.database_url
         return f"sqlite+pysqlite:///{self.data_dir / 'media_scraper.db'}"
+
+    @property
+    def resolved_browse_roots(self) -> list[str]:
+        roots = [part.strip() for part in self.browse_roots.split(",") if part.strip()]
+        return roots or ["/"]
 
     @property
     def schema_path(self) -> Path:

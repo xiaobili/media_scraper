@@ -62,6 +62,7 @@ function requestClose(): void {
         class="modal modal-open"
         :class="[`drawer--${placement}`, placementClass]"
         aria-modal="true"
+        @click.self="requestClose"
       >
         <div class="modal-box flex flex-col bg-base-300 p-0 shadow-none" :class="boxClass">
           <header class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">

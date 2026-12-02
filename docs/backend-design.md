@@ -1152,6 +1152,8 @@ class ErrorResponse(BaseModel):
 | `GET /sources`、`POST /sources` | `SourceService.list/create` |
 | `POST /sources/{id}/test` | `SourceService.test_connection` |
 | `POST /sources/{id}/preflight` | `SourceService.preflight` |
+| `GET /sources/{id}/entries` | `SourceService.browse`（端点沙箱内只读列目录） |
+| `GET /fs/entries` | `FilesystemService.browse`（受 `MS_BROWSE_ROOTS` 限制的只读列目录） |
 | `POST /libraries` | `LibraryService.create`（根路径重叠校验） |
 | `POST /libraries/{id}/scan` | `TaskService.enqueue(scan)` |
 | `GET /libraries/{id}/series` | `SeriesQueryService.list` |

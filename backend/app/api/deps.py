@@ -10,6 +10,7 @@ from app.adapters.db.repositories.task_logs import TaskLogRepository
 from app.adapters.events import EventBroker
 from app.application.auth_service import AuthService, AuthSession
 from app.application.execute_service import ExecuteService
+from app.application.filesystem_service import FilesystemService
 from app.application.library_preview_service import LibraryPreviewService
 from app.application.library_service import LibraryService
 from app.application.match_service import MatchService
@@ -36,6 +37,10 @@ def get_source_service(request: Request) -> SourceService:
 
 def get_library_service(request: Request) -> LibraryService:
     return cast(LibraryService, request.app.state.library_service)
+
+
+def get_filesystem_service(request: Request) -> FilesystemService:
+    return cast(FilesystemService, request.app.state.filesystem_service)
 
 
 def get_library_preview_service(request: Request) -> LibraryPreviewService:

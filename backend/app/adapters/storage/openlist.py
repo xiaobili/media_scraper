@@ -81,6 +81,50 @@ class OpenListStorage:
                     break
                 page += 1
 
+    def list_dir(self, path: str) -> list[StorageEntry]:
+        directory = path or "/"
+        entries: list[StorageEntry] = []
+        page = 1
+        while True:
+            data = self._request(
+                "POST",
+                "/api/fs/list",
+                json_body={
+                    "path": directory,
+                    "page": page,
+                    "per_page": _LIST_PAGE_SIZE,
+                    "refresh": False,
+                },
+            )
+            content = data.get("content") if isinstance(data, dict) else None
+            total = data.get("total", 0) if isinstance(data, dict) else 0
+            if not isinstance(content, list):
+                break
+            for item in content:
+                if not isinstance(item, dict):
+                    continue
+                name = str(item.get("name", ""))
+                if not name:
+                    continue
+                is_dir = bool(item.get("is_dir"))
+                child = str(PurePosixPath(directory) / name)
+                entries.append(
+                    StorageEntry(
+                        path=child,
+                        relative_path=child.lstrip("/"),
+                        name=name,
+                        size_bytes=0 if is_dir else int(item.get("size", 0)),
+                        mtime_ms=_parse_mtime(item.get("modified")),
+                        ext="" if is_dir else PurePosixPath(name).suffix.lower(),
+                        is_dir=is_dir,
+                    )
+                )
+            if not content or page * _LIST_PAGE_SIZE >= int(total or 0):
+                break
+            page += 1
+        entries.sort(key=lambda entry: (not entry.is_dir, entry.name.lower()))
+        return entries
+
     def exists(self, path: str) -> bool:
         try:
             data = self._request("POST", "/api/fs/get", json_body={"path": path})

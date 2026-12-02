@@ -13,6 +13,7 @@ import AppButton from "@/components/base/AppButton.vue";
 import AppInput from "@/components/base/AppInput.vue";
 import Drawer from "@/components/base/Drawer.vue";
 import Field from "@/components/base/Field.vue";
+import PathInput from "@/components/base/PathInput.vue";
 import {
   choiceFromFallback,
   defaultProviderFor,
@@ -70,17 +71,21 @@ const sourceForLibrary = computed(() =>
   props.sources.find((source) => source.id === props.library.endpoint_id),
 );
 const strmSupported = computed(
-  () =>
-    props.library.media_type !== "movie" &&
-    sourceForLibrary.value?.type === "openlist",
+  () => props.library.media_type !== "movie" && sourceForLibrary.value?.type === "openlist",
 );
 const strmEndpointOptions = computed(() =>
   props.sources.filter((source) =>
-    strmMode.value === "local_mirror"
-      ? source.type === "local"
-      : source.type === "openlist",
+    strmMode.value === "local_mirror" ? source.type === "local" : source.type === "openlist",
   ),
 );
+const strmEndpoint = computed(
+  () => props.sources.find((source) => source.id === Number(strmEndpointId.value)) ?? null,
+);
+const strmBrowseRoot = computed(() => {
+  const endpoint = strmEndpoint.value;
+  if (!endpoint) return "/";
+  return endpoint.type === "local" ? (endpoint.base_path ?? "/") : "/";
+});
 const strmTargetChanged = computed(() => {
   const existing = props.library.strm;
   if (strmMode.value === "none") return Boolean(existing);
@@ -128,10 +133,7 @@ function reset(): void {
   thumbWrite.value = options.images.thumb;
   concurrency.value = String(props.library.execution_concurrency);
   const strm = props.library.strm;
-  strmMode.value = (strm?.mode ?? "none") as
-    | "none"
-    | "local_mirror"
-    | "openlist_mirror";
+  strmMode.value = (strm?.mode ?? "none") as "none" | "local_mirror" | "openlist_mirror";
   strmEndpointId.value = strm ? String(strm.endpoint_id) : "";
   strmRootPath.value = strm?.root_path ?? "";
   const strmOptions = strm?.write_options ?? defaultStrmWriteOptions();
@@ -215,10 +217,7 @@ async function save(): Promise<void> {
 
   strmError.value = "";
   const existingStrm = props.library.strm;
-  let strmChange:
-    | { type: "update"; config: StrmConfigInput }
-    | { type: "delete" }
-    | null = null;
+  let strmChange: { type: "update"; config: StrmConfigInput } | { type: "delete" } | null = null;
   if (strmMode.value !== "none") {
     if (!strmSupported.value) {
       strmError.value = t("library.strm.unsupported");
@@ -278,11 +277,7 @@ async function save(): Promise<void> {
       saved = await updateLibrary(props.library.id, changes);
     }
     if (strmChange?.type === "update") {
-      saved = await updateStrmConfig(
-        props.library.id,
-        strmChange.config,
-        strmKeepOld.value,
-      );
+      saved = await updateStrmConfig(props.library.id, strmChange.config, strmKeepOld.value);
     } else if (strmChange?.type === "delete") {
       saved = await deleteStrmConfig(props.library.id, strmKeepOld.value);
     }
@@ -515,10 +510,15 @@ function requestCleanup(): void {
             :hint="t('library.strm.rootPathHint')"
             :error="strmError"
           >
-            <AppInput
+            <PathInput
               id="settings-strm-root"
               v-model="strmRootPath"
               data-testid="settings-strm-root"
+              mode="source"
+              :source-id="strmEndpoint?.id ?? null"
+              :root-path="strmBrowseRoot"
+              :start-path="strmRootPath || strmBrowseRoot"
+              :browse-disabled="!strmEndpoint"
               mono
             />
           </Field>
@@ -529,11 +529,17 @@ function requestCleanup(): void {
               <input v-model="strmNfo" type="checkbox" />
               <span>{{ t("library.strm.nfo") }}</span>
             </label>
-            <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-strm-poster">
+            <label
+              class="inline-flex items-center gap-2 text-sm"
+              data-testid="settings-strm-poster"
+            >
               <input v-model="strmPoster" type="checkbox" />
               <span>{{ t("library.strm.poster") }}</span>
             </label>
-            <label class="inline-flex items-center gap-2 text-sm" data-testid="settings-strm-fanart">
+            <label
+              class="inline-flex items-center gap-2 text-sm"
+              data-testid="settings-strm-fanart"
+            >
               <input v-model="strmFanart" type="checkbox" />
               <span>{{ t("library.strm.fanart") }}</span>
             </label>

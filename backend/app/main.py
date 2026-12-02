@@ -44,6 +44,7 @@ from app.api.exception_handlers import register_exception_handlers
 from app.api.v1.auth import router as auth_router
 from app.api.v1.cache import router as cache_router
 from app.api.v1.events import router as events_router
+from app.api.v1.filesystem import router as filesystem_router
 from app.api.v1.libraries import router as libraries_router
 from app.api.v1.plans import router as plans_router
 from app.api.v1.series import router as series_router
@@ -52,6 +53,7 @@ from app.api.v1.sources import router as sources_router
 from app.api.v1.tasks import router as tasks_router
 from app.application.auth_service import AuthService, LoginRateLimiter
 from app.application.execute_service import ExecuteService
+from app.application.filesystem_service import FilesystemService
 from app.application.library_preview_service import LibraryPreviewService
 from app.application.library_service import LibraryService
 from app.application.match_service import MatchService
@@ -150,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     source_service = SourceService(
         source_repository, library_repository, cipher, storage_factory
     )
+    filesystem_service = FilesystemService(resolved.resolved_browse_roots)
     library_service = LibraryService(
         source_repository,
         library_repository,
@@ -302,6 +305,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = resolved
     app.state.auth_service = auth_service
     app.state.source_service = source_service
+    app.state.filesystem_service = filesystem_service
     app.state.library_service = library_service
     app.state.library_preview_service = library_preview_service
     app.state.library_stats_repository = library_stats_repository
@@ -339,6 +343,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     app.include_router(auth_router)
     app.include_router(sources_router)
+    app.include_router(filesystem_router)
     app.include_router(libraries_router)
     app.include_router(series_router)
     app.include_router(plans_router)

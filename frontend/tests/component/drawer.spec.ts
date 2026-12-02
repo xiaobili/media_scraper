@@ -52,6 +52,25 @@ describe("Drawer", () => {
     wrapper.unmount();
   });
 
+  it("closes when the backdrop is clicked", async () => {
+    const wrapper = await mountDrawer();
+    const modal = document.querySelector(".modal") as HTMLElement;
+    modal.click();
+    await nextTick();
+    expect(wrapper.emitted("update:open")).toContainEqual([false]);
+    wrapper.unmount();
+  });
+
+  it("stays open when the panel is clicked", async () => {
+    const wrapper = await mountDrawer();
+    const box = document.querySelector(".modal-box") as HTMLElement;
+    box.click();
+    await nextTick();
+    const emissions = wrapper.emitted("update:open") ?? [];
+    expect(emissions).not.toContainEqual([false]);
+    wrapper.unmount();
+  });
+
   it("applies the requested placement class", async () => {
     const wrapper = mount(Drawer, {
       props: { open: true, title: "候选", description: "候选列表", placement: "bottom" },

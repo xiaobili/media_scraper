@@ -1,18 +1,40 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
-import { RouterLink, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 import { normalizeError } from "@/api/normalize";
+import { useDismissable } from "@/composables/useDismissable";
 import { translateError } from "@/i18n/errors";
 import { useSessionStore } from "@/stores/session";
 
 const { t } = useI18n();
 const translate = (key: string): string => t(key);
 const router = useRouter();
+const route = useRoute();
 const session = useSessionStore();
 
+const menu = ref<HTMLDetailsElement | null>(null);
+const summary = ref<HTMLElement | null>(null);
 const error = ref("");
 const loggingOut = ref(false);
+
+function closeMenu(focusTrigger = false): void {
+  const element = menu.value;
+  if (!element?.open) return;
+  element.open = false;
+  if (focusTrigger) summary.value?.focus();
+}
+
+useDismissable(
+  menu,
+  () => menu.value?.open ?? false,
+  (reason) => closeMenu(reason === "escape"),
+);
+
+watch(
+  () => route.fullPath,
+  () => closeMenu(),
+);
 
 async function logout(): Promise<void> {
   if (loggingOut.value) return;
@@ -31,8 +53,8 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <details class="dropdown dropdown-end">
-    <summary class="btn btn-ghost btn-sm">
+  <details ref="menu" class="dropdown dropdown-end">
+    <summary ref="summary" class="btn btn-ghost btn-sm">
       {{ session.user?.username ?? t("auth.logout") }}
     </summary>
     <ul class="dropdown-content menu z-30 mt-2 w-52 rounded-xs border border-line bg-base-200 p-2">

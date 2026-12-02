@@ -2,16 +2,12 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useI18n } from "vue-i18n";
 import { normalizeError } from "@/api/normalize";
-import {
-  createSource,
-  testStrmUrl,
-  updateSource,
-  type StrmUrlTest,
-} from "@/api/sources";
+import { createSource, testStrmUrl, updateSource, type StrmUrlTest } from "@/api/sources";
 import AppButton from "@/components/base/AppButton.vue";
 import AppInput from "@/components/base/AppInput.vue";
 import Drawer from "@/components/base/Drawer.vue";
 import Field from "@/components/base/Field.vue";
+import PathInput from "@/components/base/PathInput.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import {
   createSourceFormSchema,
@@ -167,17 +163,10 @@ async function onTestStrm(): Promise<void> {
   strmTestError.value = "";
   strmTestResult.value = null;
   try {
-    strmTestResult.value = await testStrmUrl(
-      props.source.id,
-      strmTestPath.value.trim(),
-    );
+    strmTestResult.value = await testStrmUrl(props.source.id, strmTestPath.value.trim());
   } catch (error) {
     const appError = normalizeError(error);
-    strmTestError.value = translateError(
-      translate,
-      appError.code,
-      appError.message,
-    );
+    strmTestError.value = translateError(translate, appError.code, appError.message);
   } finally {
     strmTesting.value = false;
   }
@@ -285,10 +274,13 @@ async function onSubmit(): Promise<void> {
           required
         >
           <template #default="{ id, describedBy, invalid }">
-            <AppInput
+            <PathInput
               :id="id"
               v-model="form.base_path"
               data-testid="source-base-path"
+              mode="server"
+              root-path="/"
+              :start-path="form.base_path || '/'"
               mono
               :described-by="describedBy"
               :invalid="invalid"
@@ -431,10 +423,15 @@ async function onSubmit(): Promise<void> {
             :label="t('source.strm.testPath')"
             :hint="source ? undefined : t('source.strm.needsSavedSource')"
           >
-            <AppInput
+            <PathInput
               id="source-strm-test-path"
               v-model="strmTestPath"
               data-testid="source-strm-test-path"
+              mode="source"
+              :source-id="source?.id ?? null"
+              root-path="/"
+              start-path="/"
+              :browse-disabled="!source"
               mono
               placeholder="/media/tv/Show/01.mkv"
             />
@@ -450,7 +447,9 @@ async function onSubmit(): Promise<void> {
               {{ t("source.strm.test") }}
             </AppButton>
             <p v-if="strmTestResult" class="text-sm">
-              {{ strmTestResult.reachable ? t("source.strm.reachable") : t("source.strm.unreachable") }}
+              {{
+                strmTestResult.reachable ? t("source.strm.reachable") : t("source.strm.unreachable")
+              }}
               <span class="text-muted">· {{ strmTestResult.status_code ?? "-" }}</span>
             </p>
           </div>

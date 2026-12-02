@@ -5,9 +5,9 @@ import { useI18n } from "vue-i18n";
 const props = defineProps<{
   modelValue: string;
   type?: "text" | "password";
-  id?: string;
-  autocomplete?: string;
-  describedBy?: string;
+  id?: string | undefined;
+  autocomplete?: string | undefined;
+  describedBy?: string | undefined;
   invalid?: boolean;
   disabled?: boolean;
   autofocus?: boolean;
@@ -64,5 +64,6 @@ function onInput(event: Event): void {
     >
       {{ visible ? t("auth.hidePassword") : t("auth.showPassword") }}
     </button>
+    <slot name="trailing" />
   </div>
 </template>

@@ -991,6 +991,20 @@
       "generatePlan": "生成执行计划"
     }
   },
+  "pathPicker": {
+    "title": "选择目录",
+    "description": "浏览并选择一个目录；只能查看目录，不能新建或修改。",
+    "browse": "浏览",
+    "up": "上一级",
+    "pathLabel": "目录路径",
+    "go": "转到",
+    "root": "根目录",
+    "select": "选择当前目录",
+    "empty": "此目录下没有子目录",
+    "loading": "正在读取目录…",
+    "outsideRoot": "该路径不在允许浏览的范围内",
+    "sourceRequired": "请先选择媒体源端点"
+  },
   "shortcuts": {
     "title": "快捷键",
     "description": "这些快捷键在输入框聚焦时不会触发。",

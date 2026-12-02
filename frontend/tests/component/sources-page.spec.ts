@@ -253,13 +253,12 @@ describe("SourcesPage", () => {
     expect(queryClient.getQueryState(queryKeys.library(10))?.isInvalidated).toBe(true);
   });
 
-  it("passes the referencing library roots into the preflight dialog", async () => {
+  it("opens the preflight dialog for the selected source", async () => {
     const { wrapper } = await mountPage();
     await wrapper.get('[data-testid="source-preflight-1"]').trigger("click");
 
     const dialog = wrapper.findComponent(PreflightDialog);
     expect(dialog.props("source")).toMatchObject({ id: 1 });
-    expect(dialog.props("libraryRoots")).toEqual(["/srv/media/tv"]);
   });
 
   it("lists referencing libraries and disables deletion", async () => {

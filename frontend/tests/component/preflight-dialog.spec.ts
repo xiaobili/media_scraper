@@ -57,9 +57,9 @@ const capabilities = {
   reason: null,
 };
 
-async function mountDialog(source: Source, libraryRoots: string[] = []) {
+async function mountDialog(source: Source) {
   const wrapper = mount(PreflightDialog, {
-    props: { open: true, source, libraryRoots },
+    props: { open: true, source },
     global: { plugins: [i18n] },
     attachTo: document.body,
   });
@@ -137,12 +137,13 @@ describe("PreflightDialog", () => {
     expect(wrapper.emitted("preflighted")).toBeUndefined();
   });
 
-  it("lists library roots in the datalist", async () => {
-    await mountDialog(localSource, ["/srv/media/tv", "/srv/media/movies"]);
+  it("offers a directory picker for the preflight path", async () => {
+    await mountDialog(localSource);
 
-    const options = Array.from(
-      document.querySelectorAll<HTMLOptionElement>("#preflight-roots option"),
-    ).map((option) => option.value);
-    expect(options).toEqual(["/srv/media/tv", "/srv/media/movies"]);
+    const browse = document.querySelector<HTMLButtonElement>(
+      '[data-testid="preflight-path-browse"]',
+    );
+    expect(browse).not.toBeNull();
+    expect(browse?.disabled).toBe(false);
   });
 });

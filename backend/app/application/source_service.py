@@ -13,6 +13,7 @@ import httpx
 from app.adapters.db.repositories.libraries import LibraryRepository
 from app.adapters.db.repositories.source_endpoints import SourceEndpointRepository
 from app.adapters.secrets import SecretCipher
+from app.adapters.storage.base import StorageEntry
 from app.adapters.storage.factory import StorageFactory
 from app.application.dto import (
     ConnectionTestResult,
@@ -49,6 +50,30 @@ class SourceService:
         if source is None:
             raise NotFound("媒体源端点不存在")
         return source
+
+    def browse(
+        self, endpoint_id: int, path: str | None = None, *, dirs_only: bool = True
+    ) -> list[StorageEntry]:
+        source = self.get(endpoint_id)
+        try:
+            target = normalize_path(
+                path or (source.base_path if source.type == "local" else "/")
+            )
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
+        if source.type == "local":
+            if not is_within(source.base_path or "", target):
+                raise ValidationError("浏览路径必须位于该端点的基础目录内")
+            if not Path(target).is_dir():
+                raise ValidationError("浏览路径不存在或不是目录")
+        storage = self._storage_factory.for_source(source)
+        try:
+            entries = storage.list_dir(target)
+        except FileNotFoundError as exc:
+            raise ValidationError("浏览路径不存在或不是目录") from exc
+        if dirs_only:
+            return [entry for entry in entries if entry.is_dir]
+        return entries
 
     def create(
         self,

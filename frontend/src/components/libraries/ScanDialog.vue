@@ -4,10 +4,10 @@ import { useI18n } from "vue-i18n";
 import { normalizeError } from "@/api/normalize";
 import { scanLibrary, type ScanRequest } from "@/api/tasks";
 import AppButton from "@/components/base/AppButton.vue";
-import AppInput from "@/components/base/AppInput.vue";
 import Banner from "@/components/base/Banner.vue";
 import Drawer from "@/components/base/Drawer.vue";
 import Field from "@/components/base/Field.vue";
+import PathInput from "@/components/base/PathInput.vue";
 import SegmentedControl from "@/components/base/SegmentedControl.vue";
 import type { Library } from "@/domain/library";
 import type { Task } from "@/domain/task";
@@ -148,7 +148,17 @@ async function onSubmit(): Promise<void> {
         required
       >
         <template #default="{ id, describedBy, invalid }">
-          <AppInput :id="id" v-model="path" mono :described-by="describedBy" :invalid="invalid" />
+          <PathInput
+            :id="id"
+            v-model="path"
+            mode="source"
+            :source-id="library.endpoint_id"
+            :root-path="library.root_path"
+            :start-path="library.root_path"
+            mono
+            :described-by="describedBy"
+            :invalid="invalid"
+          />
         </template>
       </Field>
 
